@@ -530,7 +530,7 @@ export function OfflineOperationsView({
               {stations.map((st) => (
                 <div
                   key={st.id}
-                  className="p-5 rounded-2xl border border-[var(--onyx-border)] bg-[var(--onyx-bg-surface)] hover:border-[var(--onyx-border-strong)] transition-all shadow-[var(--onyx-shadow-card)] flex flex-col justify-between gap-4"
+                  className="p-5 rounded-2xl border border-[var(--onyx-border)] bg-[var(--onyx-bg-surface)] hover:border-[var(--onyx-border-strong)] transition-all shadow-[var(--onyx-shadow-card)] flex flex-col justify-between gap-4 onyx-living-bulge"
                 >
                   <div className="space-y-3">
                     <div className="flex items-start justify-between gap-2">

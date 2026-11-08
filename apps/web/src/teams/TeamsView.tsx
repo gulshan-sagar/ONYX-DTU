@@ -409,7 +409,7 @@ export function TeamsView({
               {myTeams.map((team) => (
                 <div
                   key={team.id}
-                  className="bg-[var(--onyx-bg-surface)] rounded-2xl border border-[var(--onyx-border)] shadow-[var(--onyx-shadow-card)] overflow-hidden flex flex-col justify-between hover:border-[var(--onyx-border-strong)] transition-all"
+                  className="bg-[var(--onyx-bg-surface)] rounded-2xl border border-[var(--onyx-border)] shadow-[var(--onyx-shadow-card)] overflow-hidden flex flex-col justify-between hover:border-[var(--onyx-border-strong)] transition-all onyx-living-bulge"
                 >
                   <div className="p-4 border-b border-[var(--onyx-border)] bg-[var(--onyx-bg-elevated)]">
                     <div className="flex items-start justify-between gap-2">
@@ -417,7 +417,7 @@ export function TeamsView({
                         <div className="flex items-center gap-2">
                           <span className="font-bold text-base text-[var(--onyx-text-primary)]">{team.name}</span>
                           {team.tag && (
-                            <span className="px-2 py-0.5 rounded text-[10px] font-bold font-mono bg-[var(--onyx-accent-bg)] text-[var(--onyx-accent)] border border-[rgba(120,170,164,0.3)]">
+                            <span className="px-2 py-0.5 rounded text-[10px] font-bold font-mono bg-[var(--onyx-accent-bg)] text-[var(--onyx-accent)] border border-[rgba(255,38,63,0.3)]">
                               [{team.tag}]
                             </span>
                           )}
@@ -428,7 +428,7 @@ export function TeamsView({
                       </div>
 
                       {team.isCaptain && (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[var(--onyx-highlight-bg)] text-[var(--onyx-highlight)] border border-[rgba(198,182,144,0.3)]">
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[var(--onyx-highlight-bg)] text-[var(--onyx-highlight)] border border-[rgba(245,166,35,0.3)]">
                           <Crown className="w-3 h-3 text-[var(--onyx-highlight)]" /> Captain
                         </span>
                       )}
@@ -471,7 +471,7 @@ export function TeamsView({
                             className="flex items-center gap-2 cursor-pointer group/member hover:opacity-90 transition"
                             title={`View ${m.displayName || "player"}'s profile`}
                           >
-                            <div className="w-7 h-7 rounded-full bg-[var(--onyx-accent-bg)] flex items-center justify-center font-bold text-[var(--onyx-accent)] text-xs overflow-hidden shrink-0 border border-[rgba(120,170,164,0.3)] group-hover/member:border-[var(--onyx-accent)] transition">
+                            <div className="w-7 h-7 rounded-full bg-[var(--onyx-accent-bg)] flex items-center justify-center font-bold text-[var(--onyx-accent)] text-xs overflow-hidden shrink-0 border border-[rgba(255,38,63,0.3)] group-hover/member:border-[var(--onyx-accent)] transition">
                               {m.avatarUrl ? (
                                 <img
                                   src={resolveAvatarSrc(m.avatarUrl) || undefined}
@@ -576,12 +576,12 @@ export function TeamsView({
                     role: player.role,
                   })
                 }
-                className="p-5 bg-[var(--onyx-bg-surface)] rounded-xl border border-[var(--onyx-border)] hover:border-[var(--onyx-accent)] transition-all duration-200 cursor-pointer group shadow-[var(--onyx-shadow-card)] hover:shadow-[var(--onyx-shadow-elevated)] flex flex-col justify-between hover:-translate-y-0.5"
+                className="p-5 bg-[var(--onyx-bg-surface)] rounded-xl border border-[var(--onyx-border)] hover:border-[var(--onyx-accent)] transition-all duration-200 cursor-pointer group shadow-[var(--onyx-shadow-card)] hover:shadow-[var(--onyx-shadow-elevated)] flex flex-col justify-between onyx-living-bulge"
                 title={`Click to view ${player.displayName || player.name}'s profile passport & stats`}
               >
                 <div>
                   <div className="flex items-start gap-3">
-                    <div className="w-11 h-11 rounded-2xl bg-[var(--onyx-accent-bg)] border border-[rgba(120,170,164,0.3)] group-hover:border-[var(--onyx-accent)] flex items-center justify-center font-black text-[var(--onyx-accent)] text-sm overflow-hidden shrink-0 shadow-inner transition">
+                    <div className="w-11 h-11 rounded-2xl bg-[var(--onyx-accent-bg)] border border-[rgba(255,38,63,0.3)] group-hover:border-[var(--onyx-accent)] flex items-center justify-center font-black text-[var(--onyx-accent)] text-sm overflow-hidden shrink-0 shadow-inner transition">
                       {resolveAvatarSrc(player.avatarUrl) ? (
                         <img
                           src={resolveAvatarSrc(player.avatarUrl)!}
@@ -683,9 +683,9 @@ export function TeamsView({
                           <span
                             className={`px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider ${
                               m.role === "owner"
-                                ? "bg-[var(--onyx-highlight-bg)] text-[var(--onyx-highlight)] border border-[rgba(198,182,144,0.3)]"
+                                ? "bg-[var(--onyx-highlight-bg)] text-[var(--onyx-highlight)] border border-[rgba(245,166,35,0.3)]"
                                 : m.role === "admin"
-                                ? "bg-[var(--onyx-accent-bg)] text-[var(--onyx-accent)] border border-[rgba(120,170,164,0.3)]"
+                                ? "bg-[var(--onyx-accent-bg)] text-[var(--onyx-accent)] border border-[rgba(255,38,63,0.3)]"
                                 : m.role === "organiser"
                                 ? "bg-[var(--onyx-info-bg)] text-[var(--onyx-info)] border border-[var(--onyx-info-border)]"
                                 : m.role === "referee"

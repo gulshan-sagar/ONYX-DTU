@@ -552,7 +552,7 @@ export function ScreenshotAnalyzerView({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-[var(--onyx-border)]">
         <div>
           <div className="flex items-center gap-2 mb-2 flex-wrap">
-            <span className="px-2.5 py-0.5 rounded-full bg-[var(--onyx-accent-bg)] border border-[rgba(120,170,164,0.3)] text-[10px] font-bold text-[var(--onyx-accent-text)] font-mono uppercase tracking-wider flex items-center gap-1.5 shadow-xs">
+            <span className="px-2.5 py-0.5 rounded-full bg-[var(--onyx-accent-bg)] border border-[rgba(255,38,63,0.3)] text-[10px] font-bold text-[var(--onyx-accent-text)] font-mono uppercase tracking-wider flex items-center gap-1.5 shadow-xs">
               <Zap className="w-3 h-3 text-[var(--onyx-accent)]" />
               GEMMA 4 VISION ({GEMMA_MODEL})
             </span>
@@ -561,14 +561,14 @@ export function ScreenshotAnalyzerView({
               LIVE LEADERBOARD CALIBRATION
             </span>
             {isAdmin && (
-              <span className="px-2.5 py-0.5 rounded-full bg-[var(--onyx-highlight-bg)] border border-[rgba(198,182,144,0.3)] text-[10px] font-bold text-[var(--onyx-highlight)] font-mono uppercase tracking-wider flex items-center gap-1.5 shadow-xs">
+              <span className="px-2.5 py-0.5 rounded-full bg-[var(--onyx-highlight-bg)] border border-[rgba(245,166,35,0.3)] text-[10px] font-bold text-[var(--onyx-highlight)] font-mono uppercase tracking-wider flex items-center gap-1.5 shadow-xs">
                 <Crown size={11} className="text-[var(--onyx-highlight)]" />
                 ADMIN ARBITRATION ACTIVE
               </span>
             )}
           </div>
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--onyx-text-primary)] flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-[var(--onyx-accent-bg)] border border-[rgba(120,170,164,0.25)] flex items-center justify-center text-[var(--onyx-accent)] shadow-xs">
+            <div className="w-9 h-9 rounded-xl bg-[var(--onyx-accent-bg)] border border-[rgba(255,38,63,0.25)] flex items-center justify-center text-[var(--onyx-accent)] shadow-xs">
               <Scan className="w-5 h-5" />
             </div>
             AI Match Analyzer & Gemma Referee
@@ -690,7 +690,7 @@ export function ScreenshotAnalyzerView({
               {/* Target Game Selector / Auto-Detect Toolbar */}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-[var(--onyx-bg-elevated)] border border-[var(--onyx-border)]">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-lg bg-[var(--onyx-accent-bg)] border border-[rgba(120,170,164,0.25)] flex items-center justify-center text-[var(--onyx-accent)] shrink-0">
+                  <div className="w-8 h-8 rounded-lg bg-[var(--onyx-accent-bg)] border border-[rgba(255,38,63,0.25)] flex items-center justify-center text-[var(--onyx-accent)] shrink-0">
                     <Layers className="w-4 h-4" />
                   </div>
                   <div>
@@ -769,7 +769,7 @@ export function ScreenshotAnalyzerView({
                     {/* Laser Scanner Effect */}
                     {isScanning && (
                       <div className="absolute inset-0 pointer-events-none flex flex-col justify-between overflow-hidden">
-                        <div className="w-full h-1 bg-gradient-to-r from-transparent via-[var(--onyx-accent)] to-transparent shadow-[0_0_15px_rgba(120,170,164,0.8)] animate-pulse" />
+                        <div className="w-full h-1 bg-gradient-to-r from-transparent via-[var(--onyx-accent)] to-transparent shadow-[0_0_15px_rgba(255,38,63,0.8)] animate-pulse" />
                         <div className="absolute inset-0 bg-[var(--onyx-accent-bg)]/25 backdrop-blur-[1px] animate-pulse flex items-center justify-center">
                           <div className="px-4 py-2 rounded-xl bg-[var(--onyx-bg-surface)]/95 border border-[var(--onyx-accent)] text-[var(--onyx-accent)] text-xs font-mono font-bold flex items-center gap-2.5 shadow-2xl backdrop-blur-md">
                             <RefreshCw className="w-4 h-4 animate-spin text-[var(--onyx-accent)]" />
@@ -793,7 +793,7 @@ export function ScreenshotAnalyzerView({
                   </div>
                 ) : (
                   <div className="text-center space-y-3">
-                    <div className="w-14 h-14 rounded-2xl bg-[var(--onyx-accent-bg)] border border-[rgba(120,170,164,0.3)] text-[var(--onyx-accent)] mx-auto flex items-center justify-center shadow-md group-hover:scale-105 transition-transform">
+                    <div className="w-14 h-14 rounded-2xl bg-[var(--onyx-accent-bg)] border border-[var(--onyx-accent)]/30 text-[var(--onyx-accent)] mx-auto flex items-center justify-center shadow-md group-hover:scale-105 transition-transform">
                       <Upload className="w-6 h-6" />
                     </div>
                     <div>
@@ -928,7 +928,7 @@ export function ScreenshotAnalyzerView({
 
                 {/* Admin Quick Arbitration: Swap Victor */}
                 {isAdmin && (
-                  <div className="flex items-center justify-between p-3 rounded-xl bg-[var(--onyx-highlight-bg)] border border-[rgba(198,182,144,0.3)] text-xs text-[var(--onyx-highlight)]">
+                  <div className="flex items-center justify-between p-3 rounded-xl bg-[var(--onyx-highlight-bg)] border border-[rgba(245,166,35,0.3)] text-xs text-[var(--onyx-highlight)]">
                     <div className="flex items-center gap-1.5 font-medium">
                       <Crown size={13} className="text-[var(--onyx-highlight)]" />
                       <span>Admin Quick Arbitration:</span>
@@ -936,7 +936,7 @@ export function ScreenshotAnalyzerView({
                     <button
                       type="button"
                       onClick={handleAdminQuickSwapWinner}
-                      className="px-2.5 py-1 rounded-lg bg-[rgba(198,182,144,0.2)] hover:bg-[rgba(198,182,144,0.3)] border border-[rgba(198,182,144,0.4)] text-[var(--onyx-highlight)] font-bold transition flex items-center gap-1 shadow-xs"
+                      className="px-2.5 py-1 rounded-lg bg-[rgba(245,166,35,0.2)] hover:bg-[rgba(245,166,35,0.3)] border border-[rgba(245,166,35,0.4)] text-[var(--onyx-highlight)] font-bold transition flex items-center gap-1 shadow-xs"
                     >
                       Swap Victor ⇄
                     </button>
@@ -996,7 +996,7 @@ export function ScreenshotAnalyzerView({
                     </div>
 
                     {/* MVP / Accolade */}
-                    <div className="p-3 rounded-xl bg-[var(--onyx-highlight-bg)] border border-[rgba(198,182,144,0.3)] text-center">
+                    <div className="p-3 rounded-xl bg-[var(--onyx-highlight-bg)] border border-[rgba(245,166,35,0.3)] text-center">
                       <span className="text-[9px] font-mono text-[var(--onyx-highlight)] uppercase block">
                         ACCOLADE
                       </span>
@@ -1038,14 +1038,14 @@ export function ScreenshotAnalyzerView({
                       {analyzedData.skillsPerformed.map((s, i) => (
                         <span
                           key={i}
-                          className="px-2.5 py-0.5 rounded-md bg-[var(--onyx-bg-elevated)] text-[10px] text-[var(--onyx-accent-text)] border border-[rgba(120,170,164,0.2)] font-medium"
+                          className="px-2.5 py-0.5 rounded-md bg-[var(--onyx-bg-elevated)] text-[10px] text-[var(--onyx-accent)] border border-[rgba(255,38,63,0.2)] font-medium"
                         >
                           ✦ {s}
                         </span>
                       ))}
                     </div>
                   </div>
-                  <div className="flex justify-between items-center py-2 bg-[var(--onyx-accent-bg)]/30 px-3 rounded-xl border border-[rgba(120,170,164,0.2)]">
+                  <div className="flex justify-between items-center py-2 bg-[var(--onyx-accent-bg)]/30 px-3 rounded-xl border border-[rgba(255,38,63,0.2)]">
                     <div>
                       <span className="text-[10px] text-[var(--onyx-accent)] font-mono uppercase font-bold block">
                         LEADERBOARD CALIBRATION
@@ -1105,7 +1105,7 @@ export function ScreenshotAnalyzerView({
                       className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition flex items-center gap-1.5 shadow-xs ${
                         isPlayingCaster
                           ? "bg-[var(--onyx-accent)] text-[var(--onyx-text-inverse)] animate-pulse"
-                          : "bg-[var(--onyx-accent-bg)] hover:bg-[var(--onyx-accent-bg)]/80 text-[var(--onyx-accent)] border border-[rgba(120,170,164,0.3)]"
+                          : "bg-[var(--onyx-accent-bg)] hover:bg-[var(--onyx-accent-bg)]/80 text-[var(--onyx-accent)] border border-[rgba(255,38,63,0.3)]"
                       }`}
                     >
                       {isPlayingCaster ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
@@ -1185,7 +1185,7 @@ export function ScreenshotAnalyzerView({
                       <button
                         onClick={handleConfirmAndUpdateRating}
                         disabled={Boolean(syncing || (currentDispute && currentDispute.status === "PENDING_ADMIN_REVIEW"))}
-                        className="w-full py-3 px-4 text-xs font-semibold rounded-xl bg-[var(--onyx-accent)] hover:bg-[var(--onyx-accent-hover)] text-[var(--onyx-text-inverse)] shadow-lg shadow-[rgba(120,170,164,0.25)] transition flex items-center justify-center gap-2 disabled:opacity-50 active:scale-[0.98]"
+                        className="w-full py-3 px-4 text-xs font-semibold rounded-xl bg-[var(--onyx-accent)] hover:bg-[var(--onyx-accent-hover)] text-white shadow-lg shadow-[rgba(255,38,63,0.25)] transition flex items-center justify-center gap-2 disabled:opacity-50 active:scale-[0.98] onyx-living-bulge"
                       >
                         {syncing ? (
                           <>
@@ -1212,7 +1212,7 @@ export function ScreenshotAnalyzerView({
                   ) : (
                     <button
                       onClick={onNavigateToLeaderboard}
-                      className="w-full py-3 px-4 text-xs font-semibold rounded-xl bg-[var(--onyx-accent)] hover:bg-[var(--onyx-accent-hover)] text-[var(--onyx-text-inverse)] shadow-lg shadow-[rgba(120,170,164,0.25)] transition flex items-center justify-center gap-2"
+                      className="w-full py-3 px-4 text-xs font-semibold rounded-xl bg-[var(--onyx-accent)] hover:bg-[var(--onyx-accent-hover)] text-white shadow-lg shadow-[rgba(255,38,63,0.25)] transition flex items-center justify-center gap-2 onyx-living-bulge"
                     >
                       <Trophy className="w-4 h-4" />
                       View Updated Campus Leaderboard
@@ -1245,7 +1245,7 @@ export function ScreenshotAnalyzerView({
         <div className="max-w-3xl mx-auto space-y-4">
           <div className="p-4 rounded-2xl bg-[var(--onyx-bg-surface)] border border-[var(--onyx-border)] flex items-center justify-between shadow-[var(--onyx-shadow-card)]">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-[var(--onyx-accent-bg)] border border-[rgba(120,170,164,0.3)] flex items-center justify-center text-[var(--onyx-accent)]">
+              <div className="w-10 h-10 rounded-xl bg-[var(--onyx-accent-bg)] border border-[rgba(255,38,63,0.3)] flex items-center justify-center text-[var(--onyx-accent)]">
                 <MessageSquare className="w-5 h-5" />
               </div>
               <div>
@@ -1301,7 +1301,7 @@ export function ScreenshotAnalyzerView({
                 className={`flex gap-3 ${msg.role === "user" ? "justify-end" : "justify-start"}`}
               >
                 {msg.role === "model" && (
-                  <div className="w-8 h-8 rounded-lg bg-[var(--onyx-accent-bg)] border border-[rgba(120,170,164,0.3)] flex items-center justify-center text-[var(--onyx-accent)] shrink-0 text-xs font-bold font-mono">
+                  <div className="w-8 h-8 rounded-lg bg-[var(--onyx-accent-bg)] border border-[rgba(255,38,63,0.3)] flex items-center justify-center text-[var(--onyx-accent)] shrink-0 text-xs font-bold font-mono">
                     G4
                   </div>
                 )}
@@ -1326,7 +1326,7 @@ export function ScreenshotAnalyzerView({
 
             {chatLoading && (
               <div className="flex gap-3 items-center text-[var(--onyx-text-secondary)] text-xs">
-                <div className="w-8 h-8 rounded-lg bg-[var(--onyx-accent-bg)] border border-[rgba(120,170,164,0.3)] flex items-center justify-center text-[var(--onyx-accent)] shrink-0">
+                <div className="w-8 h-8 rounded-lg bg-[var(--onyx-accent-bg)] border border-[rgba(255,38,63,0.3)] flex items-center justify-center text-[var(--onyx-accent)] shrink-0">
                   <RefreshCw className="w-3.5 h-3.5 animate-spin text-[var(--onyx-accent)]" />
                 </div>
                 <span>Gemma 4 is analyzing your query...</span>
@@ -1361,7 +1361,7 @@ export function ScreenshotAnalyzerView({
           <div className="p-5 rounded-2xl bg-[var(--onyx-bg-surface)] border border-[var(--onyx-border)] flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-[var(--onyx-shadow-card)]">
             <div>
               <div className="flex items-center gap-2 mb-1">
-                <span className="px-2.5 py-0.5 rounded-full bg-[var(--onyx-highlight-bg)] border border-[rgba(198,182,144,0.3)] text-[10px] font-bold text-[var(--onyx-highlight)] font-mono uppercase tracking-wider">
+                <span className="px-2.5 py-0.5 rounded-full bg-[var(--onyx-highlight-bg)] border border-[rgba(245,166,35,0.3)] text-[10px] font-bold text-[var(--onyx-highlight)] font-mono uppercase tracking-wider">
                   MATCH INTEGRITY DESK
                 </span>
               </div>
@@ -1443,7 +1443,7 @@ export function ScreenshotAnalyzerView({
 
                   {/* ADMIN ONLY RESOLUTION CONTROLS */}
                   {isAdmin && dispute.status === "PENDING_ADMIN_REVIEW" && (
-                    <div className="p-4 rounded-xl bg-[var(--onyx-highlight-bg)] border border-[rgba(198,182,144,0.3)] space-y-3 pt-3">
+                    <div className="p-4 rounded-xl bg-[var(--onyx-highlight-bg)] border border-[rgba(245,166,35,0.3)] space-y-3 pt-3">
                       <div className="flex items-center gap-2">
                         <Crown className="w-4 h-4 text-[var(--onyx-highlight)]" />
                         <strong className="text-xs text-[var(--onyx-highlight)]">

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" width="800" height="450">
+  <defs>
+    <radialGradient id="stadiumLight" cx="65%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#06b6d4" stop-opacity="0.6"/>
+      <stop offset="35%" stop-color="#083344" stop-opacity="0.85"/>
+      <stop offset="80%" stop-color="#0B1118" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#0B1118" stop-opacity="1"/>
+    </radialGradient>
+    <linearGradient id="pitchFlood" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#042f2e" stop-opacity="0.7"/>
+      <stop offset="100%" stop-color="#0891b2" stop-opacity="0.3"/>
+    </linearGradient>
+  </defs>
+  <rect width="100%" height="100%" fill="url(#stadiumLight)"/>
+  <path d="M150,450 Q480,-50 800,280 L800,450 Z" fill="url(#pitchFlood)" opacity="0.35"/>
+  <circle cx="520" cy="90" r="90" fill="#22d3ee" opacity="0.25"/>
+  <circle cx="680" cy="120" r="70" fill="#06b6d4" opacity="0.25"/>
+  <path d="M220,450 L580,280 M480,450 L720,290" stroke="rgba(34,211,238,0.22)" stroke-width="2" fill="none"/>
+  <g transform="translate(480, 260)" opacity="0.32">
+    <text x="0" y="0" font-family="sans-serif" font-weight="900" font-style="italic" font-size="130" fill="#ffffff" letter-spacing="-6">FC26</text>
+  </g>
+</svg>

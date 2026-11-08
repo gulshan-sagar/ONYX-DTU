@@ -1514,15 +1514,35 @@ function OverviewPage({
       .catch(() => {});
   }, [organisationId]);
 
+  const { resolvedAppearance } = useAppearance();
+  const { currentTheme } = useTheme();
+
   return (
     <div className="space-y-6">
       {/* 1. HERO SECTION: ADAPTIVE SPATIAL COMMAND CENTRE / PLAYER ARENA */}
       <section className="onyx-hero-card">
+        {/* Contextual Hero Artwork / DTU Clocktower / Ambient Spatial Background */}
+        <div className="onyx-hero-visual-area">
+          {currentTheme && currentTheme !== "dtu-crimson" && currentTheme !== "midnight" && currentTheme !== "cyberpunk" ? (
+            <img
+              src={`/assets/games/${currentTheme}-hero.svg`}
+              alt="Game theme hero"
+              className="w-full h-full object-cover"
+            />
+          ) : (
+            <img
+              src={resolvedAppearance === "light" ? "/assets/games/dtu-hero-light.png" : "/assets/games/dtu-hero-dark.png"}
+              alt="DTU Campus Arena"
+              className="w-full h-full object-cover"
+            />
+          )}
+        </div>
+
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
-          <div className="max-w-2xl space-y-3.5">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[var(--onyx-accent-bg)] border border-[var(--onyx-border-strong)]">
-              <span className="w-1.5 h-1.5 rounded-full bg-[var(--onyx-accent)] animate-pulse" />
-              <span className="text-[10px] font-mono font-bold tracking-widest text-[var(--onyx-accent-text)] uppercase">
+          <div className="max-w-2xl space-y-3">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[rgba(255,38,63,0.12)] border border-[rgba(255,38,63,0.28)]">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#FF263F] animate-pulse" />
+              <span className="text-[10px] font-mono font-bold tracking-widest text-[#FF263F] uppercase">
                 {isParticipant ? "COMPETITOR ARENA" : isVolunteer ? "CAMPUS OPERATIONS DESK" : "WELCOME BACK"}
               </span>
             </div>
@@ -1531,39 +1551,21 @@ function OverviewPage({
               {isParticipant ? (
                 <>
                   Welcome to the Arena,{" "}
-                  <span
-                    style={{
-                      background: "linear-gradient(135deg, var(--onyx-accent) 0%, var(--onyx-highlight) 100%)",
-                      WebkitBackgroundClip: "text",
-                      WebkitTextFillColor: "transparent",
-                    }}
-                  >
+                  <span className="text-[#FF263F]">
                     {currentUserName}.
                   </span>
                 </>
               ) : isVolunteer ? (
                 <>
                   Campus{" "}
-                  <span
-                    style={{
-                      background: "linear-gradient(135deg, var(--onyx-accent) 0%, var(--onyx-highlight) 100%)",
-                      WebkitBackgroundClip: "text",
-                      WebkitTextFillColor: "transparent",
-                    }}
-                  >
+                  <span className="text-[#FF263F]">
                     operations desk.
                   </span>
                 </>
               ) : (
                 <>
                   Your esports{" "}
-                  <span
-                    style={{
-                      background: "linear-gradient(135deg, var(--onyx-accent) 0%, var(--onyx-highlight) 100%)",
-                      WebkitBackgroundClip: "text",
-                      WebkitTextFillColor: "transparent",
-                    }}
-                  >
+                  <span className="text-[#FF263F]">
                     command centre.
                   </span>
                 </>
@@ -1575,577 +1577,483 @@ function OverviewPage({
                 ? "Track campus brackets, compete in registered tournaments, submit match proofs, and climb the DTU leaderboard."
                 : isVolunteer
                 ? "Coordinate match stations, assist players with tournament check-ins, and verify campus fixtures."
-                : "Organise events, manage tournaments and run live operations — all in one place."}
+                : "Manage events, tournaments and your gaming community — all in one place."}
             </p>
 
-            <div className="flex items-center gap-2.5 pt-1 flex-wrap">
+            <div className="flex items-center gap-3 pt-1 flex-wrap">
               {isParticipant ? (
                 <>
                   <button
                     type="button"
-                    className="onyx-btn-primary px-5 py-2 text-xs font-semibold"
+                    className="onyx-btn-primary px-5 py-2.5 text-xs font-bold"
                     onClick={() => onNavigate("Tournaments")}
                   >
                     Browse Tournaments →
                   </button>
                   <button
                     type="button"
-                    className="onyx-btn-secondary px-4 py-2 text-xs font-medium"
+                    className="onyx-btn-secondary px-4 py-2.5 text-xs font-semibold"
                     onClick={() => onNavigate("Leaderboard")}
                   >
                     Campus Leaderboard
                   </button>
                   <button
                     type="button"
-                    className="onyx-btn-secondary px-4 py-2 text-xs font-medium flex items-center gap-1.5"
+                    className="onyx-btn-secondary px-4 py-2.5 text-xs font-semibold flex items-center gap-2"
                     onClick={() => onNavigate("AI Match Analyzer")}
                   >
-                    <Scan size={13} className="text-[var(--onyx-accent)]" />
+                    <Scan size={14} className="text-[#FF263F]" />
                     AI Match Analyzer
-                  </button>
-                </>
-              ) : isVolunteer ? (
-                <>
-                  <button
-                    type="button"
-                    className="onyx-btn-primary px-5 py-2 text-xs font-semibold"
-                    onClick={() => onNavigate("Gaming stations")}
-                  >
-                    Gaming Stations Arena →
-                  </button>
-                  <button
-                    type="button"
-                    className="onyx-btn-secondary px-4 py-2 text-xs font-medium"
-                    onClick={() => onNavigate("Tournaments")}
-                  >
-                    View Tournaments
-                  </button>
-                  <button
-                    type="button"
-                    className="onyx-btn-secondary px-4 py-2 text-xs font-medium"
-                    onClick={() => onNavigate("Matches")}
-                  >
-                    Match Schedule
                   </button>
                 </>
               ) : (
                 <>
                   <button
                     type="button"
-                    className="onyx-btn-primary px-5 py-2 text-xs font-semibold"
-                    onClick={() => onNavigate("Tournaments")}
+                    className="onyx-btn-primary px-5 py-2.5 text-xs font-bold"
+                    onClick={() => {
+                      if (canCreate) {
+                        onCreateEvent();
+                      } else {
+                        onNavigate("Tournaments");
+                      }
+                    }}
                   >
                     + Create Tournament
                   </button>
                   {canBroadcast && (
                     <button
                       type="button"
-                      className="onyx-btn-secondary px-4 py-2 text-xs font-medium flex items-center gap-1.5"
+                      className="onyx-btn-secondary px-4 py-2.5 text-xs font-semibold flex items-center gap-2"
                       onClick={() => onNavigate("Broadcast Studio")}
                     >
-                      <span className="w-1.5 h-1.5 rounded-full bg-[var(--onyx-live)] animate-pulse" />
-                      Broadcast Desk
+                      <Radio size={14} className="text-[#FF263F]" />
+                      <span>Go to Broadcast</span>
+                      <span className="onyx-nav-live-pill">LIVE</span>
                     </button>
                   )}
-                  <button
-                    type="button"
-                    className="onyx-btn-secondary px-4 py-2 text-xs font-medium"
-                    onClick={() => onNavigate("Events")}
-                  >
-                    View Events
-                  </button>
                 </>
               )}
             </div>
           </div>
 
-          <div className="shrink-0 flex items-center justify-center self-center md:self-auto">
-            <SpatialHeroEmblem size={130} />
-          </div>
+          {/* Right Floating Spatial Emblem with Red Caustic Lighting (when no game selected) */}
+          {(!currentTheme || currentTheme === "dtu-crimson" || currentTheme === "midnight" || currentTheme === "cyberpunk") && (
+            <div className="shrink-0 flex items-center justify-center self-center md:self-auto hidden sm:flex">
+              <SpatialHeroEmblem size={135} theme="cyber" />
+            </div>
+          )}
         </div>
       </section>
 
-      {/* 2. 4 SPATIAL BENTO STAT KPI TILES */}
+      {/* 2. 4 SPATIAL BENTO STAT KPI TILES (Exact Reference Match) */}
       <section className="onyx-stats-grid">
-        <div
-          className="onyx-stat-card-spatial"
-          onClick={() => onNavigate("Tournaments")}
-          role="button"
-          tabIndex={0}
-        >
-          <div className="stat-icon-wrapper">
-            <Trophy size={18} />
-          </div>
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center justify-between">
-              <span className="text-xs text-[var(--onyx-text-secondary)] font-medium">
-                {isParticipant ? "Open Tournaments" : "Active Tournaments"}
-              </span>
-              <span className="stat-trend-up">
-                {isParticipant ? "Register Now" : "↑ +1 live"}
-              </span>
-            </div>
-            <div className="text-xl sm:text-2xl font-extrabold text-[var(--onyx-text-primary)] mt-1 transition-colors duration-200">
-              {stats?.liveTournaments ?? 4}
-            </div>
-          </div>
-        </div>
-
+        {/* KPI 1: Registered Players */}
         <div
           className="onyx-stat-card-spatial"
           onClick={() => onNavigate("Players")}
           role="button"
           tabIndex={0}
         >
-          <div className="stat-icon-wrapper">
+          <div className="stat-icon-wrapper purple">
             <Users size={18} />
           </div>
           <div className="flex-1 min-w-0">
-            <div className="flex items-center justify-between">
-              <span className="text-xs text-[var(--onyx-text-secondary)] font-medium">
-                {isParticipant ? "Campus Competitors" : "Registered Players"}
-              </span>
-              <span className="stat-trend-up">↑ +36 this week</span>
+            <div className="text-xs text-[var(--onyx-text-secondary)] font-medium">
+              Registered Players
             </div>
-            <div className="text-xl sm:text-2xl font-extrabold text-[var(--onyx-text-primary)] mt-1 transition-colors duration-200">
-              {stats?.registeredPlayers ?? 248}
-            </div>
-          </div>
-        </div>
-
-        <div
-          className="onyx-stat-card-spatial"
-          onClick={() => onNavigate(isParticipant ? "Leaderboard" : "Matches")}
-          role="button"
-          tabIndex={0}
-        >
-          <div className="stat-icon-wrapper">
-            {isParticipant ? <Award size={18} /> : <Swords size={18} />}
-          </div>
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center justify-between">
-              <span className="text-xs text-[var(--onyx-text-secondary)] font-medium">
-                {isParticipant ? "Campus Standing" : "Matches Today"}
-              </span>
-              <span className="stat-trend-up">{isParticipant ? "Top 5%" : "↑ +18"}</span>
-            </div>
-            <div className="text-xl sm:text-2xl font-extrabold text-[var(--onyx-text-primary)] mt-1 transition-colors duration-200">
-              {isParticipant ? "#14 DTU Elite" : (stats?.completedMatches ?? 12)}
+            <div className="flex items-center justify-between mt-1">
+              <div className="text-xl sm:text-2xl font-black text-[var(--onyx-text-primary)] tracking-tight">
+                {stats?.registeredPlayers ?? 248}
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span className="text-[11px] font-bold text-[#00D69A]">↑ +12%</span>
+                <svg width="44" height="20" viewBox="0 0 44 20" fill="none" className="shrink-0">
+                  <path d="M2 16 C10 16, 14 10, 22 12 C30 14, 34 4, 42 3" stroke="#00D69A" strokeWidth="2.2" strokeLinecap="round" />
+                </svg>
+              </div>
             </div>
           </div>
         </div>
 
+        {/* KPI 2: Live Tournaments */}
         <div
           className="onyx-stat-card-spatial"
-          onClick={() => onNavigate(isParticipant ? "Matches" : "Gaming stations")}
+          onClick={() => onNavigate("Tournaments")}
           role="button"
           tabIndex={0}
         >
-          <div className="stat-icon-wrapper">
-            {isParticipant ? <Swords size={18} /> : <Gamepad2 size={18} />}
+          <div className="stat-icon-wrapper red">
+            <Trophy size={18} />
           </div>
           <div className="flex-1 min-w-0">
-            <div className="flex items-center justify-between">
-              <span className="text-xs text-[var(--onyx-text-secondary)] font-medium">
-                {isParticipant ? "Verified Matches" : "Stations Online"}
-              </span>
-              <span className="w-2 h-2 rounded-full bg-[var(--onyx-success)] animate-pulse" />
+            <div className="text-xs text-[var(--onyx-text-secondary)] font-medium">
+              Live Tournaments
             </div>
-            <div className="text-xl sm:text-2xl font-extrabold text-[var(--onyx-text-primary)] mt-1 transition-colors duration-200">
-              {isParticipant ? "12 Active" : "1 / 6"}
+            <div className="flex items-center justify-between mt-1">
+              <div className="text-xl sm:text-2xl font-black text-[var(--onyx-text-primary)] tracking-tight">
+                {stats?.liveTournaments ?? 4}
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span className="onyx-nav-live-pill">+ LIVE</span>
+                <svg width="40" height="20" viewBox="0 0 40 20" fill="none" className="shrink-0">
+                  <path d="M2 17 C8 17, 14 11, 22 13 C30 15, 32 5, 38 4" stroke="#FF263F" strokeWidth="2.2" strokeLinecap="round" />
+                </svg>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* KPI 3: Upcoming Events */}
+        <div
+          className="onyx-stat-card-spatial"
+          onClick={() => onNavigate("Events")}
+          role="button"
+          tabIndex={0}
+        >
+          <div className="stat-icon-wrapper cyan">
+            <CalendarDays size={18} />
+          </div>
+          <div className="flex-1 min-w-0">
+            <div className="text-xs text-[var(--onyx-text-secondary)] font-medium">
+              Upcoming Events
+            </div>
+            <div className="flex items-center justify-between mt-1">
+              <div className="text-xl sm:text-2xl font-black text-[var(--onyx-text-primary)] tracking-tight">
+                {stats?.activeEvents ?? 12}
+              </div>
+              <div className="flex items-center gap-1.5">
+                <svg width="48" height="20" viewBox="0 0 48 20" fill="none" className="shrink-0">
+                  <path d="M2 16 C12 16, 16 10, 26 12 C34 14, 38 6, 46 4" stroke="#38BDF8" strokeWidth="2.2" strokeLinecap="round" />
+                </svg>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* KPI 4: Completed Matches */}
+        <div
+          className="onyx-stat-card-spatial"
+          onClick={() => onNavigate("Matches")}
+          role="button"
+          tabIndex={0}
+        >
+          <div className="stat-icon-wrapper emerald">
+            <Check size={18} />
+          </div>
+          <div className="flex-1 min-w-0">
+            <div className="text-xs text-[var(--onyx-text-secondary)] font-medium">
+              Completed Matches
+            </div>
+            <div className="flex items-center justify-between mt-1">
+              <div className="text-xl sm:text-2xl font-black text-[var(--onyx-text-primary)] tracking-tight">
+                {stats?.completedMatches ?? 127}
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span className="text-[11px] font-bold text-[#00D69A]">↑ +8%</span>
+                <svg width="44" height="20" viewBox="0 0 44 20" fill="none" className="shrink-0">
+                  <path d="M2 16 C10 16, 14 11, 22 13 C30 15, 34 5, 42 4" stroke="#00D69A" strokeWidth="2.2" strokeLinecap="round" />
+                </svg>
+              </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* 3. FEATURED TOURNAMENT BANNER (EA SPORTS FC 26) */}
-      <section className="onyx-featured-banner">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 relative z-10">
-          <div className="space-y-3 max-w-xl">
-            <div className="flex items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-wider uppercase bg-[var(--onyx-accent-bg)] text-[var(--onyx-accent)] border border-[var(--onyx-border-strong)]">
+      {/* 3. ROW 3 BENTO: FEATURED TOURNAMENT (Left) & QUICK ACTIONS (Right) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        {/* FEATURED TOURNAMENT CARD (60% width) */}
+        <section className="lg:col-span-7 onyx-featured-banner flex flex-col justify-between">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative z-10">
+            <div className="space-y-2.5 max-w-md">
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-wider uppercase bg-[rgba(245,166,35,0.14)] text-[#F5A623] border border-[rgba(245,166,35,0.3)]">
                 ★ FEATURED TOURNAMENT
-              </span>
-              <span className="text-xs text-[var(--onyx-text-secondary)]">Single Elimination</span>
-            </div>
-
-            <h2 className="text-xl sm:text-2xl font-extrabold text-[var(--onyx-text-primary)] tracking-tight transition-colors duration-200">
-              EA SPORTS FC 26 Championship
-            </h2>
-
-            <div className="flex items-center gap-4 text-xs text-[var(--onyx-text-secondary)] flex-wrap">
-              <span className="flex items-center gap-1.5">
-                <CalendarDays size={13} className="text-[var(--onyx-accent)]" /> Nov 12 – Nov 16
-              </span>
-              <span>·</span>
-              <span className="flex items-center gap-1.5">
-                <Gamepad2 size={13} className="text-[var(--onyx-accent)]" /> DTU Campus LAN Arena
-              </span>
-              <span>·</span>
-              <span className="text-[var(--onyx-success)] font-semibold">Registration Open</span>
-            </div>
-
-            <div className="flex items-center gap-2.5 pt-1">
-              <button
-                type="button"
-                className="onyx-btn-primary px-4 py-2 text-xs font-semibold"
-                onClick={() => onNavigate("Tournaments")}
-              >
-                {isParticipant ? "Register for Tournament →" : "View Tournament →"}
-              </button>
-              <button
-                type="button"
-                className="onyx-btn-secondary px-3.5 py-2 text-xs font-medium"
-                onClick={() => onNavigate("Tournaments")}
-              >
-                View Bracket
-              </button>
-            </div>
-          </div>
-
-          {/* Right Visual: EA FC 26 Stadium Emblem */}
-          <div className="shrink-0 flex items-center justify-center pr-2">
-            <div className="relative w-44 h-24 rounded-xl overflow-hidden flex items-center justify-center border border-[var(--onyx-border-strong)] bg-gradient-to-br from-teal-900/20 via-[var(--onyx-bg-elevated)] to-slate-900/30 shadow-inner">
-              <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(120,170,164,0.2)_0%,transparent_70%)]" />
-              <div className="relative text-center">
-                <span className="text-2xl font-black italic tracking-tighter text-[var(--onyx-text-primary)]">
-                  FC 26
-                </span>
-                <span className="block text-[8px] uppercase tracking-widest text-[var(--onyx-accent)] font-bold mt-0.5">
-                  DTU CAMPUS
-                </span>
               </div>
-            </div>
-          </div>
-        </div>
-      </section>
 
-      {/* 4. UPCOMING TOURNAMENTS */}
-      <section className="space-y-3.5">
-        <div className="flex items-center justify-between">
-          <div>
-            <h3 className="text-base sm:text-lg font-bold text-[var(--onyx-text-primary)] tracking-tight">Upcoming Tournaments</h3>
-            <p className="text-xs text-[var(--onyx-text-secondary)]">Browse campus gaming circuits and competitive brackets</p>
-          </div>
-          <button
-            type="button"
-            className="text-xs text-[var(--onyx-accent)] hover:underline flex items-center gap-1 font-semibold transition-colors cursor-pointer bg-transparent border-none"
-            onClick={() => onNavigate("Tournaments")}
-          >
-            View All →
-          </button>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
-          {/* Tournament Card 1: FC 26 */}
-          <div
-            className="onyx-tournament-card p-4 flex flex-col justify-between group"
-            onClick={() => onNavigate("Tournaments")}
-          >
-            <div>
-              <div className="flex items-center justify-between mb-2.5">
-                <span className="text-xs font-mono font-bold text-[var(--onyx-accent)] px-2 py-0.5 rounded bg-[var(--onyx-accent-bg)] border border-[var(--onyx-border-strong)]">
-                  EA FC 26
-                </span>
-                <span className="text-[10px] font-semibold text-[var(--onyx-success)] bg-[var(--onyx-success-bg)] border border-[var(--onyx-success-border)] px-2 py-0.5 rounded-full">
-                  Registration Open
-                </span>
-              </div>
-              <h4 className="text-sm font-bold text-[var(--onyx-text-primary)] group-hover:text-[var(--onyx-accent)] transition-colors">
+              <h2 className="text-xl sm:text-2xl font-extrabold text-[var(--onyx-text-primary)] tracking-tight">
                 EA SPORTS FC 26 Championship
-              </h4>
-              <p className="text-xs text-[var(--onyx-text-secondary)] mt-1 flex items-center gap-1.5">
-                <Clock size={12} /> Nov 12 – Nov 16 · DTU Campus
-              </p>
-            </div>
-            <div className="mt-3 pt-2.5 border-t border-[var(--onyx-border-subtle)] flex items-center justify-between text-xs text-[var(--onyx-text-secondary)]">
-              <span>Double Elimination</span>
-              <span className="text-[var(--onyx-accent)] group-hover:translate-x-1 transition-transform">→</span>
-            </div>
-          </div>
+              </h2>
 
-          {/* Tournament Card 2: Valorant */}
-          <div
-            className="onyx-tournament-card p-4 flex flex-col justify-between group"
-            onClick={() => onNavigate("Tournaments")}
-          >
-            <div>
-              <div className="flex items-center justify-between mb-2.5">
-                <span className="text-xs font-mono font-bold text-[#E11D48] px-2 py-0.5 rounded bg-rose-950/20 border border-rose-500/20">
-                  VALORANT
+              <div className="flex items-center gap-3 text-xs text-[var(--onyx-text-secondary)] flex-wrap">
+                <span className="flex items-center gap-1.5">
+                  <CalendarDays size={13} className="text-[#FF263F]" /> Nov 12 – Nov 16
                 </span>
-                <span className="text-[10px] font-semibold text-[var(--onyx-accent)] bg-[var(--onyx-accent-bg)] border border-[var(--onyx-border)] px-2 py-0.5 rounded-full">
-                  Upcoming
+                <span>·</span>
+                <span className="flex items-center gap-1.5">
+                  <Gamepad2 size={13} className="text-[#FF263F]" /> DTU Campus LAN Arena
+                </span>
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold text-[#00D69A] bg-[rgba(0,214,154,0.12)] border border-[rgba(0,214,154,0.25)]">
+                  ● Registration Open
                 </span>
               </div>
-              <h4 className="text-sm font-bold text-[var(--onyx-text-primary)] group-hover:text-[var(--onyx-accent)] transition-colors">
-                Valorant Spike Cup
-              </h4>
-              <p className="text-xs text-[var(--onyx-text-secondary)] mt-1 flex items-center gap-1.5">
-                <Clock size={12} /> Nov 18 – Nov 20 · Esports Lab
-              </p>
-            </div>
-            <div className="mt-3 pt-2.5 border-t border-[var(--onyx-border-subtle)] flex items-center justify-between text-xs text-[var(--onyx-text-secondary)]">
-              <span>5v5 LAN Protocol</span>
-              <span className="text-[var(--onyx-accent)] group-hover:translate-x-1 transition-transform">→</span>
-            </div>
-          </div>
 
-          {/* Tournament Card 3: F1 25 */}
-          <div
-            className="onyx-tournament-card p-4 flex flex-col justify-between group"
-            onClick={() => onNavigate("Tournaments")}
-          >
-            <div>
-              <div className="flex items-center justify-between mb-2.5">
-                <span className="text-xs font-mono font-bold text-[var(--onyx-highlight)] px-2 py-0.5 rounded bg-[var(--onyx-highlight-bg)] border border-[var(--onyx-border-strong)]">
-                  F1 25
-                </span>
-                <span className="text-[10px] font-semibold text-[var(--onyx-text-muted)] bg-[var(--onyx-bg-elevated)] border border-[var(--onyx-border)] px-2 py-0.5 rounded-full">
-                  Upcoming
-                </span>
+              <div className="flex items-center gap-3 pt-2">
+                <button
+                  type="button"
+                  className="onyx-btn-primary px-4 py-2 text-xs font-bold"
+                  onClick={() => onNavigate("Tournaments")}
+                >
+                  View Tournament →
+                </button>
+                <button
+                  type="button"
+                  className="onyx-btn-secondary px-4 py-2 text-xs font-semibold"
+                  onClick={() => onNavigate("Tournaments")}
+                >
+                  View Bracket
+                </button>
               </div>
-              <h4 className="text-sm font-bold text-[var(--onyx-text-primary)] group-hover:text-[var(--onyx-accent)] transition-colors">
-                F1 25 Time Trial Series
-              </h4>
-              <p className="text-xs text-[var(--onyx-text-secondary)] mt-1 flex items-center gap-1.5">
-                <Clock size={12} /> Nov 24 – Nov 25 · Sim Arena
-              </p>
             </div>
-            <div className="mt-3 pt-2.5 border-t border-[var(--onyx-border-subtle)] flex items-center justify-between text-xs text-[var(--onyx-text-secondary)]">
-              <span>Time Trial Grid</span>
-              <span className="text-[var(--onyx-accent)] group-hover:translate-x-1 transition-transform">→</span>
+
+            {/* Right Visual: FC26 Emblem & Player Hero Cutout with Glowing Red Arc */}
+            <div className="relative shrink-0 flex items-center justify-center pr-2 self-center sm:self-auto">
+              <div className="relative w-44 h-28 overflow-visible flex items-center justify-center">
+                <div className="absolute inset-0 rounded-full bg-[radial-gradient(circle,rgba(255,38,63,0.35)_0%,transparent_70%)] filter blur-md" />
+                <img
+                  src="/assets/games/fc26-player.png"
+                  alt="FC 26 Player Hero"
+                  className="relative z-10 max-h-28 object-contain filter drop-shadow-[0_8px_16px_rgba(255,38,63,0.3)]"
+                  onError={(e) => {
+                    // Graceful fallback to vector badge if png isn't loaded
+                    (e.target as HTMLElement).style.display = "none";
+                  }}
+                />
+              </div>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* 5. YOUR MODULES (Role-tailored Quick Access) */}
-      <section className="space-y-3.5">
-        <div className="flex items-center justify-between">
-          <div>
-            <h3 className="text-base sm:text-lg font-bold text-[var(--onyx-text-primary)] tracking-tight">
-              {isParticipant ? "Your Competitor Hub" : isVolunteer ? "Operations Desk" : "Your Workspaces"}
+        {/* QUICK ACTIONS CARD (40% width) */}
+        <section className="lg:col-span-5 onyx-card p-5 flex flex-col justify-between">
+          <div className="flex items-center justify-between mb-3.5">
+            <h3 className="text-sm font-bold text-[var(--onyx-text-primary)] flex items-center gap-2">
+              <Zap size={15} className="text-[#FF263F]" />
+              Quick Actions
             </h3>
-            <p className="text-xs text-[var(--onyx-text-secondary)]">
-              {isParticipant
-                ? "Fast access to tournaments, live fixtures, and campus rankings"
-                : isVolunteer
-                ? "Fast navigation across tournament operations and arena desks"
-                : "Fast navigation across DTU esports operational modules"}
-            </p>
+            <button
+              type="button"
+              className="text-xs text-[var(--onyx-text-tertiary)] hover:text-[var(--onyx-brand)] transition-colors cursor-pointer bg-transparent border-0"
+              onClick={() => onNavigate("Tournaments")}
+              aria-label="View all actions"
+            >
+              →
+            </button>
           </div>
-          <button
-            type="button"
-            className="text-xs text-[var(--onyx-accent)] hover:underline flex items-center gap-1 font-semibold transition-colors cursor-pointer bg-transparent border-none"
-            onClick={() => onNavigate("Tournaments")}
-          >
-            {isParticipant ? "All Tournaments →" : "All modules →"}
-          </button>
-        </div>
 
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-          {isParticipant ? (
-            <>
-              <div
-                className="onyx-module-card p-3.5 flex items-center justify-between group"
-                onClick={() => onNavigate("Tournaments")}
-              >
-                <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-lg bg-[var(--onyx-accent-bg)] border border-[var(--onyx-border-strong)] flex items-center justify-center text-[var(--onyx-accent)]">
-                    <Trophy size={16} />
-                  </div>
-                  <div>
-                    <strong className="text-xs text-[var(--onyx-text-primary)] block group-hover:text-[var(--onyx-accent)] transition-colors">Tournaments</strong>
-                    <small className="text-[10px] text-[var(--onyx-text-secondary)]">Browse &amp; register</small>
-                  </div>
-                </div>
-                <ArrowUpRight size={13} className="text-[var(--onyx-text-tertiary)] group-hover:text-[var(--onyx-accent)] transition-colors" />
-              </div>
+          <div className="onyx-quick-actions-grid">
+            {/* Tile 1: Start Broadcast (Red) */}
+            <button
+              type="button"
+              className="onyx-action-tile onyx-action-tile-red"
+              onClick={() => onNavigate("Broadcast Studio")}
+            >
+              <Radio size={20} />
+              <span>Start Broadcast</span>
+            </button>
 
-              <div
-                className="onyx-module-card p-3.5 flex items-center justify-between group"
-                onClick={() => onNavigate("Matches")}
-              >
-                <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-lg bg-[var(--onyx-accent-bg)] border border-[var(--onyx-border-strong)] flex items-center justify-center text-[var(--onyx-accent)]">
-                    <Swords size={16} />
-                  </div>
-                  <div>
-                    <strong className="text-xs text-[var(--onyx-text-primary)] block group-hover:text-[var(--onyx-accent)] transition-colors">Matches</strong>
-                    <small className="text-[10px] text-[var(--onyx-text-secondary)]">Live scores &amp; schedules</small>
-                  </div>
-                </div>
-                <ArrowUpRight size={13} className="text-[var(--onyx-text-tertiary)] group-hover:text-[var(--onyx-accent)] transition-colors" />
-              </div>
+            {/* Tile 2: Create Event (Purple) */}
+            <button
+              type="button"
+              className="onyx-action-tile onyx-action-tile-purple"
+              onClick={() => onCreateEvent()}
+            >
+              <CalendarDays size={20} />
+              <span>Create Event</span>
+            </button>
 
-              <div
-                className="onyx-module-card p-3.5 flex items-center justify-between group"
-                onClick={() => onNavigate("Leaderboard")}
-              >
-                <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-lg bg-[var(--onyx-accent-bg)] border border-[var(--onyx-border-strong)] flex items-center justify-center text-[var(--onyx-accent)]">
-                    <Award size={16} />
-                  </div>
-                  <div>
-                    <strong className="text-xs text-[var(--onyx-text-primary)] block group-hover:text-[var(--onyx-accent)] transition-colors">Leaderboard</strong>
-                    <small className="text-[10px] text-[var(--onyx-text-secondary)]">Campus rankings &amp; Elo</small>
-                  </div>
-                </div>
-                <ArrowUpRight size={13} className="text-[var(--onyx-text-tertiary)] group-hover:text-[var(--onyx-accent)] transition-colors" />
-              </div>
+            {/* Tile 3: Verify Matches (Emerald) */}
+            <button
+              type="button"
+              className="onyx-action-tile onyx-action-tile-emerald"
+              onClick={() => onNavigate("Matches")}
+            >
+              <ShieldCheck size={20} />
+              <span>Verify Matches</span>
+            </button>
 
-              <div
-                className="onyx-module-card p-3.5 flex items-center justify-between group"
-                onClick={() => onNavigate("AI Match Analyzer")}
-              >
-                <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-lg bg-[var(--onyx-accent-bg)] border border-[var(--onyx-border-strong)] flex items-center justify-center text-[var(--onyx-accent)]">
-                    <Scan size={16} />
-                  </div>
-                  <div>
-                    <strong className="text-xs text-[var(--onyx-text-primary)] block group-hover:text-[var(--onyx-accent)] transition-colors">AI Match Analyzer</strong>
-                    <small className="text-[10px] text-[var(--onyx-text-secondary)]">Verify match screenshots</small>
-                  </div>
-                </div>
-                <ArrowUpRight size={13} className="text-[var(--onyx-text-tertiary)] group-hover:text-[var(--onyx-accent)] transition-colors" />
-              </div>
-            </>
-          ) : isVolunteer ? (
-            <>
-              <div
-                className="onyx-module-card p-3.5 flex items-center justify-between group"
-                onClick={() => onNavigate("Gaming stations")}
-              >
-                <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-lg bg-[var(--onyx-accent-bg)] border border-[var(--onyx-border-strong)] flex items-center justify-center text-[var(--onyx-accent)]">
-                    <Gamepad2 size={16} />
-                  </div>
-                  <div>
-                    <strong className="text-xs text-[var(--onyx-text-primary)] block group-hover:text-[var(--onyx-accent)] transition-colors">Gaming Stations</strong>
-                    <small className="text-[10px] text-[var(--onyx-text-secondary)]">Check-in players &amp; rigs</small>
-                  </div>
-                </div>
-                <ArrowUpRight size={13} className="text-[var(--onyx-text-tertiary)] group-hover:text-[var(--onyx-accent)] transition-colors" />
-              </div>
+            {/* Tile 4: Manage Tournaments (Amber) */}
+            <button
+              type="button"
+              className="onyx-action-tile onyx-action-tile-amber"
+              onClick={() => onNavigate("Tournaments")}
+            >
+              <Trophy size={20} />
+              <span>Manage Tournaments</span>
+            </button>
+          </div>
+        </section>
+      </div>
 
-              <div
-                className="onyx-module-card p-3.5 flex items-center justify-between group"
-                onClick={() => onNavigate("Tournaments")}
-              >
-                <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-lg bg-[var(--onyx-accent-bg)] border border-[var(--onyx-border-strong)] flex items-center justify-center text-[var(--onyx-accent)]">
-                    <Trophy size={16} />
-                  </div>
-                  <div>
-                    <strong className="text-xs text-[var(--onyx-text-primary)] block group-hover:text-[var(--onyx-accent)] transition-colors">Tournaments</strong>
-                    <small className="text-[10px] text-[var(--onyx-text-secondary)]">View brackets &amp; stages</small>
-                  </div>
-                </div>
-                <ArrowUpRight size={13} className="text-[var(--onyx-text-tertiary)] group-hover:text-[var(--onyx-accent)] transition-colors" />
-              </div>
+      {/* 4. ROW 4 BENTO: UPCOMING EVENTS (Left) & RECENT ACTIVITY (Right) */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        {/* UPCOMING EVENTS LIST */}
+        <section className="onyx-card p-5">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-sm font-bold text-[var(--onyx-text-primary)] flex items-center gap-2">
+              <CalendarDays size={15} className="text-[#38BDF8]" />
+              Upcoming Events
+            </h3>
+            <button
+              type="button"
+              className="text-xs text-[#38BDF8] hover:underline font-semibold cursor-pointer bg-transparent border-0"
+              onClick={() => onNavigate("Events")}
+            >
+              View All →
+            </button>
+          </div>
 
-              <div
-                className="onyx-module-card p-3.5 flex items-center justify-between group"
-                onClick={() => onNavigate("Matches")}
-              >
-                <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-lg bg-[var(--onyx-accent-bg)] border border-[var(--onyx-border-strong)] flex items-center justify-center text-[var(--onyx-accent)]">
-                    <Swords size={16} />
-                  </div>
-                  <div>
-                    <strong className="text-xs text-[var(--onyx-text-primary)] block group-hover:text-[var(--onyx-accent)] transition-colors">Matches</strong>
-                    <small className="text-[10px] text-[var(--onyx-text-secondary)]">Match desk &amp; schedules</small>
+          <div className="space-y-3">
+            {/* Event 1: FC 26 */}
+            <div
+              className="flex items-center justify-between p-3 rounded-xl bg-[var(--onyx-bg-elevated)] border border-[var(--onyx-border)] hover:border-[#FF263F] transition-all cursor-pointer group"
+              onClick={() => onNavigate("Tournaments")}
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-10 h-10 rounded-lg bg-[rgba(6,182,212,0.12)] border border-[rgba(6,182,212,0.25)] flex items-center justify-center shrink-0">
+                  <span className="text-xs font-black italic tracking-tighter text-[#06B6D4]">FC26</span>
+                </div>
+                <div className="min-w-0">
+                  <strong className="text-xs font-bold text-[var(--onyx-text-primary)] block truncate group-hover:text-[#FF263F] transition-colors">
+                    EA SPORTS FC 26 Championship
+                  </strong>
+                  <div className="flex items-center gap-2 text-[10px] text-[var(--onyx-text-secondary)] mt-0.5">
+                    <span>Nov 12 – Nov 16</span>
+                    <span>·</span>
+                    <span>DTU Campus</span>
                   </div>
                 </div>
-                <ArrowUpRight size={13} className="text-[var(--onyx-text-tertiary)] group-hover:text-[var(--onyx-accent)] transition-colors" />
               </div>
+              <span className="shrink-0 text-[10px] font-semibold text-[#00D69A] bg-[rgba(0,214,154,0.12)] border border-[rgba(0,214,154,0.25)] px-2.5 py-0.5 rounded-full">
+                Registration Open
+              </span>
+            </div>
 
-              <div
-                className="onyx-module-card p-3.5 flex items-center justify-between group"
-                onClick={() => onNavigate("Leaderboard")}
-              >
-                <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-lg bg-[var(--onyx-accent-bg)] border border-[var(--onyx-border-strong)] flex items-center justify-center text-[var(--onyx-accent)]">
-                    <Award size={16} />
-                  </div>
-                  <div>
-                    <strong className="text-xs text-[var(--onyx-text-primary)] block group-hover:text-[var(--onyx-accent)] transition-colors">Leaderboard</strong>
-                    <small className="text-[10px] text-[var(--onyx-text-secondary)]">Campus Elo standings</small>
+            {/* Event 2: Valorant */}
+            <div
+              className="flex items-center justify-between p-3 rounded-xl bg-[var(--onyx-bg-elevated)] border border-[var(--onyx-border)] hover:border-[#FF263F] transition-all cursor-pointer group"
+              onClick={() => onNavigate("Tournaments")}
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-10 h-10 rounded-lg bg-[rgba(255,70,85,0.12)] border border-[rgba(255,70,85,0.25)] flex items-center justify-center shrink-0">
+                  <span className="text-[10px] font-black tracking-wider text-[#FF4655]">VAL</span>
+                </div>
+                <div className="min-w-0">
+                  <strong className="text-xs font-bold text-[var(--onyx-text-primary)] block truncate group-hover:text-[#FF263F] transition-colors">
+                    Valorant Spike Cup
+                  </strong>
+                  <div className="flex items-center gap-2 text-[10px] text-[var(--onyx-text-secondary)] mt-0.5">
+                    <span>Nov 18 – Nov 20</span>
+                    <span>·</span>
+                    <span>Esports Lab</span>
                   </div>
                 </div>
-                <ArrowUpRight size={13} className="text-[var(--onyx-text-tertiary)] group-hover:text-[var(--onyx-accent)] transition-colors" />
               </div>
-            </>
-          ) : (
-            <>
-              <div
-                className="onyx-module-card p-3.5 flex items-center justify-between group"
-                onClick={() => onNavigate("Tournaments")}
-              >
-                <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-lg bg-[var(--onyx-accent-bg)] border border-[var(--onyx-border-strong)] flex items-center justify-center text-[var(--onyx-accent)]">
-                    <Trophy size={16} />
-                  </div>
-                  <div>
-                    <strong className="text-xs text-[var(--onyx-text-primary)] block group-hover:text-[var(--onyx-accent)] transition-colors">Tournaments</strong>
-                    <small className="text-[10px] text-[var(--onyx-text-secondary)]">Create &amp; manage comps</small>
-                  </div>
-                </div>
-                <ArrowUpRight size={13} className="text-[var(--onyx-text-tertiary)] group-hover:text-[var(--onyx-accent)] transition-colors" />
-              </div>
+              <span className="shrink-0 text-[10px] font-semibold text-[#F5A623] bg-[rgba(245,166,35,0.12)] border border-[rgba(245,166,35,0.25)] px-2.5 py-0.5 rounded-full">
+                Upcoming
+              </span>
+            </div>
 
-              <div
-                className="onyx-module-card p-3.5 flex items-center justify-between group"
-                onClick={() => onNavigate("Broadcast Studio")}
-              >
-                <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-lg bg-[var(--onyx-accent-bg)] border border-[var(--onyx-border-strong)] flex items-center justify-center text-[var(--onyx-accent)]">
-                    <Radio size={16} />
-                  </div>
-                  <div>
-                    <strong className="text-xs text-[var(--onyx-text-primary)] block group-hover:text-[var(--onyx-accent)] transition-colors">Broadcast</strong>
-                    <small className="text-[10px] text-[var(--onyx-text-secondary)]">Go live with OBS</small>
+            {/* Event 3: Tekken 7 */}
+            <div
+              className="flex items-center justify-between p-3 rounded-xl bg-[var(--onyx-bg-elevated)] border border-[var(--onyx-border)] hover:border-[#FF263F] transition-all cursor-pointer group"
+              onClick={() => onNavigate("Tournaments")}
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-10 h-10 rounded-lg bg-[rgba(245,158,11,0.12)] border border-[rgba(245,158,11,0.25)] flex items-center justify-center shrink-0">
+                  <span className="text-xs font-black italic tracking-tighter text-[#F59E0B]">T7</span>
+                </div>
+                <div className="min-w-0">
+                  <strong className="text-xs font-bold text-[var(--onyx-text-primary)] block truncate group-hover:text-[#FF263F] transition-colors">
+                    Tekken 7 Finals
+                  </strong>
+                  <div className="flex items-center gap-2 text-[10px] text-[var(--onyx-text-secondary)] mt-0.5">
+                    <span>Nov 28 – Nov 30</span>
+                    <span>·</span>
+                    <span>VVS Hostel</span>
                   </div>
                 </div>
-                <ArrowUpRight size={13} className="text-[var(--onyx-text-tertiary)] group-hover:text-[var(--onyx-accent)] transition-colors" />
               </div>
+              <span className="shrink-0 text-[10px] font-semibold text-[var(--onyx-text-muted)] bg-[rgba(137,147,164,0.12)] border border-[rgba(137,147,164,0.25)] px-2.5 py-0.5 rounded-full">
+                Draft
+              </span>
+            </div>
+          </div>
+        </section>
 
-              <div
-                className="onyx-module-card p-3.5 flex items-center justify-between group"
-                onClick={() => onNavigate("Players")}
-              >
-                <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-lg bg-[var(--onyx-accent-bg)] border border-[var(--onyx-border-strong)] flex items-center justify-center text-[var(--onyx-accent)]">
-                    <Users size={16} />
-                  </div>
-                  <div>
-                    <strong className="text-xs text-[var(--onyx-text-primary)] block group-hover:text-[var(--onyx-accent)] transition-colors">Players</strong>
-                    <small className="text-[10px] text-[var(--onyx-text-secondary)]">Manage rosters &amp; access</small>
-                  </div>
-                </div>
-                <ArrowUpRight size={13} className="text-[var(--onyx-text-tertiary)] group-hover:text-[var(--onyx-accent)] transition-colors" />
-              </div>
+        {/* RECENT ACTIVITY LIST */}
+        <section className="onyx-card p-5">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-sm font-bold text-[var(--onyx-text-primary)] flex items-center gap-2">
+              <Activity size={15} className="text-[#00D69A]" />
+              Recent Activity
+            </h3>
+            <button
+              type="button"
+              className="text-xs text-[#00D69A] hover:underline font-semibold cursor-pointer bg-transparent border-0"
+              onClick={() => onNavigate("Analytics")}
+            >
+              View All →
+            </button>
+          </div>
 
-              <div
-                className="onyx-module-card p-3.5 flex items-center justify-between group"
-                onClick={() => onNavigate("Analytics")}
-              >
-                <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-lg bg-[var(--onyx-accent-bg)] border border-[var(--onyx-border-strong)] flex items-center justify-center text-[var(--onyx-accent)]">
-                    <Activity size={16} />
-                  </div>
-                  <div>
-                    <strong className="text-xs text-[var(--onyx-text-primary)] block group-hover:text-[var(--onyx-accent)] transition-colors">Analytics</strong>
-                    <small className="text-[10px] text-[var(--onyx-text-secondary)]">Performance &amp; reports</small>
-                  </div>
+          <div className="space-y-3">
+            {/* Activity 1: Trophy */}
+            <div className="flex items-center justify-between p-2.5 rounded-xl hover:bg-[var(--onyx-bg-elevated)] transition-colors">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-8 h-8 rounded-lg bg-[rgba(0,214,154,0.12)] text-[#00D69A] flex items-center justify-center shrink-0">
+                  <Trophy size={14} />
                 </div>
-                <ArrowUpRight size={13} className="text-[var(--onyx-text-tertiary)] group-hover:text-[var(--onyx-accent)] transition-colors" />
+                <span className="text-xs text-[var(--onyx-text-primary)] truncate font-medium">
+                  New registrations opened for FC 26
+                </span>
               </div>
-            </>
-          )}
-        </div>
-      </section>
+              <span className="text-[10px] text-[var(--onyx-text-tertiary)] shrink-0 ml-2">2 min ago</span>
+            </div>
+
+            {/* Activity 2: Live Broadcast */}
+            <div className="flex items-center justify-between p-2.5 rounded-xl hover:bg-[var(--onyx-bg-elevated)] transition-colors">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-8 h-8 rounded-lg bg-[rgba(255,38,63,0.12)] text-[#FF263F] flex items-center justify-center shrink-0">
+                  <Radio size={14} />
+                </div>
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="text-xs text-[var(--onyx-text-primary)] truncate font-medium">
+                    Broadcast started: Valorant Spike Cup
+                  </span>
+                  <span className="onyx-nav-live-pill shrink-0 text-[8px]">+ LIVE</span>
+                </div>
+              </div>
+              <span className="text-[10px] text-[var(--onyx-text-tertiary)] shrink-0 ml-2">5 min ago</span>
+            </div>
+
+            {/* Activity 3: Match verified */}
+            <div className="flex items-center justify-between p-2.5 rounded-xl hover:bg-[var(--onyx-bg-elevated)] transition-colors">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-8 h-8 rounded-lg bg-[rgba(0,214,154,0.12)] text-[#00D69A] flex items-center justify-center shrink-0">
+                  <Check size={14} />
+                </div>
+                <span className="text-xs text-[var(--onyx-text-primary)] truncate font-medium">
+                  Match result verified: JCB vs VVS (2 – 1)
+                </span>
+              </div>
+              <span className="text-[10px] text-[var(--onyx-text-tertiary)] shrink-0 ml-2">12 min ago</span>
+            </div>
+
+            {/* Activity 4: New players */}
+            <div className="flex items-center justify-between p-2.5 rounded-xl hover:bg-[var(--onyx-bg-elevated)] transition-colors">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-8 h-8 rounded-lg bg-[rgba(56,189,248,0.12)] text-[#38BDF8] flex items-center justify-center shrink-0">
+                  <Users size={14} />
+                </div>
+                <span className="text-xs text-[var(--onyx-text-primary)] truncate font-medium">
+                  36 new players joined the platform
+                </span>
+              </div>
+              <span className="text-[10px] text-[var(--onyx-text-tertiary)] shrink-0 ml-2">21 min ago</span>
+            </div>
+          </div>
+        </section>
+      </div>
     </div>
   );
 }

@@ -685,9 +685,9 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
               <span
                 className="px-2 py-0.5 rounded-full text-[10px] font-bold font-mono uppercase tracking-wider flex items-center gap-1"
                 style={{
-                  backgroundColor: "rgba(198, 182, 144, 0.15)",
-                  color: "var(--onyx-champagne)",
-                  border: "1px solid rgba(198, 182, 144, 0.35)",
+                  backgroundColor: "rgba(245, 166, 35, 0.15)",
+                  color: "var(--onyx-amber)",
+                  border: "1px solid rgba(245, 166, 35, 0.35)",
                 }}
               >
                 <Crown className="w-3 h-3" /> OWNER PRIVILEGES
@@ -774,17 +774,17 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
                       style={{
                         backgroundColor: isActive
                           ? item.highlight
-                            ? "rgba(198, 182, 144, 0.15)"
+                            ? "rgba(245, 166, 35, 0.15)"
                             : "var(--onyx-accent-bg)"
                           : "transparent",
                         color: isActive
                           ? item.highlight
-                            ? "var(--onyx-champagne)"
+                            ? "var(--onyx-amber)"
                             : "var(--onyx-accent)"
                           : "var(--onyx-text-secondary)",
                         border: isActive
                           ? item.highlight
-                            ? "1px solid rgba(198, 182, 144, 0.35)"
+                            ? "1px solid rgba(245, 166, 35, 0.35)"
                             : "1px solid var(--onyx-border-accent)"
                           : "1px solid transparent",
                       }}
@@ -795,7 +795,7 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
                           style={{
                             color: isActive
                               ? item.highlight
-                                ? "var(--onyx-champagne)"
+                                ? "var(--onyx-amber)"
                                 : "var(--onyx-accent)"
                               : "var(--onyx-text-muted)",
                           }}
@@ -1134,29 +1134,29 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
                     {
                       id: "light" as AppearanceMode,
                       label: "Light Mode",
-                      desc: "Porcelain atmosphere, deep slate typography, crisp contrast.",
+                      desc: "Pearl canvas, deep graphite typography, crisp contrast.",
                       icon: Sun,
-                      previewBg: "#F4F3EF",
-                      previewBorder: "#D3D7DC",
-                      previewAccent: "#78AAA4",
+                      previewBg: "#F4F3F8",
+                      previewBorder: "#D2E1F0",
+                      previewAccent: "#FF263F",
                     },
                     {
                       id: "dark" as AppearanceMode,
                       label: "Dark Mode",
-                      desc: "Midnight slate background, balanced spatial elevation, glowing accents.",
+                      desc: "Dark graphite canvas, balanced spatial elevation, ONYX red accents.",
                       icon: Moon,
-                      previewBg: "#17232B",
-                      previewBorder: "#314853",
-                      previewAccent: "#78AAA4",
+                      previewBg: "#0B1118",
+                      previewBorder: "#1E2A38",
+                      previewAccent: "#FF263F",
                     },
                     {
                       id: "system" as AppearanceMode,
                       label: "System Default",
                       desc: "Synchronizes automatically with device OS preference.",
                       icon: Laptop,
-                      previewBg: "linear-gradient(135deg, #F4F3EF 50%, #17232B 50%)",
+                      previewBg: "linear-gradient(135deg, #F4F3F8 50%, #0B1118 50%)",
                       previewBorder: "var(--onyx-border)",
-                      previewAccent: "#78AAA4",
+                      previewAccent: "#FF263F",
                     },
                   ].map((item) => {
                     const isSelected = appearance === item.id;
@@ -2152,7 +2152,7 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
                 className="p-5 sm:p-6 rounded-2xl border space-y-4"
                 style={{
                   backgroundColor: "var(--onyx-card)",
-                  borderColor: "rgba(198, 182, 144, 0.4)",
+                  borderColor: "rgba(245, 166, 35, 0.4)",
                   boxShadow: "var(--onyx-shadow-card)",
                 }}
               >
@@ -2162,9 +2162,9 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
                       <span
                         className="px-2 py-0.5 rounded-full text-[10px] font-bold font-mono uppercase flex items-center gap-1.5"
                         style={{
-                          backgroundColor: "rgba(198, 182, 144, 0.15)",
-                          borderColor: "rgba(198, 182, 144, 0.4)",
-                          color: "var(--onyx-champagne)",
+                          backgroundColor: "rgba(245, 166, 35, 0.15)",
+                          borderColor: "rgba(245, 166, 35, 0.4)",
+                          color: "var(--onyx-amber)",
                         }}
                       >
                         <Crown className="w-3 h-3" />
@@ -2172,7 +2172,7 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
                       </span>
                     </div>
                     <h3 className="text-base font-bold flex items-center gap-2" style={{ color: "var(--onyx-text-primary)" }}>
-                      <ShieldCheck className="w-4 h-4" style={{ color: "var(--onyx-champagne)" }} />
+                      <ShieldCheck className="w-4 h-4" style={{ color: "var(--onyx-amber)" }} />
                       Executive Directorate & Organizer Roles
                     </h3>
                     <p className="text-xs mt-1" style={{ color: "var(--onyx-text-secondary)" }}>
@@ -2245,15 +2245,15 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
                         className="p-4 rounded-xl border space-y-3 transition"
                         style={{
                           backgroundColor: isPresident ? "var(--onyx-bg-elevated)" : "var(--onyx-card)",
-                          borderColor: isPresident ? "rgba(198, 182, 144, 0.45)" : "var(--onyx-border)",
-                          boxShadow: isPresident ? "0 4px 16px rgba(198, 182, 144, 0.08)" : "none",
+                          borderColor: isPresident ? "rgba(245, 166, 35, 0.45)" : "var(--onyx-border)",
+                          boxShadow: isPresident ? "0 4px 16px rgba(245, 166, 35, 0.08)" : "none",
                         }}
                       >
                         <div className="flex items-center justify-between gap-2 border-b pb-2" style={{ borderColor: "var(--onyx-border)" }}>
                           <div className="flex items-center gap-2">
                             <span
                               className="text-[10px] font-mono uppercase font-bold flex items-center gap-1.5"
-                              style={{ color: isPresident ? "var(--onyx-champagne)" : "var(--onyx-text-muted)" }}
+                              style={{ color: isPresident ? "var(--onyx-amber)" : "var(--onyx-text-muted)" }}
                             >
                               {isPresident ? <Crown className="w-3.5 h-3.5" /> : <Shield className="w-3.5 h-3.5" />}
                               Designation #{idx + 1}
@@ -2262,9 +2262,9 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
                               <span
                                 className="px-1.5 py-0.5 rounded text-[9px] font-bold border"
                                 style={{
-                                  backgroundColor: "rgba(198, 182, 144, 0.15)",
-                                  borderColor: "rgba(198, 182, 144, 0.35)",
-                                  color: "var(--onyx-champagne)",
+                                  backgroundColor: "rgba(245, 166, 35, 0.15)",
+                                  borderColor: "rgba(245, 166, 35, 0.35)",
+                                  color: "var(--onyx-amber)",
                                 }}
                               >
                                 LEAD ORGANIZER / OWNER

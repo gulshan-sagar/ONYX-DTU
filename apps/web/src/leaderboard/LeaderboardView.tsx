@@ -901,7 +901,7 @@ export function LeaderboardView({ organisationId, apiUrl }: LeaderboardViewProps
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2 items-stretch">
           {/* Silver #2 */}
           {top2 ? (
-            <div className="p-5 rounded-2xl border border-[var(--onyx-border)] bg-[var(--onyx-bg-surface)] shadow-[var(--onyx-shadow-card)] relative overflow-hidden flex flex-col justify-between order-2 md:order-1 transition-all hover:border-[var(--onyx-border-strong)]">
+            <div className="p-5 rounded-2xl border border-[var(--onyx-border)] bg-[var(--onyx-bg-surface)] shadow-[var(--onyx-shadow-card)] relative overflow-hidden flex flex-col justify-between order-2 md:order-1 transition-all onyx-living-bulge hover:border-[var(--onyx-border-strong)]">
               <div>
                 <div className="flex items-center justify-between mb-3.5">
                   <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-[var(--onyx-bg-elevated)] text-[var(--onyx-text-secondary)] border border-[var(--onyx-border-strong)] font-mono">
@@ -967,7 +967,7 @@ export function LeaderboardView({ organisationId, apiUrl }: LeaderboardViewProps
 
           {/* Gold #1 */}
           {top1 && (
-            <div className="p-5 sm:p-6 rounded-2xl border-2 border-[var(--onyx-highlight)]/70 bg-gradient-to-b from-[var(--onyx-highlight-bg)] via-[var(--onyx-bg-surface)] to-[var(--onyx-bg-surface)] shadow-[var(--onyx-shadow-elevated)] relative overflow-hidden order-1 md:order-2 flex flex-col justify-between transition-all hover:border-[var(--onyx-highlight)]">
+            <div className="p-5 sm:p-6 rounded-2xl border-2 border-[var(--onyx-highlight)]/70 bg-gradient-to-b from-[var(--onyx-highlight-bg)] via-[var(--onyx-bg-surface)] to-[var(--onyx-bg-surface)] shadow-[var(--onyx-shadow-elevated)] relative overflow-hidden order-1 md:order-2 flex flex-col justify-between transition-all onyx-living-bulge hover:border-[var(--onyx-highlight)]">
               <div>
                 <div className="flex items-center justify-between mb-3.5">
                   <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-[10px] font-black uppercase tracking-wider bg-[var(--onyx-highlight)] text-[var(--onyx-midnight-slate)] shadow-xs font-mono">
@@ -1036,7 +1036,7 @@ export function LeaderboardView({ organisationId, apiUrl }: LeaderboardViewProps
 
           {/* Bronze #3 */}
           {top3 ? (
-            <div className="p-5 rounded-2xl border border-[var(--onyx-border)] bg-[var(--onyx-bg-surface)] shadow-[var(--onyx-shadow-card)] relative overflow-hidden flex flex-col justify-between order-3 transition-all hover:border-[rgba(205,127,50,0.4)]">
+            <div className="p-5 rounded-2xl border border-[var(--onyx-border)] bg-[var(--onyx-bg-surface)] shadow-[var(--onyx-shadow-card)] relative overflow-hidden flex flex-col justify-between order-3 transition-all onyx-living-bulge hover:border-[rgba(205,127,50,0.4)]">
               <div>
                 <div className="flex items-center justify-between mb-3.5">
                   <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-[rgba(205,127,50,0.12)] text-[#D49B6A] border border-[rgba(205,127,50,0.3)] font-mono">

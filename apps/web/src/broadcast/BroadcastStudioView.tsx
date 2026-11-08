@@ -13,6 +13,10 @@ import {
   Maximize2,
   Layers,
   Sparkles,
+  Wifi,
+  RefreshCw,
+  Mic,
+  VolumeX,
 } from "lucide-react";
 import { soundFX } from "../audio/soundFX";
 
@@ -29,13 +33,18 @@ export function BroadcastStudioView({ organisationId }: BroadcastStudioViewProps
   const [teamBScore, setTeamBScore] = useState(1);
   const [matchTitle, setMatchTitle] = useState("Grand Finals · Bo5");
   const [gameTitle, setGameTitle] = useState("Valorant (Ascent)");
-  const [tickerText, setTickerText] = useState("ONYX DTU CHAMPIONSHIP 2026 • PRIZE POOL ₹50,000 • WATCH LIVE ON CAMPUS STREAMS");
+  const [tickerText, setTickerText] = useState(
+    "ONYX DTU CHAMPIONSHIP 2026 • PRIZE POOL ₹50,000 • WATCH LIVE ON CAMPUS STREAMS"
+  );
 
   // Broadcast Director Controls
   const [activeCam, setActiveCam] = useState<"game" | "caster" | "lan_arena" | "bracket">("game");
   const [viewers, setViewers] = useState(1480);
   const [copiedUrl, setCopiedUrl] = useState(false);
   const [copiedChromaUrl, setCopiedChromaUrl] = useState(false);
+  const [isAudioMuted, setIsAudioMuted] = useState(false);
+  const [masterVolume, setMasterVolume] = useState(82);
+  const [obsConnected, setObsConnected] = useState(true);
 
   // Simulated live viewers fluctuation
   useEffect(() => {
@@ -70,22 +79,29 @@ export function BroadcastStudioView({ organisationId }: BroadcastStudioViewProps
   return (
     <div className="onyx-page-transition space-y-6">
       {/* 1. Header: Calm, spatial broadcast control deck */}
-      <div className="p-6 sm:p-7 rounded-2xl border border-[var(--onyx-border)] bg-[var(--onyx-bg-surface)] shadow-[var(--onyx-shadow-card)] relative overflow-hidden">
+      <div className="p-6 sm:p-7 rounded-2xl border border-[var(--onyx-border)] bg-[var(--onyx-bg-surface)] shadow-[var(--onyx-shadow-card)] relative overflow-hidden backdrop-blur-xl">
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-2">
-            <div className="flex items-center gap-2.5">
+            <div className="flex flex-wrap items-center gap-2.5">
+              {/* Refined LIVE status pill with non-flashing badge and pulsing dot */}
               <span className="px-2.5 py-1 rounded-full bg-[var(--onyx-live)] text-white font-mono text-[10px] font-bold tracking-widest uppercase flex items-center gap-1.5 shadow-sm">
-                <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
+                <span className="w-1.5 h-1.5 rounded-full bg-white onyx-beacon-live" />
                 ON AIR · OBS STUDIO
               </span>
+
               <span className="px-2.5 py-1 rounded-full bg-[var(--onyx-bg-elevated)] border border-[var(--onyx-border)] text-xs font-mono font-medium text-[var(--onyx-text-secondary)] flex items-center gap-1.5">
                 <Eye className="w-3.5 h-3.5 text-[var(--onyx-accent)]" />
                 {viewers.toLocaleString()} Campus Spectators
               </span>
+
+              <span className="px-2.5 py-1 rounded-full bg-[var(--onyx-bg-elevated)] border border-[var(--onyx-border)] text-xs font-mono font-medium text-[var(--onyx-text-secondary)] flex items-center gap-1.5">
+                <span className={`w-2 h-2 rounded-full ${obsConnected ? "bg-[var(--onyx-success)]" : "bg-[var(--onyx-error)]"}`} />
+                OBS WebSocket: {obsConnected ? "Connected" : "Disconnected"}
+              </span>
             </div>
 
             <h1 className="text-2xl sm:text-3xl font-bold text-[var(--onyx-text-primary)] tracking-tight">
-              Broadcast Studio & OBS Overlays<span>.</span>
+              Broadcast Studio & OBS Overlays<span className="text-[var(--onyx-accent)]">.</span>
             </h1>
 
             <p className="text-xs text-[var(--onyx-text-secondary)] max-w-2xl leading-relaxed">
@@ -97,7 +113,7 @@ export function BroadcastStudioView({ organisationId }: BroadcastStudioViewProps
           <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 shrink-0">
             <button
               onClick={() => handleCopyOBS("transparent")}
-              className="onyx-btn-secondary text-xs"
+              className="onyx-btn-secondary text-xs onyx-living-bulge"
               title="Copy URL for OBS Browser Source with transparent alpha channel"
             >
               {copiedUrl ? <Check className="w-3.5 h-3.5 text-[var(--onyx-success)]" /> : <Copy className="w-3.5 h-3.5" />}
@@ -106,7 +122,7 @@ export function BroadcastStudioView({ organisationId }: BroadcastStudioViewProps
 
             <button
               onClick={handleLaunchPopup}
-              className="onyx-btn-primary text-xs"
+              className="onyx-btn-primary text-xs onyx-living-bulge"
               title="Open standalone projector overlay window"
             >
               <ExternalLink className="w-3.5 h-3.5" />
@@ -137,9 +153,9 @@ export function BroadcastStudioView({ organisationId }: BroadcastStudioViewProps
                     soundFX.playClick();
                     setActiveCam(cam);
                   }}
-                  className={`px-2.5 py-1 rounded text-[10px] font-bold uppercase transition-all ${
+                  className={`px-2.5 py-1 rounded text-[10px] font-bold uppercase transition-all duration-200 ${
                     activeCam === cam
-                      ? "bg-[var(--onyx-accent)] text-[var(--onyx-text-inverse)] shadow-sm"
+                      ? "bg-[var(--onyx-accent)] text-white shadow-sm"
                       : "text-[var(--onyx-text-secondary)] hover:text-[var(--onyx-text-primary)]"
                   }`}
                 >
@@ -149,35 +165,35 @@ export function BroadcastStudioView({ organisationId }: BroadcastStudioViewProps
             </div>
           </div>
 
-          {/* Interactive Screen Preview */}
-          <div className="relative aspect-video w-full bg-[#0d161c] flex flex-col justify-between p-6 overflow-hidden">
+          {/* Interactive Screen Preview (Broadcast Video Canvas) */}
+          <div className="relative aspect-video w-full bg-[#080d14] flex flex-col justify-between p-6 overflow-hidden select-none">
             {/* Top Scorebug Overlay */}
-            <div className="relative z-10 mx-auto max-w-xl w-full bg-black/80 backdrop-blur-md rounded-2xl border border-[rgba(220,236,235,0.15)] p-3 shadow-2xl flex items-center justify-between">
+            <div className="relative z-10 mx-auto max-w-xl w-full bg-[#0c141d]/90 backdrop-blur-md rounded-2xl border border-[rgba(210,225,240,0.14)] p-3 shadow-2xl flex items-center justify-between">
               {/* Team A */}
-              <div className="flex items-center gap-3 flex-1">
-                <div className="w-8 h-8 rounded-lg bg-[var(--onyx-accent)] flex items-center justify-center font-bold text-xs text-white">
+              <div className="flex items-center gap-3 flex-1 min-w-0">
+                <div className="w-8 h-8 rounded-lg bg-[var(--onyx-accent)] flex items-center justify-center font-bold text-xs text-white shrink-0 shadow-sm">
                   {teamAName.slice(0, 2).toUpperCase()}
                 </div>
-                <div>
-                  <strong className="text-white text-xs block leading-tight font-bold">{teamAName}</strong>
-                  <span className="text-[10px] text-[var(--onyx-accent)] font-mono">MAP PICK</span>
+                <div className="truncate">
+                  <strong className="text-white text-xs block leading-tight font-bold truncate">{teamAName}</strong>
+                  <span className="text-[10px] text-[var(--onyx-accent)] font-mono font-semibold">MAP PICK</span>
                 </div>
               </div>
 
               {/* Score Indicator */}
-              <div className="px-5 py-1.5 rounded-xl bg-black/60 border border-white/10 flex items-center gap-3 font-mono font-bold text-xl text-white">
+              <div className="px-5 py-1.5 rounded-xl bg-black/60 border border-white/10 flex items-center gap-3 font-mono font-bold text-xl text-white shrink-0">
                 <span className="text-[var(--onyx-accent)]">{teamAScore}</span>
                 <span className="text-zinc-500 text-sm">:</span>
-                <span className="text-[var(--onyx-highlight)]">{teamBScore}</span>
+                <span className="text-[var(--onyx-cyan)]">{teamBScore}</span>
               </div>
 
               {/* Team B */}
-              <div className="flex items-center justify-end gap-3 flex-1 text-right">
-                <div>
-                  <strong className="text-white text-xs block leading-tight font-bold">{teamBName}</strong>
-                  <span className="text-[10px] text-[var(--onyx-highlight)] font-mono">DEFENDER</span>
+              <div className="flex items-center justify-end gap-3 flex-1 text-right min-w-0">
+                <div className="truncate">
+                  <strong className="text-white text-xs block leading-tight font-bold truncate">{teamBName}</strong>
+                  <span className="text-[10px] text-[var(--onyx-cyan)] font-mono font-semibold">DEFENDER</span>
                 </div>
-                <div className="w-8 h-8 rounded-lg bg-[var(--onyx-highlight)] flex items-center justify-center font-bold text-xs text-black">
+                <div className="w-8 h-8 rounded-lg bg-[var(--onyx-cyan)] flex items-center justify-center font-bold text-xs text-black shrink-0 shadow-sm">
                   {teamBName.slice(0, 2).toUpperCase()}
                 </div>
               </div>
@@ -185,7 +201,7 @@ export function BroadcastStudioView({ organisationId }: BroadcastStudioViewProps
 
             {/* Center Content based on selected Camera */}
             <div className="relative z-10 text-center my-auto">
-              <span className="text-3xl sm:text-4xl font-extrabold text-white tracking-widest uppercase opacity-90 drop-shadow-md">
+              <span className="text-2xl sm:text-4xl font-extrabold text-white tracking-widest uppercase opacity-95 drop-shadow-lg">
                 {activeCam === "game" && `${gameTitle}`}
                 {activeCam === "caster" && "DTU CASTER DESK · GULSHAN SAGAR"}
                 {activeCam === "lan_arena" && "DTU LAN ARENA · ACADEMIC BLOCK 4"}
@@ -197,8 +213,8 @@ export function BroadcastStudioView({ organisationId }: BroadcastStudioViewProps
             </div>
 
             {/* Bottom Stream Ticker */}
-            <div className="relative z-10 w-full bg-black/85 border-t border-[rgba(220,236,235,0.1)] py-1.5 px-3 rounded-lg flex items-center gap-3">
-              <span className="px-1.5 py-0.5 rounded bg-[var(--onyx-accent)] text-[9px] font-bold uppercase text-[var(--onyx-text-inverse)] font-mono shrink-0">
+            <div className="relative z-10 w-full bg-[#0c141d]/90 backdrop-blur-md border border-[rgba(210,225,240,0.12)] py-1.5 px-3 rounded-lg flex items-center gap-3">
+              <span className="px-1.5 py-0.5 rounded bg-[var(--onyx-accent)] text-[9px] font-bold uppercase text-white font-mono shrink-0">
                 DTU NEWS
               </span>
               <p className="text-[11px] text-zinc-200 font-medium truncate font-mono m-0">
@@ -207,22 +223,46 @@ export function BroadcastStudioView({ organisationId }: BroadcastStudioViewProps
             </div>
           </div>
 
-          {/* Bottom Monitor Status Bar */}
-          <div className="p-3 bg-[var(--onyx-bg-elevated)] border-t border-[var(--onyx-border)] flex items-center justify-between text-xs text-[var(--onyx-text-secondary)]">
+          {/* Bottom Monitor Status Bar with Interactive Master Audio Slider */}
+          <div className="p-3 bg-[var(--onyx-bg-elevated)] border-t border-[var(--onyx-border)] flex flex-wrap items-center justify-between gap-3 text-xs text-[var(--onyx-text-secondary)]">
             <div className="flex items-center gap-4">
               <span>Bitrate: <strong className="text-[var(--onyx-text-primary)] font-mono">6,200 Kbps</strong></span>
               <span>Encoder: <strong className="text-[var(--onyx-text-primary)] font-mono">NVENC H.264</strong></span>
               <span>Audio: <strong className="text-[var(--onyx-success)] font-mono">48 kHz Stereo</strong></span>
             </div>
 
-            {/* Animated Audio Meter */}
-            <div className="flex items-center gap-1">
-              <span className="text-[10px] font-mono mr-1">MASTER BUS:</span>
-              <span className="w-1.5 h-3 bg-[var(--onyx-success)] rounded-sm animate-pulse" />
-              <span className="w-1.5 h-4 bg-[var(--onyx-success)] rounded-sm animate-pulse" />
-              <span className="w-1.5 h-5 bg-[var(--onyx-success)] rounded-sm animate-pulse" />
-              <span className="w-1.5 h-3 bg-[var(--onyx-warning)] rounded-sm animate-pulse" />
-              <span className="w-1.5 h-2 bg-[var(--onyx-error)] rounded-sm" />
+            {/* Tactile Audio Fader Controls */}
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setIsAudioMuted(!isAudioMuted)}
+                className="p-1 rounded text-[var(--onyx-text-secondary)] hover:text-[var(--onyx-text-primary)] transition"
+                title={isAudioMuted ? "Unmute audio" : "Mute audio"}
+              >
+                {isAudioMuted ? <VolumeX className="w-4 h-4 text-[var(--onyx-error)]" /> : <Volume2 className="w-4 h-4" />}
+              </button>
+
+              <input
+                type="range"
+                min="0"
+                max="100"
+                value={isAudioMuted ? 0 : masterVolume}
+                onChange={(e) => {
+                  setMasterVolume(Number(e.target.value));
+                  if (isAudioMuted) setIsAudioMuted(false);
+                }}
+                className="w-20 sm:w-24 h-1.5 accent-[var(--onyx-accent)] cursor-pointer"
+                title={`Master Volume: ${masterVolume}%`}
+              />
+
+              <div className="flex items-center gap-1">
+                <span className="text-[10px] font-mono mr-1">BUS:</span>
+                <span className={`w-1.5 h-3 rounded-sm ${isAudioMuted ? "bg-zinc-700" : "bg-[var(--onyx-success)] animate-pulse"}`} />
+                <span className={`w-1.5 h-4 rounded-sm ${isAudioMuted ? "bg-zinc-700" : "bg-[var(--onyx-success)] animate-pulse"}`} />
+                <span className={`w-1.5 h-5 rounded-sm ${isAudioMuted ? "bg-zinc-700" : "bg-[var(--onyx-success)] animate-pulse"}`} />
+                <span className={`w-1.5 h-3 rounded-sm ${isAudioMuted ? "bg-zinc-700" : "bg-[var(--onyx-warning)] animate-pulse"}`} />
+                <span className={`w-1.5 h-2 rounded-sm ${isAudioMuted ? "bg-zinc-700" : "bg-[var(--onyx-error)]"}`} />
+              </div>
             </div>
           </div>
         </div>
@@ -282,9 +322,9 @@ export function BroadcastStudioView({ organisationId }: BroadcastStudioViewProps
                 type="text"
                 value={teamBName}
                 onChange={(e) => setTeamBName(e.target.value)}
-                className="w-full text-center text-xs font-bold text-[var(--onyx-text-primary)] bg-transparent border-b border-[var(--onyx-border)] pb-1 focus:outline-none focus:border-[var(--onyx-highlight)]"
+                className="w-full text-center text-xs font-bold text-[var(--onyx-text-primary)] bg-transparent border-b border-[var(--onyx-border)] pb-1 focus:outline-none focus:border-[var(--onyx-cyan)]"
               />
-              <div className="text-3xl font-black text-[var(--onyx-highlight)] font-mono tracking-tight drop-shadow-sm">{teamBScore}</div>
+              <div className="text-3xl font-black text-[var(--onyx-cyan)] font-mono tracking-tight drop-shadow-sm">{teamBScore}</div>
               <div className="flex justify-center gap-2.5">
                 <button
                   type="button"
@@ -304,7 +344,7 @@ export function BroadcastStudioView({ organisationId }: BroadcastStudioViewProps
                     soundFX.playRankUp();
                     setTeamBScore((s) => s + 1);
                   }}
-                  className="onyx-tactile-control-btn w-9 h-9 text-base text-[var(--onyx-highlight)]"
+                  className="onyx-tactile-control-btn w-9 h-9 text-base text-[var(--onyx-cyan)]"
                   title="Increment Team B Score"
                   aria-label="Increment Team B Score"
                 >
@@ -351,7 +391,7 @@ export function BroadcastStudioView({ organisationId }: BroadcastStudioViewProps
           <div className="pt-2 border-t border-[var(--onyx-border)]">
             <button
               onClick={() => handleCopyOBS("chroma")}
-              className="w-full py-2.5 px-3 rounded-lg text-xs font-semibold bg-[var(--onyx-bg-elevated)] border border-[var(--onyx-border)] hover:border-[var(--onyx-accent)] hover:text-[var(--onyx-accent)] text-[var(--onyx-text-secondary)] transition flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full py-2.5 px-3 rounded-lg text-xs font-semibold bg-[var(--onyx-bg-elevated)] border border-[var(--onyx-border)] hover:border-[var(--onyx-accent)] hover:text-[var(--onyx-accent)] text-[var(--onyx-text-secondary)] transition flex items-center justify-center gap-2 cursor-pointer onyx-living-bulge"
             >
               {copiedChromaUrl ? <Check className="w-3.5 h-3.5 text-[var(--onyx-success)]" /> : <Copy className="w-3.5 h-3.5" />}
               {copiedChromaUrl ? "Chroma Key Link Copied!" : "Copy Chroma Green Overlay (OBS)"}

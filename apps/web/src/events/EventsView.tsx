@@ -569,11 +569,25 @@ const FALLBACK_DEFAULT_EVENTS: Event[] = [
       case "published":
         return <span className="onyx-badge onyx-badge-success">Published</span>;
       case "registration_open":
-        return <span className="onyx-badge onyx-badge-accent">Registration Open</span>;
+        return (
+          <span className="onyx-badge onyx-badge-success">
+            <span className="w-1.5 h-1.5 rounded-full bg-[var(--onyx-success)] onyx-beacon-live" />
+            Registration Open
+          </span>
+        );
       case "in_progress":
-        return <span className="onyx-badge onyx-badge-warning">In Progress</span>;
+        return (
+          <span className="onyx-badge onyx-badge-accent">
+            <span className="w-1.5 h-1.5 rounded-full bg-[var(--onyx-accent)] onyx-beacon-live" />
+            In Progress
+          </span>
+        );
       case "completed":
-        return <span className="onyx-badge onyx-badge-champagne">Completed</span>;
+        return (
+          <span className="onyx-badge" style={{ background: "rgba(168, 85, 247, 0.12)", color: "#A855F7", border: "1px solid rgba(168, 85, 247, 0.28)" }}>
+            Completed
+          </span>
+        );
       case "cancelled":
         return <span className="onyx-badge onyx-badge-error">Cancelled</span>;
       case "draft":
@@ -604,7 +618,7 @@ const FALLBACK_DEFAULT_EVENTS: Event[] = [
         );
       case "hybrid":
         return (
-          <span className="onyx-badge onyx-badge-champagne">
+          <span className="onyx-badge onyx-badge-warning">
             <Radio className="w-2.5 h-2.5" />
             <span>Hybrid</span>
           </span>
@@ -723,7 +737,7 @@ const FALLBACK_DEFAULT_EVENTS: Event[] = [
                 <div
                   key={evt.id}
                   onClick={() => setSelectedEvent(evt)}
-                  className="onyx-card onyx-card-interactive cursor-pointer transition-all text-left relative overflow-hidden"
+                  className="onyx-card onyx-card-interactive onyx-living-bulge cursor-pointer transition-all text-left relative overflow-hidden"
                   style={{
                     borderColor: active ? "var(--onyx-accent)" : "var(--onyx-border)",
                     background: active ? "var(--onyx-bg-elevated)" : "var(--onyx-bg-surface)",

@@ -246,15 +246,15 @@ export function AnalyticsView({
         {/* Active Events */}
         <div
           onClick={onNavigateToTournaments}
-          className={`onyx-card transition-all ${
-            onNavigateToTournaments ? "cursor-pointer hover:border-[var(--onyx-accent)] hover:-translate-y-0.5" : ""
+          className={`onyx-card onyx-living-bulge transition-all ${
+            onNavigateToTournaments ? "cursor-pointer hover:border-[var(--onyx-accent)]" : ""
           }`}
         >
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-semibold text-[var(--onyx-text-tertiary)] uppercase tracking-wider">
               Active Events
             </span>
-            <div className="p-2 rounded-xl bg-[var(--onyx-accent-bg)] text-[var(--onyx-accent)] border border-[rgba(120,170,164,0.2)]">
+            <div className="p-2 rounded-xl bg-[var(--onyx-accent-bg)] text-[var(--onyx-accent)] border border-[rgba(255,38,63,0.2)]">
               <CalendarDays className="w-4 h-4" />
             </div>
           </div>
@@ -270,12 +270,12 @@ export function AnalyticsView({
         </div>
 
         {/* Registered Players */}
-        <div className="onyx-card transition-all">
+        <div className="onyx-card onyx-living-bulge transition-all">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-semibold text-[var(--onyx-text-tertiary)] uppercase tracking-wider">
               Registered Players
             </span>
-            <div className="p-2 rounded-xl bg-[var(--onyx-highlight-bg)] text-[var(--onyx-highlight)] border border-[rgba(198,182,144,0.2)]">
+            <div className="p-2 rounded-xl bg-[var(--onyx-highlight-bg)] text-[var(--onyx-highlight)] border border-[rgba(245,166,35,0.2)]">
               <Users className="w-4 h-4" />
             </div>
           </div>
@@ -290,15 +290,15 @@ export function AnalyticsView({
         {/* Live Tournaments */}
         <div
           onClick={onNavigateToTournaments}
-          className={`onyx-card transition-all ${
-            onNavigateToTournaments ? "cursor-pointer hover:border-[var(--onyx-accent)] hover:-translate-y-0.5" : ""
+          className={`onyx-card onyx-living-bulge transition-all ${
+            onNavigateToTournaments ? "cursor-pointer hover:border-[var(--onyx-accent)]" : ""
           }`}
         >
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-semibold text-[var(--onyx-text-tertiary)] uppercase tracking-wider">
               Live Tournaments
             </span>
-            <div className="p-2 rounded-xl bg-[var(--onyx-accent-bg)] text-[var(--onyx-accent)] border border-[rgba(120,170,164,0.2)]">
+            <div className="p-2 rounded-xl bg-[var(--onyx-accent-bg)] text-[var(--onyx-accent)] border border-[rgba(255,38,63,0.2)]">
               <Trophy className="w-4 h-4" />
             </div>
           </div>

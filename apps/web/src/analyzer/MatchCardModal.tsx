@@ -238,7 +238,7 @@ export function MatchCardModal({ data, playerName, onClose }: MatchCardModalProp
         {/* Modal Top Bar */}
         <div className="flex items-center justify-between border-b border-[var(--onyx-border)] pb-3">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-[var(--onyx-accent-bg)] border border-[rgba(120,170,164,0.3)] flex items-center justify-center text-[var(--onyx-accent)]">
+            <div className="w-8 h-8 rounded-lg bg-[var(--onyx-accent-bg)] border border-[rgba(255,38,63,0.3)] flex items-center justify-center text-[var(--onyx-accent)]">
               <Sparkles className="w-4 h-4" />
             </div>
             <h3 className="text-base font-bold text-[var(--onyx-text-primary)]">
@@ -256,7 +256,7 @@ export function MatchCardModal({ data, playerName, onClose }: MatchCardModalProp
         {/* Live Card Preview */}
         <div
           ref={cardRef}
-          className="relative rounded-2xl border border-[rgba(120,170,164,0.3)] bg-gradient-to-br from-[var(--onyx-bg-elevated)] via-[var(--onyx-bg-surface)] to-[var(--onyx-bg-elevated)] p-6 shadow-xl space-y-4 overflow-hidden"
+          className="relative rounded-2xl border border-[rgba(255,38,63,0.3)] bg-gradient-to-br from-[var(--onyx-bg-elevated)] via-[var(--onyx-bg-surface)] to-[var(--onyx-bg-elevated)] p-6 shadow-xl space-y-4 overflow-hidden"
         >
           {/* Subtle spatial glow */}
           <div className="absolute top-0 right-0 w-32 h-32 bg-[var(--onyx-accent-bg)] rounded-full blur-3xl pointer-events-none" />
@@ -339,7 +339,7 @@ export function MatchCardModal({ data, playerName, onClose }: MatchCardModalProp
             {data.skillsPerformed.map((s, idx) => (
               <span
                 key={idx}
-                className="px-2 py-0.5 rounded-md bg-[var(--onyx-bg-elevated)] text-[10px] text-[var(--onyx-accent-text)] border border-[rgba(120,170,164,0.2)] font-medium"
+                className="px-2 py-0.5 rounded-md bg-[var(--onyx-bg-elevated)] text-[10px] text-[var(--onyx-accent)] border border-[rgba(255,38,63,0.2)] font-medium"
               >
                 ✦ {s}
               </span>

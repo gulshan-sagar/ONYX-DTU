@@ -438,7 +438,7 @@ export function TournamentsView({ organisationId, apiUrl, userRole, onSelectMatc
       case "registration_open":
         return (
           <span className="onyx-badge onyx-badge-success">
-            <span className="w-1.5 h-1.5 rounded-full bg-[var(--onyx-success)] animate-pulse" />
+            <span className="w-1.5 h-1.5 rounded-full bg-[var(--onyx-success)] onyx-beacon-live" />
             Registration Open
           </span>
         );
@@ -457,13 +457,13 @@ export function TournamentsView({ organisationId, apiUrl, userRole, onSelectMatc
       case "in_progress":
         return (
           <span className="onyx-badge onyx-badge-accent">
-            <span className="w-1.5 h-1.5 rounded-full bg-[var(--onyx-accent)] animate-pulse" />
+            <span className="w-1.5 h-1.5 rounded-full bg-[var(--onyx-accent)] onyx-beacon-live" />
             In Progress
           </span>
         );
       case "completed":
         return (
-          <span className="onyx-badge onyx-badge-champagne">
+          <span className="onyx-badge" style={{ background: "rgba(168, 85, 247, 0.12)", color: "#A855F7", border: "1px solid rgba(168, 85, 247, 0.28)" }}>
             Completed
           </span>
         );
@@ -603,7 +603,7 @@ export function TournamentsView({ organisationId, apiUrl, userRole, onSelectMatc
                       setGameTheme(t.game as any);
                       setSelectedTournament(t);
                     }}
-                    className={`p-3.5 rounded-xl border text-left cursor-pointer transition-all ${
+                    className={`p-3.5 rounded-xl border text-left cursor-pointer transition-all onyx-living-bulge ${
                       active
                         ? "bg-[var(--onyx-bg-elevated)] border-[var(--onyx-accent)] shadow-[var(--onyx-shadow-elevated)]"
                         : "bg-[var(--onyx-bg-surface)] border-[var(--onyx-border)] hover:border-[var(--onyx-border-strong)] hover:bg-[var(--onyx-bg-hover)]"
@@ -655,15 +655,34 @@ export function TournamentsView({ organisationId, apiUrl, userRole, onSelectMatc
           <div className="lg:col-span-3 space-y-4">
             {selectedTournament ? (
               <div className="space-y-4">
-                {/* Control Ribbon with Contextual Game Accent */}
+                {/* Control Ribbon with Contextual Game Accent & Themed Watermark */}
                 <div
-                  className="p-5 rounded-2xl border border-[var(--onyx-border)] bg-[var(--onyx-bg-surface)] shadow-[var(--onyx-shadow-card)] flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-all"
+                  className="p-5 rounded-2xl border border-[var(--onyx-border)] bg-[var(--onyx-bg-surface)] shadow-[var(--onyx-shadow-card)] flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-all relative overflow-hidden backdrop-blur-xl"
                   style={{
                     borderLeftWidth: "4px",
                     borderLeftColor: "var(--onyx-game-accent, var(--onyx-accent))",
                   }}
                 >
-                  <div>
+                  {/* Subtle contextual game hero artwork watermark */}
+                  <div
+                    className="absolute right-0 top-0 bottom-0 w-80 opacity-15 pointer-events-none select-none overflow-hidden"
+                    style={{
+                      maskImage: "linear-gradient(to right, transparent, black 60%)",
+                      WebkitMaskImage: "linear-gradient(to right, transparent, black 60%)",
+                    }}
+                  >
+                    <img
+                      src={`/assets/games/${selectedTournament.game}-hero.svg`}
+                      alt=""
+                      aria-hidden="true"
+                      className="w-full h-full object-cover object-center"
+                      onError={(e) => {
+                        (e.target as HTMLImageElement).src = "/assets/games/fc26-hero.svg";
+                      }}
+                    />
+                  </div>
+
+                  <div className="relative z-10">
                     <div className="flex items-center gap-2.5 flex-wrap">
                       <h2 className="text-lg font-bold text-[var(--onyx-text-primary)]">
                         {selectedTournament.name}
@@ -880,7 +899,7 @@ export function TournamentsView({ organisationId, apiUrl, userRole, onSelectMatc
                                       m.status === "completed"
                                         ? "bg-[var(--onyx-bg-surface)] border-[var(--onyx-border)]"
                                         : m.status === "in_progress"
-                                        ? "bg-[var(--onyx-bg-elevated)] border-[var(--onyx-accent)] shadow-[0_0_12px_rgba(120,170,164,0.15)]"
+                                        ? "bg-[var(--onyx-bg-elevated)] border-[var(--onyx-accent)] shadow-[0_0_12px_rgba(255,38,63,0.2)]"
                                         : "bg-[var(--onyx-bg-elevated)] border-[var(--onyx-border)]"
                                     } ${isClickable ? "hover:border-[var(--onyx-accent)] cursor-pointer" : ""}`}
                                   >

@@ -206,7 +206,7 @@ export function FreeAgentsView({
       {/* Header Banner */}
       <div className="p-6 sm:p-7 rounded-2xl border border-[var(--onyx-border)] bg-[var(--onyx-bg-surface)] shadow-[var(--onyx-shadow-card)] flex flex-wrap items-center justify-between gap-5 relative overflow-hidden">
         <div>
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--onyx-accent-bg)] border border-[rgba(120,170,164,0.25)] text-[var(--onyx-accent)] text-[10px] uppercase font-bold tracking-widest mb-2">
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--onyx-accent-bg)] border border-[rgba(255,38,63,0.25)] text-[var(--onyx-accent)] text-[10px] uppercase font-bold tracking-widest mb-2">
             <Users className="w-3 h-3" />
             CAMPUS TALENT RECRUITMENT
           </div>
@@ -282,7 +282,7 @@ export function FreeAgentsView({
           return (
             <div
               key={agent.id}
-              className="p-5 rounded-xl bg-[var(--onyx-bg-surface)] border border-[var(--onyx-border)] hover:border-[var(--onyx-accent)] transition-all duration-200 flex flex-col justify-between group shadow-[var(--onyx-shadow-card)] hover:shadow-[var(--onyx-shadow-elevated)] hover:-translate-y-0.5"
+              className="p-5 rounded-xl bg-[var(--onyx-bg-surface)] border border-[var(--onyx-border)] hover:border-[var(--onyx-accent)] transition-all duration-200 flex flex-col justify-between group shadow-[var(--onyx-shadow-card)] hover:shadow-[var(--onyx-shadow-elevated)] onyx-living-bulge"
             >
               <div>
                 <div className="flex items-start justify-between gap-2 mb-3">
@@ -305,7 +305,7 @@ export function FreeAgentsView({
                     className="flex items-center gap-2.5 cursor-pointer group/identity hover:opacity-95 transition"
                     title={`Click to view ${agent.name}'s profile passport`}
                   >
-                    <div className="w-10 h-10 rounded-xl bg-[var(--onyx-accent-bg)] border border-[rgba(120,170,164,0.3)] text-[var(--onyx-accent)] font-bold flex items-center justify-center text-sm shadow-inner overflow-hidden shrink-0 group-hover/identity:border-[var(--onyx-accent)] transition">
+                    <div className="w-10 h-10 rounded-xl bg-[var(--onyx-accent-bg)] border border-[rgba(255,38,63,0.3)] text-[var(--onyx-accent)] font-bold flex items-center justify-center text-sm shadow-inner overflow-hidden shrink-0 group-hover/identity:border-[var(--onyx-accent)] transition">
                       {resolveAvatarSrc(agent.avatarUrl) ? (
                         <img
                           src={resolveAvatarSrc(agent.avatarUrl)!}

@@ -432,7 +432,7 @@ export function MatchesView({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[var(--onyx-border)]">
         <div>
           <div className="flex items-center gap-2">
-            <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-[var(--onyx-accent-bg)] text-[var(--onyx-accent)] border border-[rgba(120,170,164,0.2)]">
+            <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-[var(--onyx-accent-bg)] text-[var(--onyx-accent)] border border-[rgba(255,38,63,0.2)]">
               Competition Operations
             </span>
             {currentTournament && (
@@ -479,8 +479,8 @@ export function MatchesView({
         </div>
 
         <div className="p-3.5 rounded-xl border border-[var(--onyx-border)] bg-[var(--onyx-bg-surface)] flex items-center gap-3">
-          <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-[rgba(120,170,164,0.15)] text-[var(--onyx-accent)] shrink-0">
-            <Radio className="w-4 h-4 animate-pulse" />
+          <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-[rgba(255,38,63,0.15)] text-[var(--onyx-accent)] shrink-0">
+            <Radio className="w-4 h-4 onyx-beacon-live" />
           </div>
           <div>
             <div className="text-[10px] uppercase font-bold text-[var(--onyx-text-tertiary)] tracking-wider">Live & Ready</div>
@@ -602,7 +602,7 @@ export function MatchesView({
                 }}
                 className={`px-3 py-1.5 text-xs font-semibold rounded-xl transition flex items-center gap-2 whitespace-nowrap cursor-pointer border ${
                   isActive
-                    ? "bg-[var(--onyx-accent-bg)] text-[var(--onyx-accent)] border-[rgba(120,170,164,0.3)] shadow-xs"
+                    ? "bg-[var(--onyx-accent-bg)] text-[var(--onyx-accent)] border-[rgba(255,38,63,0.3)] shadow-xs"
                     : "border-transparent text-[var(--onyx-text-secondary)] hover:text-[var(--onyx-text-primary)] hover:bg-[var(--onyx-bg-hover)]"
                 }`}
               >
@@ -610,7 +610,7 @@ export function MatchesView({
                 <span
                   className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${
                     isActive
-                      ? "bg-[var(--onyx-accent)] text-[var(--onyx-text-inverse)] font-bold"
+                      ? "bg-[var(--onyx-accent)] text-white font-bold"
                       : "bg-[var(--onyx-bg-elevated)] text-[var(--onyx-text-tertiary)]"
                   }`}
                 >
@@ -636,9 +636,9 @@ export function MatchesView({
           return (
             <div
               key={m.id}
-              className={`p-4 sm:p-5 rounded-2xl border transition-all duration-200 flex flex-col justify-between ${
+              className={`p-4 sm:p-5 rounded-2xl border transition-all duration-200 flex flex-col justify-between onyx-living-bulge ${
                 isLive
-                  ? "border-[var(--onyx-accent)] shadow-[0_4px_20px_rgba(120,170,164,0.12)] bg-[var(--onyx-bg-surface)]"
+                  ? "border-[var(--onyx-accent)] shadow-[0_4px_20px_rgba(255,38,63,0.15)] bg-[var(--onyx-bg-surface)]"
                   : isDisputed
                   ? "border-[var(--onyx-warning-border)] bg-[var(--onyx-bg-surface)]"
                   : "border-[var(--onyx-border)] bg-[var(--onyx-bg-surface)] hover:border-[var(--onyx-border-strong)] hover:shadow-md"
@@ -708,12 +708,12 @@ export function MatchesView({
                     }}
                     className={`flex items-center justify-between p-2.5 rounded-xl text-xs cursor-pointer group/p1 transition-all duration-150 border ${
                       p1?.isWinner
-                        ? "border-[rgba(120,170,164,0.35)] shadow-xs"
+                        ? "border-[rgba(255,38,63,0.35)] shadow-xs"
                         : "border-[var(--onyx-border-subtle)] hover:border-[var(--onyx-border)]"
                     }`}
                     style={{
                       background: p1?.isWinner ? "var(--onyx-accent-bg)" : "var(--onyx-bg-elevated)",
-                      color: p1?.isWinner ? "var(--onyx-accent-text)" : "var(--onyx-text-primary)",
+                      color: p1?.isWinner ? "var(--onyx-accent)" : "var(--onyx-text-primary)",
                     }}
                     title={p1 ? "Click to view competitor esports profile" : undefined}
                   >
@@ -745,8 +745,8 @@ export function MatchesView({
                         <span
                           className="font-mono font-bold text-xs px-2 py-0.5 rounded-md border"
                           style={{
-                            background: p1?.isWinner ? "rgba(120,170,164,0.2)" : "var(--onyx-bg-surface)",
-                            borderColor: p1?.isWinner ? "rgba(120,170,164,0.3)" : "var(--onyx-border)",
+                            background: p1?.isWinner ? "rgba(255,38,63,0.15)" : "var(--onyx-bg-surface)",
+                            borderColor: p1?.isWinner ? "rgba(255,38,63,0.3)" : "var(--onyx-border)",
                             color: p1?.isWinner ? "var(--onyx-accent)" : "var(--onyx-text-primary)",
                           }}
                         >
@@ -776,12 +776,12 @@ export function MatchesView({
                     }}
                     className={`flex items-center justify-between p-2.5 rounded-xl text-xs cursor-pointer group/p2 transition-all duration-150 border ${
                       p2?.isWinner
-                        ? "border-[rgba(120,170,164,0.35)] shadow-xs"
+                        ? "border-[rgba(255,38,63,0.35)] shadow-xs"
                         : "border-[var(--onyx-border-subtle)] hover:border-[var(--onyx-border)]"
                     }`}
                     style={{
                       background: p2?.isWinner ? "var(--onyx-accent-bg)" : "var(--onyx-bg-elevated)",
-                      color: p2?.isWinner ? "var(--onyx-accent-text)" : "var(--onyx-text-primary)",
+                      color: p2?.isWinner ? "var(--onyx-accent)" : "var(--onyx-text-primary)",
                     }}
                     title={p2 ? "Click to view competitor esports profile" : undefined}
                   >
@@ -813,8 +813,8 @@ export function MatchesView({
                         <span
                           className="font-mono font-bold text-xs px-2 py-0.5 rounded-md border"
                           style={{
-                            background: p2?.isWinner ? "rgba(120,170,164,0.2)" : "var(--onyx-bg-surface)",
-                            borderColor: p2?.isWinner ? "rgba(120,170,164,0.3)" : "var(--onyx-border)",
+                            background: p2?.isWinner ? "rgba(255,38,63,0.15)" : "var(--onyx-bg-surface)",
+                            borderColor: p2?.isWinner ? "rgba(255,38,63,0.3)" : "var(--onyx-border)",
                             color: p2?.isWinner ? "var(--onyx-accent)" : "var(--onyx-text-primary)",
                           }}
                         >
@@ -981,7 +981,7 @@ export function MatchesView({
                       activeMatch.status === "completed"
                         ? "var(--onyx-success-border)"
                         : activeMatch.status === "in_progress"
-                        ? "rgba(120,170,164,0.3)"
+                        ? "rgba(255,38,63,0.3)"
                         : activeMatch.status === "disputed"
                         ? "var(--onyx-error-border)"
                         : "var(--onyx-border)",

@@ -61,7 +61,7 @@ export function PickemChallengeModal({
       matchNumber: 1,
       round: "Quarterfinals",
       participantA: { id: "p1", name: "Rohan Sharma", gamerTag: "ShadowStriker", seed: 1 },
-      participantB: { id: "p2", name: "Aarav Patel", gamerTag: "ViperKing", seed: 8 },
+      participantB: { id: "p2", name: "Kunal Verma", gamerTag: "BlazeWolf", seed: 8 },
       actualWinnerId: "p1",
     },
     {
@@ -69,7 +69,7 @@ export function PickemChallengeModal({
       matchNumber: 2,
       round: "Quarterfinals",
       participantA: { id: "p3", name: "Devansh Verma", gamerTag: "TekkenBeast", seed: 4 },
-      participantB: { id: "p4", name: "Kabir Malhotra", gamerTag: "PulseRider", seed: 5 },
+      participantB: { id: "p4", name: "Aman Gupta", gamerTag: "ThunderGod", seed: 5 },
       actualWinnerId: "p3",
     },
     {
@@ -130,19 +130,21 @@ export function PickemChallengeModal({
         try {
           setPicks(JSON.parse(saved));
           setLockedIn(true);
-        } catch {}
+        } catch {
+          // ignore corrupted data
+        }
       }
     }
   }, [tournamentId]);
 
   if (!isOpen) return null;
 
-  const handleSelectWinner = (matchId: string, participantId: string) => {
+  const handleSelectWinner = (fixtureId: string, participantId: string) => {
     if (lockedIn) return;
     soundFX.playClick();
     setPicks((prev) => ({
       ...prev,
-      [matchId]: participantId,
+      [fixtureId]: participantId,
     }));
   };
 
@@ -179,26 +181,26 @@ export function PickemChallengeModal({
       }}
     >
       <section
-        className="app-modal max-w-3xl w-full"
+        className="app-modal max-w-3xl w-full p-6 sm:p-7"
         role="dialog"
         aria-modal="true"
         aria-labelledby="pickem-modal-title"
       >
-        <div className="modal-heading mb-4">
+        <div className="flex items-start justify-between gap-4 mb-4">
           <div>
-            <span className="modal-eyebrow flex items-center gap-1.5 text-amber-400">
+            <span className="text-[10px] font-mono font-bold tracking-wider uppercase flex items-center gap-1.5 text-[var(--onyx-amber)]">
               <Target className="w-3.5 h-3.5" />
               CAMPUS BRACKET PREDICTOR
             </span>
-            <h2 id="pickem-modal-title" className="text-xl sm:text-2xl font-bold tracking-tight text-white mt-1">
-              {tournamentName} · Pick'em Challenge<span>.</span>
+            <h2 id="pickem-modal-title" className="text-xl sm:text-2xl font-bold tracking-tight text-[var(--onyx-text-primary)] mt-1">
+              {tournamentName} · Pick'em Challenge<span className="text-[var(--onyx-accent)]">.</span>
             </h2>
-            <p className="text-xs text-zinc-400 mt-1">
+            <p className="text-xs text-[var(--onyx-text-secondary)] mt-1">
               Predict tournament match winners before brackets conclude. Climb the DTU Campus Analyst Leaderboard!
             </p>
           </div>
           <button
-            className="icon-button text-zinc-400 hover:text-white"
+            className="w-8 h-8 rounded-lg flex items-center justify-center text-[var(--onyx-text-secondary)] hover:text-[var(--onyx-text-primary)] hover:bg-[var(--onyx-bg-hover)] transition"
             onClick={onClose}
             aria-label="Close"
           >
@@ -207,7 +209,7 @@ export function PickemChallengeModal({
         </div>
 
         {/* Tab switcher */}
-        <div className="flex items-center gap-2 border-b border-zinc-800 mb-5">
+        <div className="flex items-center gap-2 border-b border-[var(--onyx-border)] mb-5">
           <button
             type="button"
             onClick={() => {
@@ -216,8 +218,8 @@ export function PickemChallengeModal({
             }}
             className={`pb-2.5 px-3 text-xs font-semibold transition border-b-2 ${
               activeTab === "picks"
-                ? "border-rose-500 text-rose-400"
-                : "border-transparent text-zinc-400 hover:text-zinc-200"
+                ? "border-[var(--onyx-accent)] text-[var(--onyx-accent)]"
+                : "border-transparent text-[var(--onyx-text-secondary)] hover:text-[var(--onyx-text-primary)]"
             }`}
           >
             My Bracket Picks
@@ -230,11 +232,11 @@ export function PickemChallengeModal({
             }}
             className={`pb-2.5 px-3 text-xs font-semibold transition border-b-2 flex items-center gap-1.5 ${
               activeTab === "leaderboard"
-                ? "border-rose-500 text-rose-400"
-                : "border-transparent text-zinc-400 hover:text-zinc-200"
+                ? "border-[var(--onyx-accent)] text-[var(--onyx-accent)]"
+                : "border-transparent text-[var(--onyx-text-secondary)] hover:text-[var(--onyx-text-primary)]"
             }`}
           >
-            <Trophy className="w-3.5 h-3.5 text-amber-400" />
+            <Trophy className="w-3.5 h-3.5 text-[var(--onyx-amber)]" />
             Campus Analyst Rankings
           </button>
         </div>
@@ -242,30 +244,30 @@ export function PickemChallengeModal({
         {activeTab === "picks" ? (
           <div>
             {/* Scorecard Strip */}
-            <div className="grid grid-cols-3 gap-3 p-3.5 rounded-xl bg-zinc-900 border border-zinc-800 mb-5 text-center">
+            <div className="grid grid-cols-3 gap-3 p-3.5 rounded-xl bg-[var(--onyx-bg-elevated)] border border-[var(--onyx-border)] mb-5 text-center">
               <div>
-                <span className="text-[10px] text-zinc-500 uppercase tracking-wider block font-bold">
+                <span className="text-[10px] text-[var(--onyx-text-tertiary)] uppercase tracking-wider block font-bold">
                   Your Points
                 </span>
-                <span className="text-xl font-extrabold text-amber-400 font-mono">
+                <span className="text-xl font-extrabold text-[var(--onyx-amber)] font-mono">
                   {totalScore} PTS
                 </span>
               </div>
-              <div className="border-x border-zinc-800">
-                <span className="text-[10px] text-zinc-500 uppercase tracking-wider block font-bold">
+              <div className="border-x border-[var(--onyx-border)]">
+                <span className="text-[10px] text-[var(--onyx-text-tertiary)] uppercase tracking-wider block font-bold">
                   Accuracy
                 </span>
-                <span className="text-xl font-extrabold text-emerald-400 font-mono">
+                <span className="text-xl font-extrabold text-[var(--onyx-success)] font-mono">
                   {fixtures.length > 0
                     ? `${Math.round((correctCount / fixtures.length) * 100)}%`
                     : "0%"}
                 </span>
               </div>
               <div>
-                <span className="text-[10px] text-zinc-500 uppercase tracking-wider block font-bold">
+                <span className="text-[10px] text-[var(--onyx-text-tertiary)] uppercase tracking-wider block font-bold">
                   Correct Picks
                 </span>
-                <span className="text-xl font-extrabold text-rose-400 font-mono">
+                <span className="text-xl font-extrabold text-[var(--onyx-accent)] font-mono">
                   {correctCount} / {fixtures.length}
                 </span>
               </div>
@@ -281,18 +283,18 @@ export function PickemChallengeModal({
                 return (
                   <div
                     key={fixture.id}
-                    className="p-3.5 rounded-xl bg-zinc-900/60 border border-zinc-800 hover:border-zinc-700/80 transition"
+                    className="p-3.5 rounded-xl bg-[var(--onyx-bg-elevated)] border border-[var(--onyx-border)] hover:border-[var(--onyx-border-strong)] transition"
                   >
-                    <div className="flex items-center justify-between text-[11px] text-zinc-400 mb-2.5">
-                      <span className="font-semibold text-zinc-300">
+                    <div className="flex items-center justify-between text-[11px] text-[var(--onyx-text-secondary)] mb-2.5">
+                      <span className="font-semibold text-[var(--onyx-text-primary)]">
                         Match #{fixture.matchNumber} · {fixture.round}
                       </span>
                       {isEvaluated && selectedId && (
                         <span
                           className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider flex items-center gap-1 ${
                             isCorrect
-                              ? "bg-emerald-950 text-emerald-400 border border-emerald-800"
-                              : "bg-rose-950 text-rose-400 border border-rose-800"
+                              ? "bg-[var(--onyx-success-bg)] text-[var(--onyx-success)] border border-[var(--onyx-success-border)]"
+                              : "bg-[var(--onyx-error-bg)] text-[var(--onyx-error)] border border-[var(--onyx-error-border)]"
                           }`}
                         >
                           {isCorrect ? (
@@ -314,20 +316,20 @@ export function PickemChallengeModal({
                         onClick={() => handleSelectWinner(fixture.id, fixture.participantA.id)}
                         className={`p-2.5 rounded-lg border text-left transition flex items-center justify-between ${
                           selectedId === fixture.participantA.id
-                            ? "bg-amber-950/40 border-amber-500/80 text-amber-200 shadow-md shadow-amber-950/40"
-                            : "bg-zinc-950/40 border-zinc-800 text-zinc-300 hover:border-zinc-700"
+                            ? "bg-[var(--onyx-accent-bg)] border-[var(--onyx-accent)] text-[var(--onyx-text-primary)] shadow-sm"
+                            : "bg-[var(--onyx-bg-surface)] border-[var(--onyx-border)] text-[var(--onyx-text-secondary)] hover:border-[var(--onyx-border-strong)] hover:text-[var(--onyx-text-primary)]"
                         } ${lockedIn ? "cursor-default" : "cursor-pointer"}`}
                       >
                         <div>
-                          <strong className="text-xs block font-bold">
+                          <strong className="text-xs block font-bold text-[var(--onyx-text-primary)]">
                             {fixture.participantA.name}
                           </strong>
-                          <span className="text-[10px] text-zinc-500 font-mono">
+                          <span className="text-[10px] text-[var(--onyx-text-tertiary)] font-mono">
                             Seed #{fixture.participantA.seed} · "{fixture.participantA.gamerTag}"
                           </span>
                         </div>
                         {selectedId === fixture.participantA.id && (
-                          <span className="w-5 h-5 rounded-full bg-amber-500 text-zinc-950 flex items-center justify-center font-bold text-xs shrink-0">
+                          <span className="w-5 h-5 rounded-full bg-[var(--onyx-accent)] text-white flex items-center justify-center font-bold text-xs shrink-0">
                             ✓
                           </span>
                         )}
@@ -340,20 +342,20 @@ export function PickemChallengeModal({
                         onClick={() => handleSelectWinner(fixture.id, fixture.participantB.id)}
                         className={`p-2.5 rounded-lg border text-left transition flex items-center justify-between ${
                           selectedId === fixture.participantB.id
-                            ? "bg-amber-950/40 border-amber-500/80 text-amber-200 shadow-md shadow-amber-950/40"
-                            : "bg-zinc-950/40 border-zinc-800 text-zinc-300 hover:border-zinc-700"
+                            ? "bg-[var(--onyx-accent-bg)] border-[var(--onyx-accent)] text-[var(--onyx-text-primary)] shadow-sm"
+                            : "bg-[var(--onyx-bg-surface)] border-[var(--onyx-border)] text-[var(--onyx-text-secondary)] hover:border-[var(--onyx-border-strong)] hover:text-[var(--onyx-text-primary)]"
                         } ${lockedIn ? "cursor-default" : "cursor-pointer"}`}
                       >
                         <div>
-                          <strong className="text-xs block font-bold">
+                          <strong className="text-xs block font-bold text-[var(--onyx-text-primary)]">
                             {fixture.participantB.name}
                           </strong>
-                          <span className="text-[10px] text-zinc-500 font-mono">
+                          <span className="text-[10px] text-[var(--onyx-text-tertiary)] font-mono">
                             Seed #{fixture.participantB.seed} · "{fixture.participantB.gamerTag}"
                           </span>
                         </div>
                         {selectedId === fixture.participantB.id && (
-                          <span className="w-5 h-5 rounded-full bg-amber-500 text-zinc-950 flex items-center justify-center font-bold text-xs shrink-0">
+                          <span className="w-5 h-5 rounded-full bg-[var(--onyx-accent)] text-white flex items-center justify-center font-bold text-xs shrink-0">
                             ✓
                           </span>
                         )}
@@ -365,8 +367,8 @@ export function PickemChallengeModal({
             </div>
 
             {/* Lock in Bar */}
-            <div className="modal-actions border-t border-zinc-800/80 pt-4 flex items-center justify-between">
-              <span className="text-xs text-zinc-400">
+            <div className="border-t border-[var(--onyx-border)] pt-4 flex items-center justify-between">
+              <span className="text-xs text-[var(--onyx-text-secondary)]">
                 {Object.keys(picks).length} of {fixtures.length} matches predicted
               </span>
               <div className="flex items-center gap-2">
@@ -374,7 +376,7 @@ export function PickemChallengeModal({
                   <button
                     type="button"
                     onClick={handleUnlock}
-                    className="secondary-button"
+                    className="onyx-btn-secondary text-xs"
                   >
                     Edit Predictions
                   </button>
@@ -383,7 +385,7 @@ export function PickemChallengeModal({
                     type="button"
                     onClick={handleLockIn}
                     disabled={Object.keys(picks).length === 0}
-                    className="primary-button inline-flex items-center gap-2"
+                    className="onyx-btn-primary text-xs inline-flex items-center gap-2"
                   >
                     <CheckCircle2 className="w-4 h-4" />
                     Lock In Predictions
@@ -395,71 +397,71 @@ export function PickemChallengeModal({
         ) : (
           /* Campus Analyst Leaderboard */
           <div>
-            <div className="p-3.5 rounded-xl bg-gradient-to-r from-amber-950/40 via-zinc-900 to-zinc-950 border border-amber-600/30 mb-4 flex items-center justify-between">
+            <div className="p-3.5 rounded-xl bg-[var(--onyx-bg-elevated)] border border-[var(--onyx-amber)]/30 mb-4 flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <span className="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-500/40 text-amber-400 flex items-center justify-center font-bold text-lg">
+                <span className="w-10 h-10 rounded-xl bg-[var(--onyx-amber)]/15 border border-[var(--onyx-amber)]/30 text-[var(--onyx-amber)] flex items-center justify-center font-bold text-lg">
                   🏆
                 </span>
                 <div>
-                  <strong className="text-xs text-white block">
+                  <strong className="text-xs text-[var(--onyx-text-primary)] block">
                     Campus Bracket Prediction League
                   </strong>
-                  <span className="text-[11px] text-zinc-400">
+                  <span className="text-[11px] text-[var(--onyx-text-secondary)]">
                     Highest scoring scouts earn the DTU Esports Analyst Award!
                   </span>
                 </div>
               </div>
-              <span className="px-2.5 py-1 rounded-full bg-amber-950 text-amber-300 border border-amber-800 text-[10px] font-mono font-bold">
+              <span className="px-2.5 py-1 rounded-full bg-[var(--onyx-bg-surface)] text-[var(--onyx-amber)] border border-[var(--onyx-amber)]/30 text-[10px] font-mono font-bold">
                 SEASON 2026
               </span>
             </div>
 
-            <div className="divide-y divide-zinc-800/80 max-h-[50vh] overflow-y-auto">
+            <div className="divide-y divide-[var(--onyx-border)] max-h-[50vh] overflow-y-auto">
               {campusLeaderboard.map((user) => (
                 <div
                   key={user.rank}
                   className={`py-3 px-3.5 rounded-lg flex items-center justify-between transition ${
                     user.name === currentUserName
-                      ? "bg-rose-950/20 border border-rose-800/40"
-                      : "hover:bg-zinc-900/50"
+                      ? "bg-[var(--onyx-accent-bg)] border border-[var(--onyx-accent)]/30"
+                      : "hover:bg-[var(--onyx-bg-elevated)]"
                   }`}
                 >
                   <div className="flex items-center gap-3">
                     <span
                       className={`w-6 h-6 rounded-full flex items-center justify-center font-mono font-bold text-xs ${
                         user.rank === 1
-                          ? "bg-amber-500 text-zinc-950"
+                          ? "bg-[var(--onyx-amber)] text-black"
                           : user.rank === 2
-                          ? "bg-zinc-300 text-zinc-950"
+                          ? "bg-slate-300 text-slate-900"
                           : user.rank === 3
                           ? "bg-amber-700 text-white"
-                          : "text-zinc-500"
+                          : "text-[var(--onyx-text-tertiary)]"
                       }`}
                     >
                       {user.rank}
                     </span>
                     <div>
-                      <strong className="text-xs text-zinc-200 block">
+                      <strong className="text-xs text-[var(--onyx-text-primary)] block">
                         {user.name}
                         {user.name === currentUserName && (
-                          <span className="ml-1.5 text-[9px] text-rose-400 uppercase font-mono">
+                          <span className="ml-1.5 text-[9px] text-[var(--onyx-accent)] uppercase font-mono font-bold">
                             (You)
                           </span>
                         )}
                       </strong>
-                      <div className="flex items-center gap-2 text-[10px] text-zinc-500">
+                      <div className="flex items-center gap-2 text-[10px] text-[var(--onyx-text-secondary)]">
                         <span>"{user.gamerTag}"</span>
                         <span>·</span>
-                        <span className="text-amber-400/90 font-medium">{user.badge}</span>
+                        <span className="text-[var(--onyx-amber)] font-medium">{user.badge}</span>
                       </div>
                     </div>
                   </div>
 
                   <div className="text-right">
-                    <span className="text-sm font-bold font-mono text-amber-400 block">
+                    <span className="text-sm font-bold font-mono text-[var(--onyx-amber)] block">
                       {user.points} PTS
                     </span>
-                    <span className="text-[10px] text-zinc-500">
+                    <span className="text-[10px] text-[var(--onyx-text-tertiary)]">
                       {user.correctPicks}/{user.totalPicks} correct
                     </span>
                   </div>
@@ -467,8 +469,8 @@ export function PickemChallengeModal({
               ))}
             </div>
 
-            <div className="modal-actions border-t border-zinc-800 pt-4 flex justify-end">
-              <button className="primary-button" onClick={onClose}>
+            <div className="border-t border-[var(--onyx-border)] pt-4 flex justify-end">
+              <button className="onyx-btn-primary text-xs" onClick={onClose}>
                 Close
               </button>
             </div>

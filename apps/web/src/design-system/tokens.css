@@ -1,41 +1,84 @@
 /* =========================================================================
    ONYX 2.0 — DESIGN TOKENS
-   Minimal Premium Spatial Design System
-   Brand Palette: Midnight Slate (#17232B), Deep Blue Grey (#263A44),
-   Porcelain (#F4F3EF), White (#FFFFFF), Muted Teal (#78AAA4), Champagne (#C6B690)
+   Minimal Premium Spatial Design System (Living Flow Inspired)
+   Authoritative Brand Palette:
+   - Dark Canvas: #0B1118 (Deep charcoal/navy application canvas)
+   - Dark Secondary: #101923 (Layered background regions)
+   - Graphite Glass Surface: rgba(25, 36, 48, 0.68)
+   - Elevated Glass Surface: rgba(36, 49, 63, 0.76)
+   - Light Canvas: #F4F3F8 (Soft pearl canvas)
+   - Light Secondary: #ECECF4 (Cool-tinted background layer)
+   - Light Frosted Surface: rgba(255, 255, 255, 0.78)
+   - Light Elevated Surface: rgba(255, 255, 255, 0.92)
+   - Primary Brand & LIVE Accent: #FF263F (ONYX Red)
+   - Semantic Accents: Purple (#A855F7), Cyan (#38BDF8), Emerald (#00D69A), Amber (#F5A623)
    ========================================================================= */
 
 :root {
-  /* --- Brand Palette --------------------------------------------------- */
-  --onyx-midnight-slate: #17232B;
-  --onyx-deep-blue-grey: #263A44;
-  --onyx-elevated-slate: #314853;
-  --onyx-porcelain: #F4F3EF;
-  --onyx-white: #FFFFFF;
-  --onyx-muted-teal: #78AAA4;
-  --onyx-muted-teal-hover: #8FBDB8;
-  --onyx-muted-teal-active: #6A9C96;
-  --onyx-champagne: #C6B690;
-  --onyx-champagne-hover: #D4C7A3;
+  /* --- Primary Brand Tokens -------------------------------------------- */
+  --onyx-brand: #FF263F;
+  --onyx-brand-hover: #FF475D;
+  --onyx-brand-active: #E01931;
+  --onyx-brand-glow: 0 4px 24px rgba(255, 38, 63, 0.38);
 
-  /* --- Semantic Colours ------------------------------------------------ */
-  --onyx-success: #3DAA7D;
-  --onyx-success-bg: rgba(61, 170, 125, 0.1);
-  --onyx-success-border: rgba(61, 170, 125, 0.25);
-  --onyx-warning: #D9A646;
-  --onyx-warning-bg: rgba(217, 166, 70, 0.1);
-  --onyx-warning-border: rgba(217, 166, 70, 0.25);
-  --onyx-error: #D15B6B;
-  --onyx-error-bg: rgba(209, 91, 107, 0.1);
-  --onyx-error-border: rgba(209, 91, 107, 0.25);
-  --onyx-info: #5BA3D9;
-  --onyx-info-bg: rgba(91, 163, 217, 0.1);
-  --onyx-info-border: rgba(91, 163, 217, 0.25);
-  --onyx-live: #D15B6B;
+  /* Semantic Accents */
+  --onyx-live: #FF263F;
+  --onyx-live-glow: 0 0 16px rgba(255, 38, 63, 0.55);
+  --onyx-purple: #A855F7;
+  --onyx-purple-hover: #BA7BF9;
+  --onyx-purple-bg: rgba(168, 85, 247, 0.12);
+  --onyx-purple-border: rgba(168, 85, 247, 0.28);
+  --onyx-purple-glow: 0 4px 20px rgba(168, 85, 247, 0.35);
+
+  --onyx-cyan: #38BDF8;
+  --onyx-cyan-hover: #5AC8FA;
+  --onyx-cyan-bg: rgba(56, 189, 248, 0.12);
+  --onyx-cyan-border: rgba(56, 189, 248, 0.28);
+  --onyx-cyan-glow: 0 4px 20px rgba(56, 189, 248, 0.35);
+
+  --onyx-emerald: #00D69A;
+  --onyx-emerald-hover: #1AE0A7;
+  --onyx-emerald-bg: rgba(0, 214, 154, 0.12);
+  --onyx-emerald-border: rgba(0, 214, 154, 0.28);
+  --onyx-emerald-glow: 0 4px 20px rgba(0, 214, 154, 0.35);
+
+  --onyx-amber: #F5A623;
+  --onyx-amber-hover: #F7B545;
+  --onyx-amber-bg: rgba(245, 166, 35, 0.12);
+  --onyx-amber-border: rgba(245, 166, 35, 0.28);
+  --onyx-amber-glow: 0 4px 20px rgba(245, 166, 35, 0.35);
+
+  --onyx-muted-semantic: #8993A4;
+  --onyx-muted-semantic-bg: rgba(137, 147, 164, 0.12);
+  --onyx-muted-semantic-border: rgba(137, 147, 164, 0.22);
+
+  /* Functional mappings */
+  --onyx-success: var(--onyx-emerald);
+  --onyx-success-bg: var(--onyx-emerald-bg);
+  --onyx-success-border: var(--onyx-emerald-border);
+
+  --onyx-warning: var(--onyx-amber);
+  --onyx-warning-bg: var(--onyx-amber-bg);
+  --onyx-warning-border: var(--onyx-amber-border);
+
+  --onyx-error: var(--onyx-brand);
+  --onyx-error-bg: rgba(255, 38, 63, 0.12);
+  --onyx-error-border: rgba(255, 38, 63, 0.28);
+
+  --onyx-info: var(--onyx-cyan);
+  --onyx-info-bg: var(--onyx-cyan-bg);
+  --onyx-info-border: var(--onyx-cyan-border);
+
+  /* Backward Compatibility Mappings */
+  --onyx-muted-teal: #38BDF8;
+  --onyx-muted-teal-hover: #5AC8FA;
+  --onyx-muted-teal-active: #0284C7;
+  --onyx-champagne: #F5A623;
+  --onyx-champagne-hover: #F7B545;
 
   /* --- Typography ------------------------------------------------------ */
-  --onyx-font-sans: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --onyx-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --onyx-font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", Inter, system-ui, "Segoe UI", sans-serif;
+  --onyx-font-mono: "JetBrains Mono", "SF Mono", ui-monospace, Menlo, monospace;
 
   --onyx-text-xs: 0.6875rem;    /* 11px */
   --onyx-text-sm: 0.75rem;      /* 12px */
@@ -47,7 +90,7 @@
   --onyx-text-3xl: 1.875rem;    /* 30px */
   --onyx-text-4xl: 2.25rem;     /* 36px */
 
-  /* --- Spacing (4px base) ---------------------------------------------- */
+  /* --- Spacing Scale (4px base) ---------------------------------------- */
   --onyx-space-1: 4px;
   --onyx-space-2: 8px;
   --onyx-space-3: 12px;
@@ -58,183 +101,184 @@
   --onyx-space-8: 32px;
   --onyx-space-9: 36px;
   --onyx-space-10: 40px;
-  --onyx-page-pad-desktop: 32px;
-  --onyx-page-pad-laptop: 26px;
-  --onyx-page-pad-tablet: 22px;
+
+  --onyx-page-pad-desktop: 30px;
+  --onyx-page-pad-laptop: 24px;
+  --onyx-page-pad-tablet: 20px;
   --onyx-page-pad-mobile: 16px;
 
-  /* --- Border Radii ---------------------------------------------------- */
-  --onyx-radius-xs: 4px;
-  --onyx-radius-sm: 6px;
-  --onyx-radius-md: 8px;
-  --onyx-radius-lg: 12px;
-  --onyx-radius-xl: 16px;
-  --onyx-radius-2xl: 20px;
+  /* --- Border Radii (Liquid Glass / Bento) ------------------------------ */
+  --onyx-radius-xs: 6px;
+  --onyx-radius-sm: 8px;
+  --onyx-radius-md: 12px;
+  --onyx-radius-lg: 16px;
+  --onyx-radius-xl: 20px;
+  --onyx-radius-2xl: 24px;
   --onyx-radius-full: 9999px;
 
-  /* --- Animation Timing ------------------------------------------------ */
-  --onyx-ease-default: cubic-bezier(0.4, 0, 0.2, 1);
+  /* --- Living Flow Motion & Spring Physics ----------------------------- */
+  --onyx-ease-default: cubic-bezier(0.2, 0, 0, 1);
   --onyx-ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
   --onyx-ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
-  --onyx-duration-micro: 140ms;
-  --onyx-duration-fast: 180ms;
-  --onyx-duration-normal: 220ms;
-  --onyx-duration-slow: 300ms;
-  --onyx-duration-enter: 250ms;
-  --onyx-duration-exit: 200ms;
-  --onyx-duration-theme: 350ms;
+  --onyx-ease-fluid: cubic-bezier(0.25, 1, 0.5, 1);
 
-  /* --- Elevation / Shadows --------------------------------------------- */
-  --onyx-shadow-xs: 0 1px 2px rgba(0,0,0,0.05);
-  --onyx-shadow-sm: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.04);
-  --onyx-shadow-md: 0 4px 6px -1px rgba(0,0,0,0.08), 0 2px 4px -2px rgba(0,0,0,0.04);
-  --onyx-shadow-lg: 0 10px 15px -3px rgba(0,0,0,0.08), 0 4px 6px -4px rgba(0,0,0,0.04);
-  --onyx-shadow-xl: 0 20px 25px -5px rgba(0,0,0,0.1), 0 8px 10px -6px rgba(0,0,0,0.06);
-  --onyx-shadow-glass: 0 8px 32px rgba(0,0,0,0.12);
-  --onyx-shadow-modal: 0 25px 50px -12px rgba(0,0,0,0.25);
+  --onyx-duration-micro: 180ms;
+  --onyx-duration-fast: 240ms;
+  --onyx-duration-normal: 320ms;
+  --onyx-duration-slow: 420ms;
+  --onyx-duration-enter: 300ms;
+  --onyx-duration-exit: 220ms;
+  --onyx-duration-theme: 380ms;
 
-  /* --- Blur ------------------------------------------------------------- */
-  --onyx-blur-sm: 4px;
-  --onyx-blur-md: 8px;
-  --onyx-blur-lg: 16px;
-  --onyx-blur-xl: 24px;
-  --onyx-blur-glass: 12px;
+  /* --- Glass Blur ------------------------------------------------------ */
+  --onyx-blur-sm: 6px;
+  --onyx-blur-md: 12px;
+  --onyx-blur-lg: 20px;
+  --onyx-blur-xl: 28px;
+  --onyx-blur-glass: 16px;
 
   /* --- Sidebar & Topbar ------------------------------------------------ */
   --onyx-sidebar-width: 252px;
-  --onyx-sidebar-collapsed-width: 64px;
-  --onyx-topbar-height: 56px;
+  --onyx-sidebar-collapsed-width: 68px;
+  --onyx-topbar-height: 58px;
 
   /* --- Game Theme Accent (overridden contextually) ---------------------- */
-  --onyx-game-accent: var(--onyx-muted-teal);
-  --onyx-game-accent-hover: var(--onyx-muted-teal-hover);
+  --onyx-game-accent: var(--onyx-brand);
+  --onyx-game-accent-hover: var(--onyx-brand-hover);
   --onyx-game-bg: transparent;
 }
 
 /* =======================================================================
-   DARK MODE (default) — Midnight Slate (#17232B) & Deep Blue Grey (#263A44)
+   DARK MODE (AUTHORITATIVE) — Charcoal Canvas #0B1118 + Graphite Glass
    ======================================================================= */
 [data-appearance="dark"],
 :root {
   color-scheme: dark;
 
-  --onyx-bg-base: #17232B;
-  --onyx-bg-surface: #263A44;
-  --onyx-bg-elevated: #314853;
-  --onyx-bg-overlay: rgba(23, 35, 43, 0.90);
-  --onyx-bg-glass: rgba(38, 58, 68, 0.72);
-  --onyx-bg-glass-strong: rgba(49, 72, 83, 0.88);
-  --onyx-bg-sidebar: rgba(23, 35, 43, 0.96);
-  --onyx-bg-topbar: rgba(23, 35, 43, 0.88);
-  --onyx-bg-input: rgba(38, 58, 68, 0.65);
-  --onyx-bg-hover: rgba(120, 170, 164, 0.10);
-  --onyx-bg-active: rgba(120, 170, 164, 0.18);
+  --onyx-bg-canvas: #0B1118;
+  --onyx-bg-base: #0B1118;
+  --onyx-bg-secondary: #101923;
+  --onyx-bg-surface: rgba(25, 36, 48, 0.68);
+  --onyx-bg-elevated: rgba(36, 49, 63, 0.76);
+  --onyx-bg-overlay: rgba(11, 17, 24, 0.88);
+  --onyx-bg-glass: rgba(25, 36, 48, 0.68);
+  --onyx-bg-glass-strong: rgba(36, 49, 63, 0.84);
+  --onyx-bg-sidebar: rgba(11, 17, 24, 0.94);
+  --onyx-bg-topbar: rgba(11, 17, 24, 0.82);
+  --onyx-bg-input: rgba(16, 25, 35, 0.75);
+  --onyx-bg-hover: rgba(255, 38, 63, 0.08);
+  --onyx-bg-active: rgba(255, 38, 63, 0.16);
 
-  --onyx-text-primary: #F3F6F5;
-  --onyx-text-secondary: #B4C0C3;
-  --onyx-text-tertiary: #7E9096;
-  --onyx-text-muted: #56686E;
-  --onyx-text-inverse: #17232B;
+  --onyx-text-primary: #F5F7FA;
+  --onyx-text-secondary: #AAB6C4;
+  --onyx-text-tertiary: #7F8D9B;
+  --onyx-text-muted: #7F8D9B;
+  --onyx-text-inverse: #0B1118;
 
-  --onyx-border: rgba(220, 236, 235, 0.12);
-  --onyx-border-strong: rgba(220, 236, 235, 0.22);
-  --onyx-border-subtle: rgba(220, 236, 235, 0.06);
-  --onyx-border-focus: #78AAA4;
+  --onyx-border: rgba(210, 225, 240, 0.13);
+  --onyx-border-strong: rgba(210, 225, 240, 0.22);
+  --onyx-border-subtle: rgba(210, 225, 240, 0.07);
+  --onyx-border-focus: #FF263F;
 
-  --onyx-accent: #78AAA4;
-  --onyx-accent-hover: #8FBDB8;
-  --onyx-accent-active: #6A9C96;
-  --onyx-accent-bg: rgba(120, 170, 164, 0.14);
-  --onyx-accent-text: #A8D1CD;
-  --onyx-accent-gradient: linear-gradient(135deg, #78AAA4 0%, #8FBDB8 100%);
-  --onyx-accent-glow: 0 4px 18px rgba(120, 170, 164, 0.25);
+  --onyx-accent: #FF263F;
+  --onyx-accent-hover: #FF475D;
+  --onyx-accent-active: #E01931;
+  --onyx-accent-bg: rgba(255, 38, 63, 0.14);
+  --onyx-accent-text: #FF263F;
+  --onyx-accent-gradient: linear-gradient(135deg, #FF263F 0%, #FF4D64 100%);
+  --onyx-accent-glow: 0 4px 20px rgba(255, 38, 63, 0.35);
+
+  --onyx-highlight: #A855F7;
+  --onyx-highlight-bg: rgba(168, 85, 247, 0.12);
 
   --onyx-mark-ring-start: #FFFFFF;
-  --onyx-mark-ring-mid: #A8D1CD;
-  --onyx-mark-ring-end: #78AAA4;
+  --onyx-mark-ring-mid: #FF7586;
+  --onyx-mark-ring-end: #FF263F;
   --onyx-mark-blade-start: #FFFFFF;
-  --onyx-mark-blade-mid: #E0ECE9;
-  --onyx-mark-blade-end: #C6B690;
-
-  --onyx-highlight: #C6B690;
-  --onyx-highlight-bg: rgba(198, 182, 144, 0.12);
+  --onyx-mark-blade-mid: #FFD4D9;
+  --onyx-mark-blade-end: #FF263F;
 
   /* Card and Panel tokens */
-  --onyx-card: #263A44;
-  --onyx-card-elevated: #314853;
-  --onyx-card-subtle: rgba(38, 58, 68, 0.65);
-  --onyx-card-border: rgba(220, 236, 235, 0.16);
+  --onyx-card: rgba(25, 36, 48, 0.68);
+  --onyx-card-elevated: rgba(36, 49, 63, 0.76);
+  --onyx-card-subtle: rgba(20, 29, 39, 0.55);
+  --onyx-card-border: rgba(210, 225, 240, 0.13);
 
   /* Tactile scroll tokens */
-  --onyx-tactile-track: rgba(15, 23, 29, 0.65);
-  --onyx-tactile-thumb: #3A5462;
+  --onyx-tactile-track: rgba(11, 17, 24, 0.65);
+  --onyx-tactile-thumb: rgba(56, 75, 96, 0.65);
 
-  /* Spatial shadows for dark */
-  --onyx-shadow-card: 0 4px 20px rgba(0, 0, 0, 0.25), 0 0 0 1px var(--onyx-border);
-  --onyx-shadow-elevated: 0 8px 30px rgba(0, 0, 0, 0.35), 0 0 0 1px var(--onyx-border-strong);
-  --onyx-shadow-float: 0 16px 40px rgba(0, 0, 0, 0.45), 0 0 0 1px var(--onyx-border-strong);
+  /* Spatial Shadows for Dark */
+  --onyx-shadow-card: 0 8px 32px 0 rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  --onyx-shadow-elevated: 0 12px 40px 0 rgba(0, 0, 0, 0.40), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  --onyx-shadow-float: 0 20px 60px -10px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  --onyx-shadow-bulge: 0 20px 48px -8px rgba(0, 0, 0, 0.45), 0 0 24px rgba(255, 38, 63, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.15);
 }
 
 /* =======================================================================
-   LIGHT MODE — Porcelain (#F4F3EF) Canvas with Pure White Surfaces
+   LIGHT MODE (AUTHORITATIVE) — Pearl Canvas #F4F3F8 + White Frosted Glass
    ======================================================================= */
 [data-appearance="light"] {
   color-scheme: light;
 
-  --onyx-bg-base: #F4F3EF;
-  --onyx-bg-surface: #FFFFFF;
-  --onyx-bg-elevated: #EAE8E1;
-  --onyx-bg-overlay: rgba(244, 243, 239, 0.94);
-  --onyx-bg-glass: rgba(255, 255, 255, 0.85);
-  --onyx-bg-glass-strong: rgba(255, 255, 255, 0.95);
-  --onyx-bg-sidebar: #FFFFFF;
-  --onyx-bg-topbar: rgba(255, 255, 255, 0.88);
-  --onyx-bg-input: #FFFFFF;
-  --onyx-bg-hover: rgba(94, 148, 142, 0.08);
-  --onyx-bg-active: rgba(94, 148, 142, 0.15);
+  --onyx-bg-canvas: #F4F3F8;
+  --onyx-bg-base: #F4F3F8;
+  --onyx-bg-secondary: #ECECF4;
+  --onyx-bg-surface: rgba(255, 255, 255, 0.78);
+  --onyx-bg-elevated: rgba(255, 255, 255, 0.92);
+  --onyx-bg-overlay: rgba(244, 243, 248, 0.92);
+  --onyx-bg-glass: rgba(255, 255, 255, 0.78);
+  --onyx-bg-glass-strong: rgba(255, 255, 255, 0.92);
+  --onyx-bg-sidebar: rgba(255, 255, 255, 0.88);
+  --onyx-bg-topbar: rgba(255, 255, 255, 0.82);
+  --onyx-bg-input: rgba(255, 255, 255, 0.92);
+  --onyx-bg-hover: rgba(255, 38, 63, 0.06);
+  --onyx-bg-active: rgba(255, 38, 63, 0.12);
 
-  --onyx-text-primary: #17232B;
-  --onyx-text-secondary: #4A5B64;
-  --onyx-text-tertiary: #6E8088;
-  --onyx-text-muted: #8F9FA6;
+  --onyx-text-primary: #111827;
+  --onyx-text-secondary: #596579;
+  --onyx-text-tertiary: #7C8798;
+  --onyx-text-muted: #7C8798;
   --onyx-text-inverse: #FFFFFF;
 
-  --onyx-border: #E1E7E6;
-  --onyx-border-strong: #CDD7D5;
-  --onyx-border-subtle: #EDF1F0;
-  --onyx-border-focus: #5E948E;
+  --onyx-border: rgba(125, 135, 160, 0.18);
+  --onyx-border-strong: rgba(125, 135, 160, 0.28);
+  --onyx-border-subtle: rgba(125, 135, 160, 0.10);
+  --onyx-border-focus: #FF263F;
 
-  --onyx-accent: #5E948E;
-  --onyx-accent-hover: #4E837D;
-  --onyx-accent-active: #40716B;
-  --onyx-accent-bg: rgba(94, 148, 142, 0.12);
-  --onyx-accent-text: #3D6A65;
-  --onyx-accent-gradient: linear-gradient(135deg, #5E948E 0%, #78AAA4 100%);
-  --onyx-accent-glow: 0 4px 16px rgba(94, 148, 142, 0.18);
+  --onyx-accent: #FF263F;
+  --onyx-accent-hover: #FF475D;
+  --onyx-accent-active: #E01931;
+  --onyx-accent-bg: rgba(255, 38, 63, 0.10);
+  --onyx-accent-text: #FF263F;
+  --onyx-accent-gradient: linear-gradient(135deg, #FF263F 0%, #FF5A6E 100%);
+  --onyx-accent-glow: 0 4px 18px rgba(255, 38, 63, 0.28);
 
-  --onyx-mark-ring-start: #17232B;
-  --onyx-mark-ring-mid: #263A44;
-  --onyx-mark-ring-end: #5E948E;
-  --onyx-mark-blade-start: #17232B;
-  --onyx-mark-blade-mid: #5E948E;
-  --onyx-mark-blade-end: #C6B690;
+  --onyx-highlight: #A855F7;
+  --onyx-highlight-bg: rgba(168, 85, 247, 0.10);
 
-  --onyx-highlight: #A89569;
-  --onyx-highlight-bg: rgba(168, 149, 105, 0.10);
+  --onyx-mark-ring-start: #111827;
+  --onyx-mark-ring-mid: #FF263F;
+  --onyx-mark-ring-end: #E01931;
+  --onyx-mark-blade-start: #111827;
+  --onyx-mark-blade-mid: #FF475D;
+  --onyx-mark-blade-end: #FF263F;
 
   /* Card and Panel tokens */
-  --onyx-card: #FFFFFF;
-  --onyx-card-elevated: #F8F7F3;
-  --onyx-card-subtle: #EAE8E1;
-  --onyx-card-border: #CDD7D5;
+  --onyx-card: rgba(255, 255, 255, 0.78);
+  --onyx-card-elevated: rgba(255, 255, 255, 0.92);
+  --onyx-card-subtle: rgba(240, 240, 248, 0.70);
+  --onyx-card-border: rgba(125, 135, 160, 0.18);
 
   /* Tactile scroll tokens */
-  --onyx-tactile-track: #EAE8E1;
-  --onyx-tactile-thumb: #C2BFB5;
+  --onyx-tactile-track: rgba(236, 236, 244, 0.85);
+  --onyx-tactile-thumb: rgba(180, 188, 205, 0.75);
 
-  --onyx-shadow-card: 0 2px 10px rgba(23, 35, 43, 0.05), 0 1px 2px rgba(23, 35, 43, 0.03), 0 0 0 1px var(--onyx-border);
-  --onyx-shadow-elevated: 0 6px 20px rgba(23, 35, 43, 0.07), 0 2px 4px rgba(23, 35, 43, 0.03), 0 0 0 1px var(--onyx-border-strong);
-  --onyx-shadow-float: 0 12px 32px rgba(23, 35, 43, 0.10), 0 4px 8px rgba(23, 35, 43, 0.04), 0 0 0 1px var(--onyx-border-strong);
+  /* Spatial Shadows for Light */
+  --onyx-shadow-card: 0 4px 20px 0 rgba(115, 125, 150, 0.08), 0 1px 3px 0 rgba(115, 125, 150, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  --onyx-shadow-elevated: 0 8px 30px 0 rgba(115, 125, 150, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.98);
+  --onyx-shadow-float: 0 16px 45px -5px rgba(115, 125, 150, 0.16), inset 0 1px 0 rgba(255, 255, 255, 1);
+  --onyx-shadow-bulge: 0 16px 40px -6px rgba(115, 125, 150, 0.20), 0 0 20px rgba(255, 38, 63, 0.14), inset 0 1px 0 rgba(255, 255, 255, 1);
 }
 
 /* =======================================================================
@@ -244,60 +288,48 @@
   [data-appearance="system"] {
     color-scheme: light;
 
-    --onyx-bg-base: #F4F3EF;
-    --onyx-bg-surface: #FFFFFF;
-    --onyx-bg-elevated: #EAE8E1;
-    --onyx-bg-overlay: rgba(244, 243, 239, 0.94);
-    --onyx-bg-glass: rgba(255, 255, 255, 0.85);
-    --onyx-bg-glass-strong: rgba(255, 255, 255, 0.95);
-    --onyx-bg-sidebar: #FFFFFF;
-    --onyx-bg-topbar: rgba(255, 255, 255, 0.88);
-    --onyx-bg-input: #FFFFFF;
-    --onyx-bg-hover: rgba(94, 148, 142, 0.08);
-    --onyx-bg-active: rgba(94, 148, 142, 0.15);
+    --onyx-bg-canvas: #F4F3F8;
+    --onyx-bg-base: #F4F3F8;
+    --onyx-bg-secondary: #ECECF4;
+    --onyx-bg-surface: rgba(255, 255, 255, 0.78);
+    --onyx-bg-elevated: rgba(255, 255, 255, 0.92);
+    --onyx-bg-overlay: rgba(244, 243, 248, 0.92);
+    --onyx-bg-glass: rgba(255, 255, 255, 0.78);
+    --onyx-bg-glass-strong: rgba(255, 255, 255, 0.92);
+    --onyx-bg-sidebar: rgba(255, 255, 255, 0.88);
+    --onyx-bg-topbar: rgba(255, 255, 255, 0.82);
+    --onyx-bg-input: rgba(255, 255, 255, 0.92);
+    --onyx-bg-hover: rgba(255, 38, 63, 0.06);
+    --onyx-bg-active: rgba(255, 38, 63, 0.12);
 
-    --onyx-text-primary: #17232B;
-    --onyx-text-secondary: #4A5B64;
-    --onyx-text-tertiary: #6E8088;
-    --onyx-text-muted: #8F9FA6;
+    --onyx-text-primary: #111827;
+    --onyx-text-secondary: #596579;
+    --onyx-text-tertiary: #7C8798;
+    --onyx-text-muted: #7C8798;
     --onyx-text-inverse: #FFFFFF;
 
-    --onyx-border: #E1E7E6;
-    --onyx-border-strong: #CDD7D5;
-    --onyx-border-subtle: #EDF1F0;
-    --onyx-border-focus: #5E948E;
+    --onyx-border: rgba(125, 135, 160, 0.18);
+    --onyx-border-strong: rgba(125, 135, 160, 0.28);
+    --onyx-border-subtle: rgba(125, 135, 160, 0.10);
+    --onyx-border-focus: #FF263F;
 
-    --onyx-accent: #5E948E;
-    --onyx-accent-hover: #4E837D;
-    --onyx-accent-active: #40716B;
-    --onyx-accent-bg: rgba(94, 148, 142, 0.12);
-    --onyx-accent-text: #3D6A65;
-    --onyx-accent-gradient: linear-gradient(135deg, #5E948E 0%, #78AAA4 100%);
-    --onyx-accent-glow: 0 4px 16px rgba(94, 148, 142, 0.18);
+    --onyx-accent: #FF263F;
+    --onyx-accent-hover: #FF475D;
+    --onyx-accent-active: #E01931;
+    --onyx-accent-bg: rgba(255, 38, 63, 0.10);
+    --onyx-accent-text: #FF263F;
+    --onyx-accent-gradient: linear-gradient(135deg, #FF263F 0%, #FF5A6E 100%);
+    --onyx-accent-glow: 0 4px 18px rgba(255, 38, 63, 0.28);
 
-    --onyx-mark-ring-start: #17232B;
-    --onyx-mark-ring-mid: #263A44;
-    --onyx-mark-ring-end: #5E948E;
-    --onyx-mark-blade-start: #17232B;
-    --onyx-mark-blade-mid: #5E948E;
-    --onyx-mark-blade-end: #C6B690;
+    --onyx-card: rgba(255, 255, 255, 0.78);
+    --onyx-card-elevated: rgba(255, 255, 255, 0.92);
+    --onyx-card-subtle: rgba(240, 240, 248, 0.70);
+    --onyx-card-border: rgba(125, 135, 160, 0.18);
 
-    --onyx-highlight: #A89569;
-    --onyx-highlight-bg: rgba(168, 149, 105, 0.10);
-
-    /* Card and Panel tokens */
-    --onyx-card: #FFFFFF;
-    --onyx-card-elevated: #F8F7F3;
-    --onyx-card-subtle: #EAE8E1;
-    --onyx-card-border: #CDD7D5;
-
-    /* Tactile scroll tokens */
-    --onyx-tactile-track: #EAE8E1;
-    --onyx-tactile-thumb: #C2BFB5;
-
-    --onyx-shadow-card: 0 2px 10px rgba(23, 35, 43, 0.05), 0 1px 2px rgba(23, 35, 43, 0.03), 0 0 0 1px var(--onyx-border);
-    --onyx-shadow-elevated: 0 6px 20px rgba(23, 35, 43, 0.07), 0 2px 4px rgba(23, 35, 43, 0.03), 0 0 0 1px var(--onyx-border-strong);
-    --onyx-shadow-float: 0 12px 32px rgba(23, 35, 43, 0.10), 0 4px 8px rgba(23, 35, 43, 0.04), 0 0 0 1px var(--onyx-border-strong);
+    --onyx-shadow-card: 0 4px 20px 0 rgba(115, 125, 150, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+    --onyx-shadow-elevated: 0 8px 30px 0 rgba(115, 125, 150, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.98);
+    --onyx-shadow-float: 0 16px 45px -5px rgba(115, 125, 150, 0.16), inset 0 1px 0 rgba(255, 255, 255, 1);
+    --onyx-shadow-bulge: 0 16px 40px -6px rgba(115, 125, 150, 0.20), 0 0 20px rgba(255, 38, 63, 0.14), inset 0 1px 0 rgba(255, 255, 255, 1);
   }
 }
 
@@ -305,50 +337,48 @@
   [data-appearance="system"] {
     color-scheme: dark;
 
-    --onyx-bg-base: #17232B;
-    --onyx-bg-surface: #263A44;
-    --onyx-bg-elevated: #314853;
-    --onyx-bg-overlay: rgba(23, 35, 43, 0.90);
-    --onyx-bg-glass: rgba(38, 58, 68, 0.72);
-    --onyx-bg-glass-strong: rgba(49, 72, 83, 0.88);
-    --onyx-bg-sidebar: rgba(23, 35, 43, 0.96);
-    --onyx-bg-topbar: rgba(23, 35, 43, 0.88);
-    --onyx-bg-input: rgba(38, 58, 68, 0.65);
-    --onyx-bg-hover: rgba(120, 170, 164, 0.10);
-    --onyx-bg-active: rgba(120, 170, 164, 0.18);
+    --onyx-bg-canvas: #0B1118;
+    --onyx-bg-base: #0B1118;
+    --onyx-bg-secondary: #101923;
+    --onyx-bg-surface: rgba(25, 36, 48, 0.68);
+    --onyx-bg-elevated: rgba(36, 49, 63, 0.76);
+    --onyx-bg-overlay: rgba(11, 17, 24, 0.88);
+    --onyx-bg-glass: rgba(25, 36, 48, 0.68);
+    --onyx-bg-glass-strong: rgba(36, 49, 63, 0.84);
+    --onyx-bg-sidebar: rgba(11, 17, 24, 0.94);
+    --onyx-bg-topbar: rgba(11, 17, 24, 0.82);
+    --onyx-bg-input: rgba(16, 25, 35, 0.75);
+    --onyx-bg-hover: rgba(255, 38, 63, 0.08);
+    --onyx-bg-active: rgba(255, 38, 63, 0.16);
 
-    --onyx-text-primary: #F3F6F5;
-    --onyx-text-secondary: #B4C0C3;
-    --onyx-text-tertiary: #7E9096;
-    --onyx-text-muted: #56686E;
-    --onyx-text-inverse: #17232B;
+    --onyx-text-primary: #F5F7FA;
+    --onyx-text-secondary: #AAB6C4;
+    --onyx-text-tertiary: #7F8D9B;
+    --onyx-text-muted: #7F8D9B;
+    --onyx-text-inverse: #0B1118;
 
-    --onyx-border: rgba(220, 236, 235, 0.12);
-    --onyx-border-strong: rgba(220, 236, 235, 0.22);
-    --onyx-border-subtle: rgba(220, 236, 235, 0.06);
-    --onyx-border-focus: #78AAA4;
+    --onyx-border: rgba(210, 225, 240, 0.13);
+    --onyx-border-strong: rgba(210, 225, 240, 0.22);
+    --onyx-border-subtle: rgba(210, 225, 240, 0.07);
+    --onyx-border-focus: #FF263F;
 
-    --onyx-accent: #78AAA4;
-    --onyx-accent-hover: #8FBDB8;
-    --onyx-accent-active: #6A9C96;
-    --onyx-accent-bg: rgba(120, 170, 164, 0.14);
-    --onyx-accent-text: #A8D1CD;
-    --onyx-accent-gradient: linear-gradient(135deg, #78AAA4 0%, #8FBDB8 100%);
-    --onyx-accent-glow: 0 4px 18px rgba(120, 170, 164, 0.25);
+    --onyx-accent: #FF263F;
+    --onyx-accent-hover: #FF475D;
+    --onyx-accent-active: #E01931;
+    --onyx-accent-bg: rgba(255, 38, 63, 0.14);
+    --onyx-accent-text: #FF263F;
+    --onyx-accent-gradient: linear-gradient(135deg, #FF263F 0%, #FF4D64 100%);
+    --onyx-accent-glow: 0 4px 20px rgba(255, 38, 63, 0.35);
 
-    --onyx-mark-ring-start: #FFFFFF;
-    --onyx-mark-ring-mid: #A8D1CD;
-    --onyx-mark-ring-end: #78AAA4;
-    --onyx-mark-blade-start: #FFFFFF;
-    --onyx-mark-blade-mid: #E0ECE9;
-    --onyx-mark-blade-end: #C6B690;
+    --onyx-card: rgba(25, 36, 48, 0.68);
+    --onyx-card-elevated: rgba(36, 49, 63, 0.76);
+    --onyx-card-subtle: rgba(20, 29, 39, 0.55);
+    --onyx-card-border: rgba(210, 225, 240, 0.13);
 
-    --onyx-highlight: #C6B690;
-    --onyx-highlight-bg: rgba(198, 182, 144, 0.12);
-
-    --onyx-shadow-card: 0 4px 20px rgba(0, 0, 0, 0.25), 0 0 0 1px var(--onyx-border);
-    --onyx-shadow-elevated: 0 8px 30px rgba(0, 0, 0, 0.35), 0 0 0 1px var(--onyx-border-strong);
-    --onyx-shadow-float: 0 16px 40px rgba(0, 0, 0, 0.45), 0 0 0 1px var(--onyx-border-strong);
+    --onyx-shadow-card: 0 8px 32px 0 rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    --onyx-shadow-elevated: 0 12px 40px 0 rgba(0, 0, 0, 0.40), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    --onyx-shadow-float: 0 20px 60px -10px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    --onyx-shadow-bulge: 0 20px 48px -8px rgba(0, 0, 0, 0.45), 0 0 24px rgba(255, 38, 63, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.15);
   }
 }
 

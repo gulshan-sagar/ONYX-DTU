@@ -27,7 +27,7 @@ function applyToDOM(resolved: "light" | "dark") {
   // Update meta theme-color
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) {
-    meta.setAttribute("content", resolved === "light" ? "#F4F3EF" : "#17232B");
+    meta.setAttribute("content", resolved === "light" ? "#F4F3F8" : "#0B1118");
   }
 }
 

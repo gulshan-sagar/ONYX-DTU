@@ -1,19 +1,17 @@
 /* =========================================================================
-   ONYX 2.0 — ANIMATION SYSTEM
-   Smooth transitions, micro-interactions, reduced-motion support
+   ONYX 2.0 — ANIMATION SYSTEM (Living Flow Inspired)
+   Fluid transitions, elastic spring feedback, luminous glass & bulge motion
    ========================================================================= */
 
 /* --- Route / Module page transitions ----------------------------------- */
 @keyframes onyx-page-enter {
   0% {
     opacity: 0;
-    transform: translateY(10px) scale(0.995);
-    filter: blur(2px);
+    transform: translateY(12px) scale(0.995);
   }
   100% {
     opacity: 1;
     transform: translateY(0) scale(1);
-    filter: blur(0);
   }
 }
 
@@ -29,7 +27,7 @@
 }
 
 .onyx-page-transition {
-  animation: onyx-page-enter 280ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: onyx-page-enter 320ms cubic-bezier(0.16, 1, 0.3, 1) both;
   will-change: transform, opacity;
 }
 
@@ -46,7 +44,7 @@
 }
 
 .onyx-tab-transition {
-  animation: onyx-tab-enter 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: onyx-tab-enter 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
   will-change: transform, opacity;
 }
 
@@ -59,22 +57,11 @@
 @keyframes onyx-modal-enter {
   from {
     opacity: 0;
-    transform: scale(0.96) translateY(8px);
+    transform: scale(0.94) translateY(12px);
   }
   to {
     opacity: 1;
     transform: scale(1) translateY(0);
-  }
-}
-
-@keyframes onyx-modal-exit {
-  from {
-    opacity: 1;
-    transform: scale(1) translateY(0);
-  }
-  to {
-    opacity: 0;
-    transform: scale(0.96) translateY(8px);
   }
 }
 
@@ -82,7 +69,8 @@
   animation: onyx-modal-backdrop-enter var(--onyx-duration-fast) var(--onyx-ease-default) both;
 }
 
-.onyx-modal-panel {
+.onyx-modal-panel,
+.onyx-modal {
   animation: onyx-modal-enter var(--onyx-duration-enter) var(--onyx-ease-spring) both;
 }
 
@@ -90,7 +78,7 @@
 @keyframes onyx-dropdown-enter {
   from {
     opacity: 0;
-    transform: translateY(-4px) scale(0.98);
+    transform: translateY(-6px) scale(0.98);
   }
   to {
     opacity: 1;
@@ -106,7 +94,7 @@
 @keyframes onyx-toast-enter {
   from {
     opacity: 0;
-    transform: translateY(12px) scale(0.97);
+    transform: translateY(14px) scale(0.96);
   }
   to {
     opacity: 1;
@@ -120,8 +108,8 @@
 
 /* --- Skeleton loading -------------------------------------------------- */
 @keyframes onyx-skeleton-pulse {
-  0%, 100% { opacity: 0.5; }
-  50% { opacity: 0.25; }
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 0.22; }
 }
 
 .onyx-skeleton {
@@ -130,59 +118,120 @@
   animation: onyx-skeleton-pulse 1.8s var(--onyx-ease-default) infinite;
 }
 
-/* --- Live pulse indicator ---------------------------------------------- */
-@keyframes onyx-live-pulse {
-  0%, 100% { opacity: 1; box-shadow: 0 0 0 0 var(--onyx-live); }
-  50% { opacity: 0.85; box-shadow: 0 0 0 4px transparent; }
+/* =========================================================================
+   LIVING FLOW MOTION & TACTILE BULGE SYSTEM (ColorOS 17 Inspired)
+   ========================================================================= */
+
+/* Surface Bulge & Pop-out on Hover (Primary feedback) */
+.onyx-living-bulge,
+.onyx-card,
+.onyx-stat-card-spatial,
+.onyx-featured-banner,
+.onyx-tournament-card,
+.onyx-module-card,
+.onyx-action-tile {
+  transition: transform 320ms cubic-bezier(0.16, 1, 0.3, 1),
+              box-shadow 320ms cubic-bezier(0.16, 1, 0.3, 1),
+              border-color 220ms ease;
+  will-change: transform, box-shadow;
 }
 
-.onyx-live-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--onyx-live);
-  animation: onyx-live-pulse 2s var(--onyx-ease-default) infinite;
-}
-
-/* --- Sidebar collapse transition --------------------------------------- */
-.onyx-sidebar {
-  transition: width var(--onyx-duration-slow) var(--onyx-ease-default),
-              transform var(--onyx-duration-normal) var(--onyx-ease-default);
-}
-
-/* --- Button micro-interactions ----------------------------------------- */
-.onyx-btn {
-  transition: all var(--onyx-duration-micro) var(--onyx-ease-default);
-}
-
-.onyx-btn:hover {
-  transform: translateY(-1px);
-}
-
-.onyx-btn:active {
-  transform: translateY(0) scale(0.98);
-}
-
-/* --- Card hover -------------------------------------------------------- */
-.onyx-card-interactive {
-  transition: transform var(--onyx-duration-micro) var(--onyx-ease-default),
-              box-shadow var(--onyx-duration-micro) var(--onyx-ease-default),
-              border-color var(--onyx-duration-micro) var(--onyx-ease-default);
-}
-
-.onyx-card-interactive:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--onyx-shadow-elevated);
+.onyx-living-bulge:hover,
+.onyx-card:hover,
+.onyx-stat-card-spatial:hover,
+.onyx-featured-banner:hover,
+.onyx-tournament-card:hover,
+.onyx-module-card:hover,
+.onyx-action-tile:hover {
+  transform: translateY(-3.5px) scale(1.008);
+  box-shadow: var(--onyx-shadow-bulge);
   border-color: var(--onyx-border-strong);
 }
 
-/* --- Focus ring -------------------------------------------------------- */
-.onyx-focus-ring:focus-visible {
-  outline: 2px solid var(--onyx-accent);
-  outline-offset: 2px;
+.onyx-living-bulge:active,
+.onyx-card:active,
+.onyx-stat-card-spatial:active,
+.onyx-action-tile:active {
+  transform: scale(0.98) translateY(1px);
+  transition-duration: 120ms;
 }
 
-/* --- Fade transitions for appearance mode ------------------------------ */
+/* Button tactile press compression & spring rebound */
+.onyx-btn-primary,
+.onyx-btn-secondary,
+.onyx-btn-ghost,
+.onyx-icon-btn {
+  transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1),
+              box-shadow 220ms cubic-bezier(0.16, 1, 0.3, 1),
+              background 220ms ease,
+              border-color 220ms ease;
+  will-change: transform, box-shadow;
+}
+
+.onyx-btn-primary:hover {
+  transform: translateY(-2px) scale(1.02);
+  box-shadow: 0 8px 24px rgba(255, 38, 63, 0.45);
+}
+
+.onyx-btn-primary:active {
+  transform: scale(0.96) translateY(1px);
+  box-shadow: 0 2px 8px rgba(255, 38, 63, 0.3);
+  transition-duration: 100ms;
+}
+
+.onyx-btn-secondary:hover {
+  transform: translateY(-2px) scale(1.015);
+  border-color: rgba(255, 38, 63, 0.4);
+}
+
+.onyx-btn-secondary:active {
+  transform: scale(0.96) translateY(1px);
+  transition-duration: 100ms;
+}
+
+/* Sidebar navigation item Living Flow feedback */
+.onyx-nav-item {
+  transition: transform 260ms cubic-bezier(0.16, 1, 0.3, 1),
+              background 220ms ease,
+              color 200ms ease,
+              box-shadow 260ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.onyx-nav-item:hover:not(.active) {
+  transform: translateX(3px) scale(1.01);
+}
+
+.onyx-nav-item:active {
+  transform: scale(0.97);
+}
+
+/* Red LIVE Pulsing Beacon (Restrained dot, never flash badge) */
+@keyframes onyx-live-beacon {
+  0% {
+    transform: scale(0.92);
+    box-shadow: 0 0 0 0 rgba(255, 38, 63, 0.75);
+  }
+  65% {
+    transform: scale(1.05);
+    box-shadow: 0 0 0 5px rgba(255, 38, 63, 0);
+  }
+  100% {
+    transform: scale(0.92);
+    box-shadow: 0 0 0 0 rgba(255, 38, 63, 0);
+  }
+}
+
+.onyx-beacon-live,
+.onyx-nav-live-dot {
+  width: 6.5px;
+  height: 6.5px;
+  border-radius: 9999px;
+  background-color: #FF263F;
+  box-shadow: 0 0 8px rgba(255, 38, 63, 0.8);
+  animation: onyx-live-beacon 2s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+/* --- Theme Transition -------------------------------------------------- */
 .onyx-theme-transition,
 .onyx-theme-transition *,
 .onyx-theme-transition *::before,
@@ -193,27 +242,10 @@
               box-shadow var(--onyx-duration-theme) var(--onyx-ease-default) !important;
 }
 
-/* --- Tab indicator slide ----------------------------------------------- */
-.onyx-tab-indicator {
-  transition: left var(--onyx-duration-fast) var(--onyx-ease-spring),
-              width var(--onyx-duration-fast) var(--onyx-ease-spring);
-}
-
-/* --- Expand / Collapse ------------------------------------------------- */
-@keyframes onyx-expand {
-  from {
-    opacity: 0;
-    max-height: 0;
-  }
-  to {
-    opacity: 1;
-    max-height: 500px;
-  }
-}
-
-.onyx-expand-enter {
-  animation: onyx-expand var(--onyx-duration-normal) var(--onyx-ease-default) both;
-  overflow: hidden;
+/* --- Focus ring -------------------------------------------------------- */
+.onyx-focus-ring:focus-visible {
+  outline: 2px solid var(--onyx-brand);
+  outline-offset: 2px;
 }
 
 /* --- Spin -------------------------------------------------------------- */
@@ -225,86 +257,18 @@
   animation: onyx-spin 1s linear infinite;
 }
 
-/* =========================================================================
-   SPATIAL 3D & LIGHTWAVE ANIMATIONS (Exact Reference Match)
-   ========================================================================= */
-
-/* --- 3D Spatial Emblem Floating & Tilt --------------------------------- */
-@keyframes onyx-emblem-float {
-  0% {
-    transform: perspective(900px) translateY(0px) rotateY(-16deg) rotateX(12deg) rotateZ(-3deg);
-  }
-  50% {
-    transform: perspective(900px) translateY(-14px) rotateY(-12deg) rotateX(16deg) rotateZ(-1deg);
-  }
-  100% {
-    transform: perspective(900px) translateY(-6px) rotateY(-18deg) rotateX(10deg) rotateZ(-4deg);
-  }
-}
-
-/* --- Ethereal Flowing Lightwave Undulation ------------------------------ */
-@keyframes onyx-lightwave-float {
-  0% {
-    transform: translateY(0px) scale(1);
-    opacity: 0.75;
-  }
-  50% {
-    transform: translateY(-8px) scale(1.03);
-    opacity: 0.95;
-  }
-  100% {
-    transform: translateY(4px) scale(0.98);
-    opacity: 0.8;
-  }
-}
-
-/* --- Ambient Violet Caustic Breathing ---------------------------------- */
+/* --- Ambient Caustic Breathing ----------------------------------------- */
 @keyframes onyx-glow-pulse {
   0% {
-    opacity: 0.5;
-    transform: scale(0.95);
+    opacity: 0.45;
+    transform: scale(0.96);
   }
   50% {
     opacity: 0.8;
-    transform: scale(1.08);
+    transform: scale(1.06);
   }
   100% {
-    opacity: 0.55;
-    transform: scale(1);
+    opacity: 0.45;
+    transform: scale(0.96);
   }
 }
-
-/* --- Specular Border & Sheen Shimmer ----------------------------------- */
-@keyframes onyx-sheen-sweep {
-  0% {
-    background-position: -200% 0;
-  }
-  100% {
-    background-position: 200% 0;
-  }
-}
-
-/* --- Live Status Emerald Beacon ---------------------------------------- */
-@keyframes onyx-beacon-ping {
-  0% {
-    transform: scale(0.95);
-    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
-  }
-  70% {
-    transform: scale(1);
-    box-shadow: 0 0 0 7px rgba(16, 185, 129, 0);
-  }
-  100% {
-    transform: scale(0.95);
-    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
-  }
-}
-
-.onyx-beacon-live {
-  width: 8px;
-  height: 8px;
-  border-radius: 9999px;
-  background-color: #10B981;
-  animation: onyx-beacon-ping 2s cubic-bezier(0, 0, 0.2, 1) infinite;
-}
-

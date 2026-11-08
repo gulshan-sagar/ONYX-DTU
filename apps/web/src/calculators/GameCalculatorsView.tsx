@@ -350,7 +350,7 @@ export function GameCalculatorsView() {
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-5">
           <div className="space-y-1.5">
             <div className="flex items-center gap-2">
-              <span className="px-2.5 py-1 rounded-full bg-[var(--onyx-accent-bg)] border border-[rgba(120,170,164,0.25)] text-[10px] font-bold text-[var(--onyx-accent)] font-mono uppercase tracking-wider flex items-center gap-1.5">
+              <span className="px-2.5 py-1 rounded-full bg-[var(--onyx-accent-bg)] border border-[rgba(255,38,63,0.25)] text-[10px] font-bold text-[var(--onyx-accent)] font-mono uppercase tracking-wider flex items-center gap-1.5">
                 <Calculator className="w-3 h-3 text-[var(--onyx-accent)]" />
                 ESPORTS ALGORITHMS & SCORING
               </span>
