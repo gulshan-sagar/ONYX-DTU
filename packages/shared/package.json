@@ -1,0 +1,9 @@
+{
+  "name": "@onyx/shared",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": { "typecheck": "tsc --noEmit", "build": "tsc --noEmit", "test": "vitest run" },
+  "dependencies": {},
+  "devDependencies": { "typescript": "^5.8.2", "vitest": "^3.0.8" }
+}

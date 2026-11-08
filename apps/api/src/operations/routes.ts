@@ -1,0 +1,414 @@
+import { Hono } from "hono";
+import { and, desc, eq, sql } from "drizzle-orm";
+import {
+  db,
+  gamingStations,
+  checkIns,
+  announcements,
+  events,
+  playerProfiles,
+  teamMembers,
+  teams,
+  tournamentRegistrations,
+  tournaments,
+  user,
+} from "@onyx/db";
+import { requireOrganisationRole } from "../auth/permissions";
+import { auth } from "../auth";
+import {
+  ALL_ORGANISATION_ROLES,
+  EVENT_MANAGEMENT_ROLES,
+  MATCH_STAFF_ROLES,
+  isUuid,
+} from "../auth/role-policy";
+import { notifyAnnouncement } from "../services/discord";
+
+const routes = new Hono();
+const orgMembers = requireOrganisationRole(ALL_ORGANISATION_ROLES);
+const matchStaff = requireOrganisationRole(MATCH_STAFF_ROLES);
+const organisers = requireOrganisationRole(EVENT_MANAGEMENT_ROLES);
+
+async function getSession(headers: Headers) {
+  return auth.api.getSession({ headers });
+}
+
+// ── Gaming Stations ───────────────────────────────────────────────────
+
+routes.get("/:organisationId/stations", orgMembers, async (c) => {
+  const orgId = c.get("organisation").id;
+  const stations = await db
+    .select()
+    .from(gamingStations)
+    .where(eq(gamingStations.organisationId, orgId))
+    .orderBy(gamingStations.name);
+
+  return c.json({ stations });
+});
+
+routes.post("/:organisationId/stations", organisers, async (c) => {
+  const orgId = c.get("organisation").id;
+  let body: unknown;
+  try { body = await c.req.json(); } catch { return c.json({ error: "Invalid JSON" }, 400); }
+  if (!body || typeof body !== "object") return c.json({ error: "Invalid body" }, 400);
+
+  const b = body as Record<string, unknown>;
+  const name = typeof b.name === "string" ? b.name.trim() : "";
+  if (!name || name.length > 80) return c.json({ error: "Station name must be 1 to 80 chars." }, 400);
+
+  const stationType = typeof b.stationType === "string" ? b.stationType : "console";
+  const notes = typeof b.notes === "string" ? b.notes : null;
+
+  try {
+    const [station] = await db
+      .insert(gamingStations)
+      .values({
+        organisationId: orgId,
+        name,
+        stationType,
+        status: "available",
+        notes,
+      })
+      .returning();
+
+    return c.json({ station }, 201);
+  } catch {
+    return c.json({ error: "A station with this name already exists in this organisation." }, 409);
+  }
+});
+
+routes.patch("/:organisationId/stations/:stationId", matchStaff, async (c) => {
+  const orgId = c.get("organisation").id;
+  const stationId = c.req.param("stationId");
+  if (!isUuid(stationId)) return c.json({ error: "Invalid station UUID" }, 400);
+
+  let body: unknown;
+  try { body = await c.req.json(); } catch { return c.json({ error: "Invalid JSON" }, 400); }
+  const b = (body || {}) as Record<string, unknown>;
+
+  const updates: Record<string, unknown> = { updatedAt: new Date() };
+  if (typeof b.name === "string" && b.name.trim()) updates.name = b.name.trim();
+  if (typeof b.stationType === "string") updates.stationType = b.stationType;
+  if (typeof b.status === "string") updates.status = b.status;
+  if ("notes" in b) updates.notes = typeof b.notes === "string" ? b.notes : null;
+
+  const [updated] = await db
+    .update(gamingStations)
+    .set(updates as never)
+    .where(and(eq(gamingStations.id, stationId), eq(gamingStations.organisationId, orgId)))
+    .returning();
+
+  if (!updated) return c.json({ error: "Station not found" }, 404);
+  return c.json({ station: updated });
+});
+
+routes.delete("/:organisationId/stations/:stationId", organisers, async (c) => {
+  const orgId = c.get("organisation").id;
+  const stationId = c.req.param("stationId");
+  if (!isUuid(stationId)) return c.json({ error: "Invalid station UUID" }, 400);
+
+  await db
+    .delete(gamingStations)
+    .where(and(eq(gamingStations.id, stationId), eq(gamingStations.organisationId, orgId)));
+
+  return c.json({ success: true });
+});
+
+// ── Check-ins / Attendance ─────────────────────────────────────────────
+
+routes.get("/:organisationId/events/:eventId/check-ins", matchStaff, async (c) => {
+  const orgId = c.get("organisation").id;
+  const eventId = c.req.param("eventId");
+  if (!isUuid(eventId)) return c.json({ error: "Invalid event UUID" }, 400);
+
+  const list = await db
+    .select({
+      id: checkIns.id,
+      userId: checkIns.userId,
+      method: checkIns.method,
+      checkedInAt: checkIns.checkedInAt,
+      checkedInByUserId: checkIns.checkedInByUserId,
+      notes: checkIns.notes,
+      displayName: playerProfiles.displayName,
+      gamerTag: playerProfiles.gamerTag,
+    })
+    .from(checkIns)
+    .leftJoin(playerProfiles, eq(checkIns.userId, playerProfiles.userId))
+    .where(and(eq(checkIns.organisationId, orgId), eq(checkIns.eventId, eventId)))
+    .orderBy(desc(checkIns.checkedInAt));
+
+  return c.json({ checkIns: list });
+});
+
+routes.post("/:organisationId/events/:eventId/check-in", matchStaff, async (c) => {
+  const session = await getSession(c.req.raw.headers);
+  if (!session) return c.json({ error: "Authentication required" }, 401);
+
+  const orgId = c.get("organisation").id;
+  const eventId = c.req.param("eventId");
+  if (!isUuid(eventId)) return c.json({ error: "Invalid event UUID" }, 400);
+
+  let body: unknown;
+  try { body = await c.req.json(); } catch { return c.json({ error: "Invalid JSON" }, 400); }
+  const b = (body || {}) as Record<string, unknown>;
+
+  let targetUserId = typeof b.userId === "string" ? b.userId.trim() : session.user.id;
+  const method = b.method === "qr" ? "qr" : "manual";
+  const notes = typeof b.notes === "string" ? b.notes.trim() : null;
+
+  // If query is an email or gamerTag, resolve to userId
+  if (typeof b.query === "string" && b.query.trim()) {
+    const q = b.query.trim();
+    const [foundUser] = await db
+      .select({ id: user.id })
+      .from(user)
+      .where(eq(user.email, q))
+      .limit(1);
+
+    if (foundUser) {
+      targetUserId = foundUser.id;
+    } else {
+      const [foundProfile] = await db
+        .select({ userId: playerProfiles.userId })
+        .from(playerProfiles)
+        .where(eq(playerProfiles.gamerTag, q))
+        .limit(1);
+      if (foundProfile) {
+        targetUserId = foundProfile.userId;
+      }
+    }
+  }
+
+  try {
+    const [checkIn] = await db
+      .insert(checkIns)
+      .values({
+        organisationId: orgId,
+        eventId,
+        userId: targetUserId,
+        method,
+        checkedInByUserId: session.user.id,
+        notes,
+      })
+      .returning();
+
+    return c.json({ checkIn }, 201);
+  } catch (err: any) {
+    if (err?.code === "23505") {
+      return c.json({ error: "Participant is already checked in for this event." }, 409);
+    }
+    return c.json({ error: "Failed to record check-in." }, 500);
+  }
+});
+
+// List all confirmed participants registered across tournaments in this event,
+// along with their check-in status
+routes.get("/:organisationId/events/:eventId/participants", matchStaff, async (c) => {
+  const orgId = c.get("organisation").id;
+  const eventId = c.req.param("eventId");
+  if (!isUuid(eventId)) return c.json({ error: "Invalid event UUID" }, 400);
+
+  const eventTourneys = await db
+    .select({ id: tournaments.id, name: tournaments.name, entryType: tournaments.entryType })
+    .from(tournaments)
+    .where(and(eq(tournaments.organisationId, orgId), eq(tournaments.eventId, eventId)));
+
+  if (eventTourneys.length === 0) {
+    return c.json({ participants: [] });
+  }
+
+  const tourneyIds = eventTourneys.map((t) => t.id);
+  const tourneyMap = new Map(eventTourneys.map((t) => [t.id, t]));
+
+  const regs = await db
+    .select()
+    .from(tournamentRegistrations)
+    .where(
+      and(
+        eq(tournamentRegistrations.organisationId, orgId),
+        sql`${tournamentRegistrations.tournamentId} IN ${tourneyIds}`,
+        eq(tournamentRegistrations.status, "confirmed"),
+      ),
+    );
+
+  const existingCheckIns = await db
+    .select()
+    .from(checkIns)
+    .where(and(eq(checkIns.organisationId, orgId), eq(checkIns.eventId, eventId)));
+
+  const checkInMap = new Map(existingCheckIns.map((ci) => [ci.userId, ci]));
+
+  const participants: Array<{
+    userId: string;
+    registrationId: string;
+    tournamentId: string;
+    tournamentName: string;
+    entryType: "individual" | "team";
+    teamId?: string | null;
+    teamName?: string | null;
+    displayName: string;
+    gamerTag: string | null;
+    email?: string | null;
+    isCheckedIn: boolean;
+    checkedInAt: string | null;
+    checkInMethod: string | null;
+  }> = [];
+
+  for (const reg of regs) {
+    const t = tourneyMap.get(reg.tournamentId);
+    if (!t) continue;
+
+    if (reg.entryType === "individual" && reg.participantUserId) {
+      const [u] = await db
+        .select({
+          displayName: playerProfiles.displayName,
+          gamerTag: playerProfiles.gamerTag,
+          name: user.name,
+          email: user.email,
+        })
+        .from(user)
+        .leftJoin(playerProfiles, eq(playerProfiles.userId, user.id))
+        .where(eq(user.id, reg.participantUserId))
+        .limit(1);
+
+      const ci = checkInMap.get(reg.participantUserId);
+      participants.push({
+        userId: reg.participantUserId,
+        registrationId: reg.id,
+        tournamentId: reg.tournamentId,
+        tournamentName: t.name,
+        entryType: "individual",
+        displayName: u?.displayName || u?.name || "Player",
+        gamerTag: u?.gamerTag || null,
+        email: u?.email || null,
+        isCheckedIn: Boolean(ci),
+        checkedInAt: ci?.checkedInAt ? ci.checkedInAt.toISOString() : null,
+        checkInMethod: ci?.method || null,
+      });
+    } else if (reg.entryType === "team" && reg.teamId) {
+      const [team] = await db
+        .select({ id: teams.id, name: teams.name, tag: teams.tag })
+        .from(teams)
+        .where(eq(teams.id, reg.teamId))
+        .limit(1);
+
+      const members = await db
+        .select({
+          userId: teamMembers.userId,
+          role: teamMembers.role,
+          displayName: playerProfiles.displayName,
+          gamerTag: playerProfiles.gamerTag,
+          name: user.name,
+          email: user.email,
+        })
+        .from(teamMembers)
+        .innerJoin(user, eq(user.id, teamMembers.userId))
+        .leftJoin(playerProfiles, eq(playerProfiles.userId, teamMembers.userId))
+        .where(eq(teamMembers.teamId, reg.teamId));
+
+      for (const m of members) {
+        const ci = checkInMap.get(m.userId);
+        participants.push({
+          userId: m.userId,
+          registrationId: reg.id,
+          tournamentId: reg.tournamentId,
+          tournamentName: t.name,
+          entryType: "team",
+          teamId: reg.teamId,
+          teamName: team?.name ? (team.tag ? `[${team.tag}] ${team.name}` : team.name) : "Team",
+          displayName: m.displayName || m.name || "Player",
+          gamerTag: m.gamerTag || null,
+          email: m.email || null,
+          isCheckedIn: Boolean(ci),
+          checkedInAt: ci?.checkedInAt ? ci.checkedInAt.toISOString() : null,
+          checkInMethod: ci?.method || null,
+        });
+      }
+    }
+  }
+
+  return c.json({ participants });
+});
+
+// ── Live Announcements & Callouts ─────────────────────────────────────
+
+routes.get("/:organisationId/announcements", orgMembers, async (c) => {
+  const orgId = c.get("organisation").id;
+  const eventId = c.req.query("eventId");
+  const tournamentId = c.req.query("tournamentId");
+
+  const conditions = [eq(announcements.organisationId, orgId)];
+  if (eventId && isUuid(eventId)) {
+    conditions.push(eq(announcements.eventId, eventId));
+  }
+  if (tournamentId && isUuid(tournamentId)) {
+    conditions.push(eq(announcements.tournamentId, tournamentId));
+  }
+
+  const list = await db
+    .select()
+    .from(announcements)
+    .where(and(...conditions))
+    .orderBy(desc(announcements.isPinned), desc(announcements.createdAt));
+
+  return c.json({ announcements: list });
+});
+
+routes.post("/:organisationId/announcements", matchStaff, async (c) => {
+  const session = await getSession(c.req.raw.headers);
+  if (!session) return c.json({ error: "Authentication required" }, 401);
+
+  const orgId = c.get("organisation").id;
+  let body: unknown;
+  try { body = await c.req.json(); } catch { return c.json({ error: "Invalid JSON" }, 400); }
+  const b = (body || {}) as Record<string, unknown>;
+
+  const title = typeof b.title === "string" ? b.title.trim() : "";
+  if (!title || title.length > 140) {
+    return c.json({ error: "Announcement title must be 1 to 140 characters." }, 400);
+  }
+
+  const content = typeof b.content === "string" ? b.content.trim() : "";
+  if (!content) {
+    return c.json({ error: "Announcement content is required." }, 400);
+  }
+
+  const type = typeof b.type === "string" && ["broadcast", "match_call", "emergency"].includes(b.type)
+    ? b.type
+    : "broadcast";
+
+  const isPinned = Boolean(b.isPinned);
+  const eventId = typeof b.eventId === "string" && isUuid(b.eventId) ? b.eventId : null;
+  const tournamentId = typeof b.tournamentId === "string" && isUuid(b.tournamentId) ? b.tournamentId : null;
+
+  const [announcement] = await db
+    .insert(announcements)
+    .values({
+      organisationId: orgId,
+      eventId,
+      tournamentId,
+      title,
+      content,
+      type,
+      isPinned,
+      createdByUserId: session.user.id,
+    })
+    .returning();
+
+  notifyAnnouncement(orgId, announcement).catch(() => {});
+
+  return c.json({ announcement }, 201);
+});
+
+routes.delete("/:organisationId/announcements/:announcementId", matchStaff, async (c) => {
+  const orgId = c.get("organisation").id;
+  const id = c.req.param("announcementId");
+  if (!isUuid(id)) return c.json({ error: "Invalid announcement UUID" }, 400);
+
+  await db
+    .delete(announcements)
+    .where(and(eq(announcements.id, id), eq(announcements.organisationId, orgId)));
+
+  return c.json({ success: true });
+});
+
+export { routes as operationsRoutes };

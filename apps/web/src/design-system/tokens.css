@@ -1,0 +1,374 @@
+/* =========================================================================
+   ONYX 2.0 — DESIGN TOKENS
+   Minimal Premium Spatial Design System
+   Brand Palette: Midnight Slate (#17232B), Deep Blue Grey (#263A44),
+   Porcelain (#F4F3EF), White (#FFFFFF), Muted Teal (#78AAA4), Champagne (#C6B690)
+   ========================================================================= */
+
+:root {
+  /* --- Brand Palette --------------------------------------------------- */
+  --onyx-midnight-slate: #17232B;
+  --onyx-deep-blue-grey: #263A44;
+  --onyx-elevated-slate: #314853;
+  --onyx-porcelain: #F4F3EF;
+  --onyx-white: #FFFFFF;
+  --onyx-muted-teal: #78AAA4;
+  --onyx-muted-teal-hover: #8FBDB8;
+  --onyx-muted-teal-active: #6A9C96;
+  --onyx-champagne: #C6B690;
+  --onyx-champagne-hover: #D4C7A3;
+
+  /* --- Semantic Colours ------------------------------------------------ */
+  --onyx-success: #3DAA7D;
+  --onyx-success-bg: rgba(61, 170, 125, 0.1);
+  --onyx-success-border: rgba(61, 170, 125, 0.25);
+  --onyx-warning: #D9A646;
+  --onyx-warning-bg: rgba(217, 166, 70, 0.1);
+  --onyx-warning-border: rgba(217, 166, 70, 0.25);
+  --onyx-error: #D15B6B;
+  --onyx-error-bg: rgba(209, 91, 107, 0.1);
+  --onyx-error-border: rgba(209, 91, 107, 0.25);
+  --onyx-info: #5BA3D9;
+  --onyx-info-bg: rgba(91, 163, 217, 0.1);
+  --onyx-info-border: rgba(91, 163, 217, 0.25);
+  --onyx-live: #D15B6B;
+
+  /* --- Typography ------------------------------------------------------ */
+  --onyx-font-sans: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --onyx-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --onyx-text-xs: 0.6875rem;    /* 11px */
+  --onyx-text-sm: 0.75rem;      /* 12px */
+  --onyx-text-base: 0.8125rem;  /* 13px */
+  --onyx-text-md: 0.875rem;     /* 14px */
+  --onyx-text-lg: 1rem;         /* 16px */
+  --onyx-text-xl: 1.25rem;      /* 20px */
+  --onyx-text-2xl: 1.5rem;      /* 24px */
+  --onyx-text-3xl: 1.875rem;    /* 30px */
+  --onyx-text-4xl: 2.25rem;     /* 36px */
+
+  /* --- Spacing (4px base) ---------------------------------------------- */
+  --onyx-space-1: 4px;
+  --onyx-space-2: 8px;
+  --onyx-space-3: 12px;
+  --onyx-space-4: 16px;
+  --onyx-space-5: 20px;
+  --onyx-space-6: 24px;
+  --onyx-space-7: 28px;
+  --onyx-space-8: 32px;
+  --onyx-space-9: 36px;
+  --onyx-space-10: 40px;
+  --onyx-page-pad-desktop: 32px;
+  --onyx-page-pad-laptop: 26px;
+  --onyx-page-pad-tablet: 22px;
+  --onyx-page-pad-mobile: 16px;
+
+  /* --- Border Radii ---------------------------------------------------- */
+  --onyx-radius-xs: 4px;
+  --onyx-radius-sm: 6px;
+  --onyx-radius-md: 8px;
+  --onyx-radius-lg: 12px;
+  --onyx-radius-xl: 16px;
+  --onyx-radius-2xl: 20px;
+  --onyx-radius-full: 9999px;
+
+  /* --- Animation Timing ------------------------------------------------ */
+  --onyx-ease-default: cubic-bezier(0.4, 0, 0.2, 1);
+  --onyx-ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
+  --onyx-ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --onyx-duration-micro: 140ms;
+  --onyx-duration-fast: 180ms;
+  --onyx-duration-normal: 220ms;
+  --onyx-duration-slow: 300ms;
+  --onyx-duration-enter: 250ms;
+  --onyx-duration-exit: 200ms;
+  --onyx-duration-theme: 350ms;
+
+  /* --- Elevation / Shadows --------------------------------------------- */
+  --onyx-shadow-xs: 0 1px 2px rgba(0,0,0,0.05);
+  --onyx-shadow-sm: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.04);
+  --onyx-shadow-md: 0 4px 6px -1px rgba(0,0,0,0.08), 0 2px 4px -2px rgba(0,0,0,0.04);
+  --onyx-shadow-lg: 0 10px 15px -3px rgba(0,0,0,0.08), 0 4px 6px -4px rgba(0,0,0,0.04);
+  --onyx-shadow-xl: 0 20px 25px -5px rgba(0,0,0,0.1), 0 8px 10px -6px rgba(0,0,0,0.06);
+  --onyx-shadow-glass: 0 8px 32px rgba(0,0,0,0.12);
+  --onyx-shadow-modal: 0 25px 50px -12px rgba(0,0,0,0.25);
+
+  /* --- Blur ------------------------------------------------------------- */
+  --onyx-blur-sm: 4px;
+  --onyx-blur-md: 8px;
+  --onyx-blur-lg: 16px;
+  --onyx-blur-xl: 24px;
+  --onyx-blur-glass: 12px;
+
+  /* --- Sidebar & Topbar ------------------------------------------------ */
+  --onyx-sidebar-width: 252px;
+  --onyx-sidebar-collapsed-width: 64px;
+  --onyx-topbar-height: 56px;
+
+  /* --- Game Theme Accent (overridden contextually) ---------------------- */
+  --onyx-game-accent: var(--onyx-muted-teal);
+  --onyx-game-accent-hover: var(--onyx-muted-teal-hover);
+  --onyx-game-bg: transparent;
+}
+
+/* =======================================================================
+   DARK MODE (default) — Midnight Slate (#17232B) & Deep Blue Grey (#263A44)
+   ======================================================================= */
+[data-appearance="dark"],
+:root {
+  color-scheme: dark;
+
+  --onyx-bg-base: #17232B;
+  --onyx-bg-surface: #263A44;
+  --onyx-bg-elevated: #314853;
+  --onyx-bg-overlay: rgba(23, 35, 43, 0.90);
+  --onyx-bg-glass: rgba(38, 58, 68, 0.72);
+  --onyx-bg-glass-strong: rgba(49, 72, 83, 0.88);
+  --onyx-bg-sidebar: rgba(23, 35, 43, 0.96);
+  --onyx-bg-topbar: rgba(23, 35, 43, 0.88);
+  --onyx-bg-input: rgba(38, 58, 68, 0.65);
+  --onyx-bg-hover: rgba(120, 170, 164, 0.10);
+  --onyx-bg-active: rgba(120, 170, 164, 0.18);
+
+  --onyx-text-primary: #F3F6F5;
+  --onyx-text-secondary: #B4C0C3;
+  --onyx-text-tertiary: #7E9096;
+  --onyx-text-muted: #56686E;
+  --onyx-text-inverse: #17232B;
+
+  --onyx-border: rgba(220, 236, 235, 0.12);
+  --onyx-border-strong: rgba(220, 236, 235, 0.22);
+  --onyx-border-subtle: rgba(220, 236, 235, 0.06);
+  --onyx-border-focus: #78AAA4;
+
+  --onyx-accent: #78AAA4;
+  --onyx-accent-hover: #8FBDB8;
+  --onyx-accent-active: #6A9C96;
+  --onyx-accent-bg: rgba(120, 170, 164, 0.14);
+  --onyx-accent-text: #A8D1CD;
+  --onyx-accent-gradient: linear-gradient(135deg, #78AAA4 0%, #8FBDB8 100%);
+  --onyx-accent-glow: 0 4px 18px rgba(120, 170, 164, 0.25);
+
+  --onyx-mark-ring-start: #FFFFFF;
+  --onyx-mark-ring-mid: #A8D1CD;
+  --onyx-mark-ring-end: #78AAA4;
+  --onyx-mark-blade-start: #FFFFFF;
+  --onyx-mark-blade-mid: #E0ECE9;
+  --onyx-mark-blade-end: #C6B690;
+
+  --onyx-highlight: #C6B690;
+  --onyx-highlight-bg: rgba(198, 182, 144, 0.12);
+
+  /* Card and Panel tokens */
+  --onyx-card: #263A44;
+  --onyx-card-elevated: #314853;
+  --onyx-card-subtle: rgba(38, 58, 68, 0.65);
+  --onyx-card-border: rgba(220, 236, 235, 0.16);
+
+  /* Tactile scroll tokens */
+  --onyx-tactile-track: rgba(15, 23, 29, 0.65);
+  --onyx-tactile-thumb: #3A5462;
+
+  /* Spatial shadows for dark */
+  --onyx-shadow-card: 0 4px 20px rgba(0, 0, 0, 0.25), 0 0 0 1px var(--onyx-border);
+  --onyx-shadow-elevated: 0 8px 30px rgba(0, 0, 0, 0.35), 0 0 0 1px var(--onyx-border-strong);
+  --onyx-shadow-float: 0 16px 40px rgba(0, 0, 0, 0.45), 0 0 0 1px var(--onyx-border-strong);
+}
+
+/* =======================================================================
+   LIGHT MODE — Porcelain (#F4F3EF) Canvas with Pure White Surfaces
+   ======================================================================= */
+[data-appearance="light"] {
+  color-scheme: light;
+
+  --onyx-bg-base: #F4F3EF;
+  --onyx-bg-surface: #FFFFFF;
+  --onyx-bg-elevated: #EAE8E1;
+  --onyx-bg-overlay: rgba(244, 243, 239, 0.94);
+  --onyx-bg-glass: rgba(255, 255, 255, 0.85);
+  --onyx-bg-glass-strong: rgba(255, 255, 255, 0.95);
+  --onyx-bg-sidebar: #FFFFFF;
+  --onyx-bg-topbar: rgba(255, 255, 255, 0.88);
+  --onyx-bg-input: #FFFFFF;
+  --onyx-bg-hover: rgba(94, 148, 142, 0.08);
+  --onyx-bg-active: rgba(94, 148, 142, 0.15);
+
+  --onyx-text-primary: #17232B;
+  --onyx-text-secondary: #4A5B64;
+  --onyx-text-tertiary: #6E8088;
+  --onyx-text-muted: #8F9FA6;
+  --onyx-text-inverse: #FFFFFF;
+
+  --onyx-border: #E1E7E6;
+  --onyx-border-strong: #CDD7D5;
+  --onyx-border-subtle: #EDF1F0;
+  --onyx-border-focus: #5E948E;
+
+  --onyx-accent: #5E948E;
+  --onyx-accent-hover: #4E837D;
+  --onyx-accent-active: #40716B;
+  --onyx-accent-bg: rgba(94, 148, 142, 0.12);
+  --onyx-accent-text: #3D6A65;
+  --onyx-accent-gradient: linear-gradient(135deg, #5E948E 0%, #78AAA4 100%);
+  --onyx-accent-glow: 0 4px 16px rgba(94, 148, 142, 0.18);
+
+  --onyx-mark-ring-start: #17232B;
+  --onyx-mark-ring-mid: #263A44;
+  --onyx-mark-ring-end: #5E948E;
+  --onyx-mark-blade-start: #17232B;
+  --onyx-mark-blade-mid: #5E948E;
+  --onyx-mark-blade-end: #C6B690;
+
+  --onyx-highlight: #A89569;
+  --onyx-highlight-bg: rgba(168, 149, 105, 0.10);
+
+  /* Card and Panel tokens */
+  --onyx-card: #FFFFFF;
+  --onyx-card-elevated: #F8F7F3;
+  --onyx-card-subtle: #EAE8E1;
+  --onyx-card-border: #CDD7D5;
+
+  /* Tactile scroll tokens */
+  --onyx-tactile-track: #EAE8E1;
+  --onyx-tactile-thumb: #C2BFB5;
+
+  --onyx-shadow-card: 0 2px 10px rgba(23, 35, 43, 0.05), 0 1px 2px rgba(23, 35, 43, 0.03), 0 0 0 1px var(--onyx-border);
+  --onyx-shadow-elevated: 0 6px 20px rgba(23, 35, 43, 0.07), 0 2px 4px rgba(23, 35, 43, 0.03), 0 0 0 1px var(--onyx-border-strong);
+  --onyx-shadow-float: 0 12px 32px rgba(23, 35, 43, 0.10), 0 4px 8px rgba(23, 35, 43, 0.04), 0 0 0 1px var(--onyx-border-strong);
+}
+
+/* =======================================================================
+   SYSTEM MODE — adapt automatically to OS preference
+   ======================================================================= */
+@media (prefers-color-scheme: light) {
+  [data-appearance="system"] {
+    color-scheme: light;
+
+    --onyx-bg-base: #F4F3EF;
+    --onyx-bg-surface: #FFFFFF;
+    --onyx-bg-elevated: #EAE8E1;
+    --onyx-bg-overlay: rgba(244, 243, 239, 0.94);
+    --onyx-bg-glass: rgba(255, 255, 255, 0.85);
+    --onyx-bg-glass-strong: rgba(255, 255, 255, 0.95);
+    --onyx-bg-sidebar: #FFFFFF;
+    --onyx-bg-topbar: rgba(255, 255, 255, 0.88);
+    --onyx-bg-input: #FFFFFF;
+    --onyx-bg-hover: rgba(94, 148, 142, 0.08);
+    --onyx-bg-active: rgba(94, 148, 142, 0.15);
+
+    --onyx-text-primary: #17232B;
+    --onyx-text-secondary: #4A5B64;
+    --onyx-text-tertiary: #6E8088;
+    --onyx-text-muted: #8F9FA6;
+    --onyx-text-inverse: #FFFFFF;
+
+    --onyx-border: #E1E7E6;
+    --onyx-border-strong: #CDD7D5;
+    --onyx-border-subtle: #EDF1F0;
+    --onyx-border-focus: #5E948E;
+
+    --onyx-accent: #5E948E;
+    --onyx-accent-hover: #4E837D;
+    --onyx-accent-active: #40716B;
+    --onyx-accent-bg: rgba(94, 148, 142, 0.12);
+    --onyx-accent-text: #3D6A65;
+    --onyx-accent-gradient: linear-gradient(135deg, #5E948E 0%, #78AAA4 100%);
+    --onyx-accent-glow: 0 4px 16px rgba(94, 148, 142, 0.18);
+
+    --onyx-mark-ring-start: #17232B;
+    --onyx-mark-ring-mid: #263A44;
+    --onyx-mark-ring-end: #5E948E;
+    --onyx-mark-blade-start: #17232B;
+    --onyx-mark-blade-mid: #5E948E;
+    --onyx-mark-blade-end: #C6B690;
+
+    --onyx-highlight: #A89569;
+    --onyx-highlight-bg: rgba(168, 149, 105, 0.10);
+
+    /* Card and Panel tokens */
+    --onyx-card: #FFFFFF;
+    --onyx-card-elevated: #F8F7F3;
+    --onyx-card-subtle: #EAE8E1;
+    --onyx-card-border: #CDD7D5;
+
+    /* Tactile scroll tokens */
+    --onyx-tactile-track: #EAE8E1;
+    --onyx-tactile-thumb: #C2BFB5;
+
+    --onyx-shadow-card: 0 2px 10px rgba(23, 35, 43, 0.05), 0 1px 2px rgba(23, 35, 43, 0.03), 0 0 0 1px var(--onyx-border);
+    --onyx-shadow-elevated: 0 6px 20px rgba(23, 35, 43, 0.07), 0 2px 4px rgba(23, 35, 43, 0.03), 0 0 0 1px var(--onyx-border-strong);
+    --onyx-shadow-float: 0 12px 32px rgba(23, 35, 43, 0.10), 0 4px 8px rgba(23, 35, 43, 0.04), 0 0 0 1px var(--onyx-border-strong);
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  [data-appearance="system"] {
+    color-scheme: dark;
+
+    --onyx-bg-base: #17232B;
+    --onyx-bg-surface: #263A44;
+    --onyx-bg-elevated: #314853;
+    --onyx-bg-overlay: rgba(23, 35, 43, 0.90);
+    --onyx-bg-glass: rgba(38, 58, 68, 0.72);
+    --onyx-bg-glass-strong: rgba(49, 72, 83, 0.88);
+    --onyx-bg-sidebar: rgba(23, 35, 43, 0.96);
+    --onyx-bg-topbar: rgba(23, 35, 43, 0.88);
+    --onyx-bg-input: rgba(38, 58, 68, 0.65);
+    --onyx-bg-hover: rgba(120, 170, 164, 0.10);
+    --onyx-bg-active: rgba(120, 170, 164, 0.18);
+
+    --onyx-text-primary: #F3F6F5;
+    --onyx-text-secondary: #B4C0C3;
+    --onyx-text-tertiary: #7E9096;
+    --onyx-text-muted: #56686E;
+    --onyx-text-inverse: #17232B;
+
+    --onyx-border: rgba(220, 236, 235, 0.12);
+    --onyx-border-strong: rgba(220, 236, 235, 0.22);
+    --onyx-border-subtle: rgba(220, 236, 235, 0.06);
+    --onyx-border-focus: #78AAA4;
+
+    --onyx-accent: #78AAA4;
+    --onyx-accent-hover: #8FBDB8;
+    --onyx-accent-active: #6A9C96;
+    --onyx-accent-bg: rgba(120, 170, 164, 0.14);
+    --onyx-accent-text: #A8D1CD;
+    --onyx-accent-gradient: linear-gradient(135deg, #78AAA4 0%, #8FBDB8 100%);
+    --onyx-accent-glow: 0 4px 18px rgba(120, 170, 164, 0.25);
+
+    --onyx-mark-ring-start: #FFFFFF;
+    --onyx-mark-ring-mid: #A8D1CD;
+    --onyx-mark-ring-end: #78AAA4;
+    --onyx-mark-blade-start: #FFFFFF;
+    --onyx-mark-blade-mid: #E0ECE9;
+    --onyx-mark-blade-end: #C6B690;
+
+    --onyx-highlight: #C6B690;
+    --onyx-highlight-bg: rgba(198, 182, 144, 0.12);
+
+    --onyx-shadow-card: 0 4px 20px rgba(0, 0, 0, 0.25), 0 0 0 1px var(--onyx-border);
+    --onyx-shadow-elevated: 0 8px 30px rgba(0, 0, 0, 0.35), 0 0 0 1px var(--onyx-border-strong);
+    --onyx-shadow-float: 0 16px 40px rgba(0, 0, 0, 0.45), 0 0 0 1px var(--onyx-border-strong);
+  }
+}
+
+/* =======================================================================
+   REDUCED MOTION
+   ======================================================================= */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --onyx-duration-micro: 0ms;
+    --onyx-duration-fast: 0ms;
+    --onyx-duration-normal: 0ms;
+    --onyx-duration-slow: 0ms;
+    --onyx-duration-enter: 0ms;
+    --onyx-duration-exit: 0ms;
+    --onyx-duration-theme: 0ms;
+  }
+
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

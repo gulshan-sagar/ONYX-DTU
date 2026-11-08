@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1c1117"/>
+      <stop offset="50%" stop-color="#120c10"/>
+      <stop offset="100%" stop-color="#09090b"/>
+    </linearGradient>
+    <linearGradient id="slash" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fb7185"/>
+      <stop offset="50%" stop-color="#e11d48"/>
+      <stop offset="100%" stop-color="#9f1239"/>
+    </linearGradient>
+    <linearGradient id="ring" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fda4af"/>
+      <stop offset="100%" stop-color="#e11d48"/>
+    </linearGradient>
+  </defs>
+  <!-- Background rounded squircle -->
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#bg)" stroke="#4c1d28" stroke-width="2"/>
+  
+  <!-- Outer glowing emblem ring (O) -->
+  <circle cx="32" cy="32" r="19" fill="none" stroke="url(#ring)" stroke-width="5" stroke-linecap="round"/>
+  
+  <!-- ONYX diagonal slash mark -->
+  <line x1="17" y1="47" x2="47" y2="17" stroke="url(#slash)" stroke-width="5.5" stroke-linecap="round"/>
+  
+  <!-- DTU Center core dot -->
+  <circle cx="32" cy="32" r="3.5" fill="#ffffff" opacity="0.95"/>
+</svg>

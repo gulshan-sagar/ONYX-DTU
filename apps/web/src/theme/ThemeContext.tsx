@@ -1,0 +1,274 @@
+import { createContext, useContext, useEffect, useState } from "react";
+import type { ReactNode } from "react";
+
+export type ThemeKey =
+  | "dtu-crimson"
+  | "tekken7"
+  | "fc26"
+  | "mortal_kombat1"
+  | "valorant"
+  | "r6_siege"
+  | "cs2"
+  | "bgmi"
+  | "f1_25"
+  | "cyberpunk"
+  | "midnight";
+
+export type GameThemeKey =
+  | "tekken7"
+  | "fc26"
+  | "mortal_kombat1"
+  | "valorant"
+  | "r6_siege"
+  | "cs2"
+  | "bgmi"
+  | "f1_25";
+
+export interface ThemeConfig {
+  id: ThemeKey;
+  name: string;
+  gameTitle?: string;
+  badge: string;
+  primary: string;
+  primaryHover: string;
+  border: string;
+  bgAccent: string;
+  glow: string;
+  gradient: string;
+  description: string;
+}
+
+export const THEMES: Record<ThemeKey, ThemeConfig> = {
+  "dtu-crimson": {
+    id: "dtu-crimson",
+    name: "DTU Crimson",
+    badge: "DTU SIGNATURE",
+    primary: "#bd4f60",
+    primaryHover: "#df6373",
+    border: "#4b2a33",
+    bgAccent: "#21151d",
+    glow: "rgba(223, 99, 115, 0.28)",
+    gradient: "linear-gradient(135deg, #3c1e29 0%, #20151c 50%, #151217 100%)",
+    description: "Official Delhi Technological University athletic velvet & rose gold.",
+  },
+  tekken7: {
+    id: "tekken7",
+    name: "Tekken 7 · Iron Fist",
+    gameTitle: "Tekken 7",
+    badge: "MISHIMA ELECTRIC",
+    primary: "#f59e0b",
+    primaryHover: "#fbbf24",
+    border: "#5c2e0b",
+    bgAccent: "#261507",
+    glow: "rgba(245, 158, 11, 0.38)",
+    gradient: "linear-gradient(135deg, #451a03 0%, #291206 50%, #150a04 100%)",
+    description: "Fiery volcanic ember and electric Mishima golden lightning.",
+  },
+  fc26: {
+    id: "fc26",
+    name: "EA FC 26 · Pitch Neon",
+    gameTitle: "EA SPORTS FC 26",
+    badge: "CHAMPIONS CYAN",
+    primary: "#06b6d4",
+    primaryHover: "#22d3ee",
+    border: "#0e4a52",
+    bgAccent: "#062228",
+    glow: "rgba(6, 182, 212, 0.38)",
+    gradient: "linear-gradient(135deg, #083344 0%, #06242c 50%, #031418 100%)",
+    description: "UEFA Champions League electric stadium cyan & turf emerald.",
+  },
+  mortal_kombat1: {
+    id: "mortal_kombat1",
+    name: "Mortal Kombat 1 · Dragon Blood",
+    gameTitle: "Mortal Kombat 1",
+    badge: "NETHERREALM",
+    primary: "#dc2626",
+    primaryHover: "#ef4444",
+    border: "#571616",
+    bgAccent: "#240909",
+    glow: "rgba(220, 38, 38, 0.42)",
+    gradient: "linear-gradient(135deg, #450a0a 0%, #290808 50%, #140404 100%)",
+    description: "NetherRealm bloodfire, obsidian dragon smoke & crimson steel.",
+  },
+  valorant: {
+    id: "valorant",
+    name: "Valorant · Radiant Strike",
+    gameTitle: "Valorant",
+    badge: "RADIANT STRIKE",
+    primary: "#ff4655",
+    primaryHover: "#ff6b77",
+    border: "#5c181f",
+    bgAccent: "#240d11",
+    glow: "rgba(255, 70, 85, 0.4)",
+    gradient: "linear-gradient(135deg, #4c0f16 0%, #250d11 50%, #120608 100%)",
+    description: "Riot Games Radiant red & tactile combat gunmetal.",
+  },
+  cs2: {
+    id: "cs2",
+    name: "Counter Strike 2 · Tactical Gold",
+    gameTitle: "Counter Strike 2",
+    badge: "TACTICAL CS2",
+    primary: "#eab308",
+    primaryHover: "#facc15",
+    border: "#584209",
+    bgAccent: "#261c04",
+    glow: "rgba(234, 179, 8, 0.38)",
+    gradient: "linear-gradient(135deg, #422006 0%, #261604 50%, #120b02 100%)",
+    description: "Valve Source 2 tactical amber, desert camo & carbon Kevlar.",
+  },
+  bgmi: {
+    id: "bgmi",
+    name: "BGMI · Battlegrounds WWCD",
+    gameTitle: "Battlegrounds Mobile India",
+    badge: "CHICKEN DINNER",
+    primary: "#84cc16",
+    primaryHover: "#a3e635",
+    border: "#365314",
+    bgAccent: "#1a2e05",
+    glow: "rgba(132, 204, 22, 0.38)",
+    gradient: "linear-gradient(135deg, #1c3d0b 0%, #142807 50%, #0a1403 100%)",
+    description: "Erangel airdrop gold, combat camouflage & WWCD victor green.",
+  },
+  f1_25: {
+    id: "f1_25",
+    name: "F1 25 · Scuderia Apex",
+    gameTitle: "Formula 1 2025/26",
+    badge: "FIA GRAND PRIX",
+    primary: "#e11d48",
+    primaryHover: "#f43f5e",
+    border: "#6b1426",
+    bgAccent: "#2b0910",
+    glow: "rgba(225, 29, 72, 0.42)",
+    gradient: "linear-gradient(135deg, #500717 0%, #2b080f 50%, #140306 100%)",
+    description: "Grand Prix pitlane carbon fiber, Pirelli red & turbo velocity.",
+  },
+  r6_siege: {
+    id: "r6_siege",
+    name: "Rainbow Six Siege · Special Forces",
+    gameTitle: "Rainbow Six Siege",
+    badge: "SIX SPECIAL OPS",
+    primary: "#0284c7",
+    primaryHover: "#38bdf8",
+    border: "#075985",
+    bgAccent: "#082f49",
+    glow: "rgba(2, 132, 199, 0.38)",
+    gradient: "linear-gradient(135deg, #0c4a6e 0%, #082f49 50%, #031422 100%)",
+    description: "Tactical breach navy, defuser cyan & Six Siege orange.",
+  },
+  cyberpunk: {
+    id: "cyberpunk",
+    name: "Cyberpunk Neon",
+    badge: "SYNTHWAVE",
+    primary: "#00f2fe",
+    primaryHover: "#38bdf8",
+    border: "#431f69",
+    bgAccent: "#150e26",
+    glow: "rgba(0, 242, 254, 0.35)",
+    gradient: "linear-gradient(135deg, #2e1065 0%, #180934 50%, #0a0418 100%)",
+    description: "High-octane electric cyan, ultra-violet & hyper-pink glow.",
+  },
+  midnight: {
+    id: "midnight",
+    name: "OLED Midnight",
+    badge: "TITANIUM STEALTH",
+    primary: "#94a3b8",
+    primaryHover: "#cbd5e1",
+    border: "#2e2e38",
+    bgAccent: "#16161a",
+    glow: "rgba(255, 255, 255, 0.16)",
+    gradient: "linear-gradient(135deg, #222228 0%, #141416 50%, #0a0a0c 100%)",
+    description: "Pure carbon black, stealth aluminum & tournament silver.",
+  },
+};
+
+interface ThemeContextType {
+  currentTheme: ThemeKey;
+  config: ThemeConfig;
+  setTheme: (theme: ThemeKey) => void;
+  setGameTheme: (game: GameThemeKey | null) => void;
+  autoGameTheme: boolean;
+  setAutoGameTheme: (enabled: boolean) => void;
+}
+
+const ThemeContext = createContext<ThemeContextType | null>(null);
+
+export function ThemeProvider({ children }: { children: ReactNode }) {
+  const [currentTheme, setCurrentThemeState] = useState<ThemeKey>(() => {
+    if (typeof window !== "undefined") {
+      const saved = localStorage.getItem("onyx_theme") as ThemeKey;
+      if (saved && THEMES[saved]) return saved;
+    }
+    return "dtu-crimson";
+  });
+
+  const [autoGameTheme, setAutoGameThemeState] = useState<boolean>(() => {
+    if (typeof window !== "undefined") {
+      const saved = localStorage.getItem("onyx_auto_game_theme");
+      return saved !== "false"; // Default true: game-based theme changes enabled!
+    }
+    return true;
+  });
+
+  const applyTheme = (themeKey: ThemeKey) => {
+    const config = THEMES[themeKey] || THEMES["dtu-crimson"];
+    const root = document.documentElement;
+
+    root.style.setProperty("--theme-primary", config.primary);
+    root.style.setProperty("--theme-primary-hover", config.primaryHover);
+    root.style.setProperty("--theme-border", config.border);
+    root.style.setProperty("--theme-bg-accent", config.bgAccent);
+    root.style.setProperty("--theme-glow", config.glow);
+    root.style.setProperty("--theme-gradient", config.gradient);
+
+    // Apply data-theme attribute on root for specialized CSS targeting
+    root.setAttribute("data-theme", themeKey);
+  };
+
+  useEffect(() => {
+    applyTheme(currentTheme);
+    localStorage.setItem("onyx_theme", currentTheme);
+  }, [currentTheme]);
+
+  const setTheme = (theme: ThemeKey) => {
+    setCurrentThemeState(theme);
+  };
+
+  const setAutoGameTheme = (enabled: boolean) => {
+    setAutoGameThemeState(enabled);
+    localStorage.setItem("onyx_auto_game_theme", String(enabled));
+  };
+
+  const setGameTheme = (game: GameThemeKey | null) => {
+    if (!autoGameTheme) return;
+    if (game && THEMES[game]) {
+      setCurrentThemeState(game);
+    } else {
+      // Revert to DTU crimson or saved user theme
+      const saved = (localStorage.getItem("onyx_theme") as ThemeKey) || "dtu-crimson";
+      setCurrentThemeState(saved);
+    }
+  };
+
+  return (
+    <ThemeContext.Provider
+      value={{
+        currentTheme,
+        config: THEMES[currentTheme] || THEMES["dtu-crimson"],
+        setTheme,
+        setGameTheme,
+        autoGameTheme,
+        setAutoGameTheme,
+      }}
+    >
+      {children}
+    </ThemeContext.Provider>
+  );
+}
+
+export function useTheme(): ThemeContextType {
+  const ctx = useContext(ThemeContext);
+  if (!ctx) {
+    throw new Error("useTheme must be used within ThemeProvider");
+  }
+  return ctx;
+}
