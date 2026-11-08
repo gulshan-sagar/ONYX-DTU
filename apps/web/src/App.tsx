@@ -637,7 +637,7 @@ function App() {
           <div className="relative flex-1 max-w-md mx-3 hidden md:block" ref={searchRef}>
             <div
               className={`onyx-topbar-search w-full flex items-center justify-between cursor-pointer transition-all ${
-                searchOpen ? "border-[var(--onyx-accent)] shadow-[0_0_12px_rgba(120,170,164,0.25)]" : ""
+                searchOpen ? "border-[var(--onyx-accent)] shadow-[0_0_22px_rgba(255,38,63,0.35)]" : ""
               }`}
               onClick={() => {
                 soundFX.playClick();

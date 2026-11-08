@@ -64,17 +64,133 @@ const VISION_MODELS = [
   "gemma-4-31b-it",
 ];
 
-const ONYX_PLATFORM_CONTEXT = `
-You are the Official AI Tournament Assistant and Referee for the ONYX DTU Esports Platform at Delhi Technological University (DTU).
-- Executive Leadership: President & Lead Organizer is Gulshan Sagar (+91 93196 97392 / onyxplatforms.gg@gmail.com).
-- Official Platform Email: onyxplatforms.gg@gmail.com.
-- Physical Arena Venue: Academic Block 4, Ground Floor Esports Lab & Station Arena, DTU, Shahbad Daulatpur, Bawana Road, Delhi - 110042.
-- Supported Tournament Games: Valorant, Counter-Strike 2, BGMI (Battlegrounds Mobile India), Rainbow Six Siege, F1 25, Tekken 7, EA Sports FC 26, Mortal Kombat 1.
-- Match Verification & Score Uploading: All participants can upload match endscreens. Gemma AI analyzes the image, extracts kills/deaths/assists or goals/possession, checks the winner, computes Elo rating (+15 to +35 based on K/D and victory margin), and asks the player to confirm before updating the live Campus Leaderboard.
-- Dispute & Wrong Winner Protocol: If a player reports that Gemma misidentified the winner or stats, only a verified Tournament Administrator or Owner (Gulshan Sagar) can review the screenshot, select the true winner, and calibrate the Leaderboard.
-- Official Communities: DTU WhatsApp Community (500+ competitors) and Instagram @onyx_dtu.
-Always give concise, encouraging, authoritative, and helpful answers for collegiate gamers.
-`;
+const ONYX_SYSTEM_INSTRUCTION = `You are Gemma, the official esports tournament referee and assistant for ONYX DTU at Delhi Technological University.
+
+Core Operational Directives:
+1. Speak directly to the user as a helpful, authoritative referee in 2 to 3 natural sentences.
+2. Ignore informal greetings, slang, playful banter, or emojis (e.g. "babygurl", "bro", "wassup", "hey dude"). Focus solely on answering the user's core gaming or platform question.
+3. NEVER produce checklists, internal notes, constraint verification scores, or draft options. Always deliver the actual answer immediately.
+
+Official Platform Knowledge:
+- Elo Rating System: ONYX DTU uses a modified Elo algorithm (K=32 factor). In all tournament games (EA Sports FC 26, Valorant, CS2, Tekken 7, BGMI), a win awards +15 to +35 Elo based on opponent rating and performance margin (goal difference, clean sheets, K/D ratio, round win margin). Losses deduct 10 to 25 Elo proportionally.
+- EA Sports FC 26 Tournaments: Match endscreens are uploaded to the AI Match Analyzer. Gemma verifies the scoreline, goal differential, and match stats, calculates the Elo rating delta (+15 to +35 Elo), and updates the player's official ranking on the live Campus Leaderboard upon confirmation.
+- Match Score Uploads: Participants upload match endscreens to the AI Match Analyzer. Gemma scans the combat telemetry, verifies the victor, and computes Elo updates.
+- Disputes: If a winner or score is misidentified, players submit a dispute in the Analyzer. Only verified Tournament Administrators or Owner (Gulshan Sagar) can review screenshots and calibrate standings.
+- Leadership: President & Lead Organizer is Gulshan Sagar (+91 93196 97392 / onyxplatforms.gg@gmail.com).
+- Physical Venue: Academic Block 4, Ground Floor Esports Lab & Station Arena, DTU Campus, Delhi 110042.
+- Supported Games: EA Sports FC 26, Tekken 7 & 8, Valorant, Counter-Strike 2, BGMI, Rainbow Six Siege, F1 25, Mortal Kombat 1.`;
+
+const ONYX_PLATFORM_CONTEXT = ONYX_SYSTEM_INSTRUCTION;
+
+/**
+ * Detects if a model output is merely a meta-reasoning checklist,
+ * confidence score, or planning outline with no actual answer.
+ */
+export function isChecklistOrMetaOnly(text: string): boolean {
+  if (!text) return true;
+  const t = text.trim();
+
+  // If it mentions Constraint Checklist or Confidence Score
+  if (/Constraint Checklist|Confidence Score|User greeting:|User inquiry:|Internal Monologue/i.test(t)) {
+    const lines = t.split("\n").map((l) => l.trim()).filter(Boolean);
+    const lastLine = lines[lines.length - 1];
+    if (
+      lastLine.endsWith("Yes.") ||
+      lastLine.endsWith("No.") ||
+      lastLine.includes("Key facts") ||
+      lastLine.includes("Checklist") ||
+      lastLine.includes("Confidence Score") ||
+      lastLine.startsWith("* User") ||
+      /^\d+\./.test(lastLine)
+    ) {
+      return true;
+    }
+  }
+
+  // If the text is purely bullet points describing role, tone, target, checklist, etc.
+  const lines = t.split("\n").map((l) => l.trim()).filter(Boolean);
+  const nonBulletLines = lines.filter(
+    (l) => !l.startsWith("*") && !l.startsWith("-") && !/^\d+\./.test(l)
+  );
+  if (lines.length >= 2 && nonBulletLines.length === 0 && /Role|Tone|Target|Checklist|Inquiry|Greeting|Confidence/i.test(t)) {
+    return true;
+  }
+
+  return false;
+}
+
+/**
+ * Strips model internal thinking, reasoning outlines, drafts, and planning bullets
+ * so the user receives only the clean, final answer.
+ */
+export function cleanAssistantResponse(raw: string): string {
+  if (!raw) return "";
+  let cleaned = raw.trim();
+
+  // 1. Strip thought / reasoning / internal tags
+  cleaned = cleaned.replace(/<thought>[\s\S]*?<\/thought>/gi, "").trim();
+  cleaned = cleaned.replace(/<reasoning>[\s\S]*?<\/reasoning>/gi, "").trim();
+
+  // 2. Check for Draft 2 or Final Answer
+  const draft2Match = cleaned.match(/(?:[*_~`\s]*)(?:Draft\s*2|Final Answer)[^:]*:[*_~`\s]*([^\n\r]+)/i);
+  if (draft2Match && draft2Match[1]) {
+    return draft2Match[1].replace(/^[\s*"'`]+|[\s*"'`]+$/g, "").trim();
+  }
+
+  // 3. Check for Draft 1
+  const draft1Match = cleaned.match(/(?:[*_~`\s]*)(?:Draft\s*1)[^:]*:[*_~`\s]*([^\n\r]+)/i);
+  if (draft1Match && draft1Match[1]) {
+    return draft1Match[1].replace(/^[\s*"'`]+|[\s*"'`]+$/g, "").trim();
+  }
+
+  // 4. Strip planning outline bullets (* Role:, * Context:, * Constraint Checklist, etc.)
+  if (/^\s*\*\s*(?:Role|Tone|Target Audience|Key Information|Context|User:|User greeting|User inquiry|Constraint Checklist)/i.test(cleaned)) {
+    const lines = cleaned.split("\n").map((l) => l.trim()).filter(Boolean);
+    const spokenLines = lines.filter(
+      (l) =>
+        !l.startsWith("* Role") &&
+        !l.startsWith("* Tone") &&
+        !l.startsWith("* Target") &&
+        !l.startsWith("* Key Information") &&
+        !l.startsWith("* Leadership") &&
+        !l.startsWith("* Email") &&
+        !l.startsWith("* Venue") &&
+        !l.startsWith("* Games") &&
+        !l.startsWith("* Mechanics") &&
+        !l.startsWith("* Dispute") &&
+        !l.startsWith("* Communities") &&
+        !l.startsWith("* User") &&
+        !l.startsWith("* Context") &&
+        !l.startsWith("* Constraint") &&
+        !l.startsWith("* Acknowledge") &&
+        !l.startsWith("* Reiterate") &&
+        !l.startsWith("* Provide") &&
+        !l.startsWith("* Maintain") &&
+        !/^\d+\.\s*(?:Direct|1-2|Under|No\s+reasoning|Key\s+facts)/i.test(l) &&
+        !/^(?:Yes|No)\.?$/i.test(l)
+    );
+
+    if (spokenLines.length > 0) {
+      const candidate = spokenLines[spokenLines.length - 1]
+        .replace(/^\*+\s*(?:Draft\s*\d+[^:]*:\s*)?/i, "")
+        .replace(/^[\s*"'`]+|[\s*"'`]+$/g, "")
+        .trim();
+      if (candidate.length > 10) {
+        return candidate;
+      }
+    }
+  }
+
+  // 5. If it starts with redundant assistant prefixes like "Assistant:" or "Gemma:"
+  cleaned = cleaned.replace(/^(?:Assistant|Gemma|Gemma\s*4):\s*/i, "").trim();
+
+  // 6. If the response is wrapped in unnecessary quotation marks
+  if ((cleaned.startsWith('"') && cleaned.endsWith('"')) || (cleaned.startsWith("'") && cleaned.endsWith("'"))) {
+    cleaned = cleaned.slice(1, -1).trim();
+  }
+
+  return cleaned;
+}
 
 /**
  * Resilient JSON Extractor that handles pure JSON, markdown code blocks,
@@ -399,6 +515,7 @@ function fallbackHeuristicAnalysis(
 
 /**
  * Ask Questions about the ONYX-DTU Platform (Gemma AI Assistant)
+ * Enforces strict brevity: 1-2 concise sentences without fluff, drafts, or internal monologue.
  */
 export async function askPlatformAssistant(
   question: string,
@@ -407,43 +524,62 @@ export async function askPlatformAssistant(
   const trimmed = question.trim();
   if (!trimmed) return "Please ask a question about tournaments, rules, or the platform!";
 
+  // 1. Pure Greeting Filter (Only when query is SOLELY a greeting without a question)
+  const pureGreetingRegex = /^(?:hey|hello|hi|hiya|yo|sup|greetings|good\s+(?:morning|afternoon|evening))\s*(?:gemma|onyx|bot|assistant)?[\s!.,?]*$/i;
+  if (pureGreetingRegex.test(trimmed)) {
+    return "Hello! I am your ONYX DTU AI Assistant. How can I help you today with tournaments, match verification, rules, or Elo ratings?";
+  }
+
+  // 2. Prepare multi-turn conversation messages
+  const conversationTurns = history
+    .slice(-4)
+    .filter((h) => h.content && h.content.trim().length > 0)
+    .map((h) => ({
+      role: h.role === "user" ? "user" : "model",
+      parts: [{ text: cleanAssistantResponse(h.content) }],
+    }));
+
+  conversationTurns.push({
+    role: "user",
+    parts: [{ text: trimmed }],
+  });
+
   for (const model of VISION_MODELS) {
     try {
       const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GEMINI_API_KEY}`;
-      const conversationHistory = history
-        .slice(-4)
-        .map((h) => `${h.role === "user" ? "User" : "Assistant"}: ${h.content}`)
-        .join("\n");
 
       const response = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          contents: [
-            {
-              parts: [
-                {
-                  text: `${ONYX_PLATFORM_CONTEXT}\n\nRecent Conversation:\n${conversationHistory}\n\nUser Question: ${trimmed}\n\nAssistant Response:`,
-                },
-              ],
-            },
-          ],
+          system_instruction: {
+            parts: [{ text: ONYX_SYSTEM_INSTRUCTION }],
+          },
+          contents: conversationTurns,
           generationConfig: {
-            temperature: 0.3,
-            maxOutputTokens: 600,
+            temperature: 0.2,
+            maxOutputTokens: 500, // Ample tokens to complete full response without mid-sentence truncation
           },
         }),
       });
 
       if (response.ok) {
         const json = await response.json();
-        const reply = json.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (reply && reply.trim().length > 0) {
-          return reply.trim();
+        const rawReply = json.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (rawReply && rawReply.trim().length > 0) {
+          // If the model produced only a meta-reasoning checklist/scores with no answer, discard it!
+          if (isChecklistOrMetaOnly(rawReply)) {
+            return generateOfflinePlatformAnswer(trimmed);
+          }
+
+          const cleaned = cleanAssistantResponse(rawReply);
+          if (cleaned.length > 10 && !isChecklistOrMetaOnly(cleaned)) {
+            return cleaned;
+          }
         }
       }
     } catch {
-      // Try next model
+      // Try next model or fallback
     }
   }
 
@@ -453,39 +589,73 @@ export async function askPlatformAssistant(
 function generateOfflinePlatformAnswer(q: string): string {
   const query = q.toLowerCase();
 
-  if (query.includes("who") && (query.includes("president") || query.includes("organizer") || query.includes("lead") || query.includes("owner"))) {
-    return "The President & Lead Organizer of ONYX-DTU is **Gulshan Sagar** (+91 93196 97392 / onyxplatforms.gg@gmail.com). Only Gulshan Sagar as Owner has executive rights to configure directorate designations.";
+  // Strip casual greetings/slang prefixes so intent is crystal clear
+  const cleanQ = query
+    .replace(/^(?:hey|hello|hi|hiya|yo|sup|wassup|how are you|howdy|what's up)\b[^\w]*(?:babygurl|babygirl|bro|dude|buddy|gemma|friend|sir|maam)?[\s,!?]*/i, "")
+    .replace(/^actually\s+(?:i\s+)?(?:wanna|want to|would like to)\s+(?:know|understand|ask)\s+(?:like\s+)?/i, "")
+    .trim();
+
+  // Check for Elo / Rating inquiries
+  const isElo = cleanQ.includes("elo") || cleanQ.includes("rating") || cleanQ.includes("calculate") || cleanQ.includes("formula") || cleanQ.includes("points") || query.includes("elo") || query.includes("rating");
+  const isFC = cleanQ.includes("fc") || cleanQ.includes("fifa") || cleanQ.includes("football") || query.includes("fc") || query.includes("fifa");
+  const isVal = cleanQ.includes("valorant") || cleanQ.includes("val") || query.includes("valorant");
+  const isTekken = cleanQ.includes("tekken") || query.includes("tekken");
+
+  if (isElo) {
+    if (isFC) {
+      return "In EA SPORTS FC 26 tournaments, Elo is calculated using a modified Elo engine (K=32 factor). Victories award between +15 and +35 Elo based on your opponent's rating, goal difference, clean sheets, and possession margin. Defeats deduct 10 to 25 Elo proportionally. Once you upload your match endscreen in the AI Match Analyzer, Gemma verifies the scoreline and updates your official ranking on the Campus Leaderboard.";
+    }
+    if (isVal) {
+      return "In Valorant tournaments, Elo uses a modified Elo algorithm (K=32 factor). Victories award +15 to +35 Elo based on opponent rating, round differential (e.g. 13-4 vs 13-11), K/D ratio, and combat score; losses deduct Elo proportionally.";
+    }
+    if (isTekken) {
+      return "In Tekken 7 & 8 tournaments, Elo uses a K=32 rating system. Match wins grant +15 to +35 Elo based on round differential (e.g. 3-0 clean sweep vs 3-2 close bout) and opponent Elo rating.";
+    }
+    return "ONYX DTU uses a modified Elo rating algorithm (K=32 factor). Victories award between +15 and +35 Elo depending on your opponent's rating and match performance (score margin, K/D ratio, MVP awards). Defeats deduct Elo proportionally, and verified match results immediately update the Campus Leaderboard.";
   }
 
-  if (query.includes("email") || query.includes("contact") || query.includes("support")) {
-    return "Our official website and tournament inquiry email is **onyxplatforms.gg@gmail.com**. You can also reach President & Lead Organizer Gulshan Sagar directly at **+91 93196 97392**.";
+  // Check for Leadership / Owner
+  if (query.includes("who") && (query.includes("president") || query.includes("organizer") || query.includes("lead") || query.includes("owner") || query.includes("head"))) {
+    return "The President & Lead Organizer of ONYX-DTU is **Gulshan Sagar** (+91 93196 97392 / onyxplatforms.gg@gmail.com).";
   }
 
-  if (query.includes("venue") || query.includes("where") || query.includes("location") || query.includes("lab")) {
-    return "All campus LAN finals and station matches take place at **Academic Block 4, Ground Floor Esports Lab & Station Arena**, Delhi Technological University (DTU), Shahbad Daulatpur, Bawana Road, Delhi 110042.";
+  // Check for Email / Contact
+  if (query.includes("email") || query.includes("contact") || query.includes("support") || query.includes("phone")) {
+    return "Official support email is **onyxplatforms.gg@gmail.com**, or reach President & Lead Organizer Gulshan Sagar directly at **+91 93196 97392**.";
   }
 
+  // Check for Venue / Location
+  if (query.includes("venue") || query.includes("where") || query.includes("location") || query.includes("lab") || query.includes("arena")) {
+    return "Campus LAN matches take place at **Academic Block 4, Ground Floor Esports Lab & Station Arena**, DTU, Delhi 110042.";
+  }
+
+  // Check for Score Uploading / Screenshots
   if (query.includes("score") || query.includes("upload") || query.includes("screenshot") || query.includes("how to upload")) {
-    return "Participants can upload any endgame screenshot in the **AI Match Analyzer**. Gemma 4 parses combat stats, validates the winner, and calculates your new Elo rating. You can review the result and click **'Confirm & Update My Rating'** to sync with the Leaderboard.";
+    return "Upload your endgame screenshot in the **AI Match Analyzer** tab. Gemma extracts stats, verifies the victor, and calculates your new Elo rating.";
   }
 
+  // Check for Disputes / Wrong Winner
   if (query.includes("dispute") || query.includes("wrong") || query.includes("incorrect") || query.includes("winner")) {
-    return "If Gemma misidentifies the winner or stats, click **'Report Incorrect Winner / Stats Dispute'**. The submission will be flagged for Tournament Administrators. Only administrators and Owner have the authority to select the true winner and calibrate the leaderboard.";
+    return "Click **'Report Incorrect Winner / Stats Dispute'** in the Analyzer. Verified Tournament Administrators or the Owner will review and adjust the official standings.";
   }
 
-  if (query.includes("elo") || query.includes("rating") || query.includes("calculate") || query.includes("formula")) {
-    return "ONYX-DTU uses a modified Elo rating algorithm (K=32 factor). Victories award between +15 and +35 Elo depending on your opponent's rating and individual skill metrics (K/D ratio, clutch rounds, combat score, and MVP awards). Losses reduce rating proportionally.";
+  // Check for Supported Games
+  if (query.includes("game") || query.includes("games") || query.includes("which game") || query.includes("titles")) {
+    return "Supported titles: **EA Sports FC 26, Tekken 7/8, Valorant, Counter-Strike 2, BGMI, Rainbow Six Siege, F1 25, and Mortal Kombat 1**.";
   }
 
-  if (query.includes("game") || query.includes("games") || query.includes("which game") || query.includes("titles") || query.includes("fc")) {
-    return "We support tournaments and automated stat analysis for: **EA Sports FC 26 / FIFA, Valorant, Counter-Strike 2, BGMI, Rainbow Six Siege, F1 25, Tekken 7, and Mortal Kombat 1**.";
-  }
-
+  // Check for Community Links
   if (query.includes("whatsapp") || query.includes("community") || query.includes("instagram")) {
-    return "Join our official DTU WhatsApp Community (500+ competitors) via the Contact Us modal or check our Instagram **@onyx_dtu** for live streams and tournament brackets.";
+    return "Join the 500+ competitor DTU WhatsApp Community via the Contact modal, or follow **@onyx_dtu** on Instagram for highlights and brackets.";
   }
 
-  return "Welcome to the ONYX DTU Campus Esports Platform! You can upload match screenshots for automated AI Elo calibration, register for tournaments, view the Campus Leaderboard, or reach out to President & Lead Organizer Gulshan Sagar (+91 93196 97392 / onyxplatforms.gg@gmail.com).";
+  // Pure Greeting fallback
+  const generalGreetingRegex = /^(?:hey|hello|hi|hiya|yo|sup|greetings|good\s+(?:morning|afternoon|evening))\b/i;
+  if (generalGreetingRegex.test(query)) {
+    return "Hello! I am your ONYX DTU AI Assistant. How can I help you with tournaments, matches, rules, or Elo ratings today?";
+  }
+
+  return "I can help you with tournament rules, match verification, campus arena details, and Elo ratings across all games on ONYX DTU. What would you like to know?";
 }
 
 // ──────────────── Local Storage Dispute Records ────────────────────────

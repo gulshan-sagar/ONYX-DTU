@@ -160,14 +160,14 @@
   --onyx-bg-canvas: #0B1118;
   --onyx-bg-base: #0B1118;
   --onyx-bg-secondary: #101923;
-  --onyx-bg-surface: rgba(25, 36, 48, 0.68);
-  --onyx-bg-elevated: rgba(36, 49, 63, 0.76);
+  --onyx-bg-surface: rgba(18, 27, 39, 0.65);
+  --onyx-bg-elevated: rgba(26, 38, 52, 0.74);
   --onyx-bg-overlay: rgba(11, 17, 24, 0.88);
-  --onyx-bg-glass: rgba(25, 36, 48, 0.68);
-  --onyx-bg-glass-strong: rgba(36, 49, 63, 0.84);
+  --onyx-bg-glass: rgba(18, 27, 39, 0.65);
+  --onyx-bg-glass-strong: rgba(26, 38, 52, 0.82);
   --onyx-bg-sidebar: rgba(13, 20, 29, 0.65);
-  --onyx-bg-topbar: rgba(11, 17, 24, 0.82);
-  --onyx-bg-input: rgba(16, 25, 35, 0.75);
+  --onyx-bg-topbar: rgba(11, 17, 24, 0.78);
+  --onyx-bg-input: rgba(16, 25, 36, 0.70);
   --onyx-bg-hover: rgba(255, 38, 63, 0.08);
   --onyx-bg-active: rgba(255, 38, 63, 0.16);
 
@@ -177,9 +177,9 @@
   --onyx-text-muted: #7F8D9B;
   --onyx-text-inverse: #0B1118;
 
-  --onyx-border: rgba(210, 225, 240, 0.13);
-  --onyx-border-strong: rgba(210, 225, 240, 0.22);
-  --onyx-border-subtle: rgba(210, 225, 240, 0.07);
+  --onyx-border: rgba(255, 255, 255, 0.12);
+  --onyx-border-strong: rgba(255, 255, 255, 0.20);
+  --onyx-border-subtle: rgba(255, 255, 255, 0.06);
   --onyx-border-focus: #FF263F;
 
   --onyx-accent: #FF263F;
@@ -201,20 +201,20 @@
   --onyx-mark-blade-end: #FF263F;
 
   /* Card and Panel tokens */
-  --onyx-card: rgba(25, 36, 48, 0.68);
-  --onyx-card-elevated: rgba(36, 49, 63, 0.76);
-  --onyx-card-subtle: rgba(20, 29, 39, 0.55);
-  --onyx-card-border: rgba(210, 225, 240, 0.13);
+  --onyx-card: rgba(18, 27, 39, 0.65);
+  --onyx-card-elevated: rgba(26, 38, 52, 0.74);
+  --onyx-card-subtle: rgba(14, 22, 32, 0.55);
+  --onyx-card-border: rgba(255, 255, 255, 0.12);
 
   /* Tactile scroll tokens */
   --onyx-tactile-track: rgba(11, 17, 24, 0.65);
   --onyx-tactile-thumb: rgba(56, 75, 96, 0.65);
 
-  /* Spatial Shadows for Dark */
-  --onyx-shadow-card: 0 8px 32px 0 rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  --onyx-shadow-elevated: 0 12px 40px 0 rgba(0, 0, 0, 0.40), inset 0 1px 0 rgba(255, 255, 255, 0.12);
-  --onyx-shadow-float: 0 20px 60px -10px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.16);
-  --onyx-shadow-bulge: 0 20px 48px -8px rgba(0, 0, 0, 0.45), 0 0 24px rgba(255, 38, 63, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+  /* 3D Frosted Glass & Contour Lighting Shadows for Dark */
+  --onyx-shadow-card: 0 12px 36px -4px rgba(0, 0, 0, 0.50), 0 0 20px -2px rgba(255, 255, 255, 0.04), inset 0 1.5px 1px 0 rgba(255, 255, 255, 0.22), inset 0 -1px 1.5px 0 rgba(0, 0, 0, 0.35);
+  --onyx-shadow-elevated: 0 18px 48px -6px rgba(0, 0, 0, 0.60), 0 0 24px -2px rgba(255, 255, 255, 0.06), inset 0 1.5px 1.5px 0 rgba(255, 255, 255, 0.28), inset 0 -1.5px 2px 0 rgba(0, 0, 0, 0.45);
+  --onyx-shadow-float: 0 24px 64px -10px rgba(0, 0, 0, 0.70), 0 0 30px rgba(255, 38, 63, 0.12), inset 0 1.5px 1.5px 0 rgba(255, 255, 255, 0.32), inset 0 -1.5px 2px 0 rgba(0, 0, 0, 0.50);
+  --onyx-shadow-bulge: 0 24px 54px -8px rgba(0, 0, 0, 0.65), 0 0 28px rgba(255, 38, 63, 0.25), inset 0 2px 1.5px 0 rgba(255, 255, 255, 0.35), inset 0 -1.5px 2px 0 rgba(0, 0, 0, 0.45);
 }
 
 /* =======================================================================
@@ -226,14 +226,14 @@
   --onyx-bg-canvas: #F4F3F8;
   --onyx-bg-base: #F4F3F8;
   --onyx-bg-secondary: #ECECF4;
-  --onyx-bg-surface: rgba(255, 255, 255, 0.78);
-  --onyx-bg-elevated: rgba(255, 255, 255, 0.92);
+  --onyx-bg-surface: rgba(255, 255, 255, 0.72);
+  --onyx-bg-elevated: rgba(255, 255, 255, 0.88);
   --onyx-bg-overlay: rgba(244, 243, 248, 0.92);
-  --onyx-bg-glass: rgba(255, 255, 255, 0.78);
+  --onyx-bg-glass: rgba(255, 255, 255, 0.72);
   --onyx-bg-glass-strong: rgba(255, 255, 255, 0.92);
   --onyx-bg-sidebar: rgba(255, 255, 255, 0.68);
-  --onyx-bg-topbar: rgba(255, 255, 255, 0.82);
-  --onyx-bg-input: rgba(255, 255, 255, 0.92);
+  --onyx-bg-topbar: rgba(255, 255, 255, 0.78);
+  --onyx-bg-input: rgba(255, 255, 255, 0.80);
   --onyx-bg-hover: rgba(255, 38, 63, 0.06);
   --onyx-bg-active: rgba(255, 38, 63, 0.12);
 
@@ -243,9 +243,9 @@
   --onyx-text-muted: #7C8798;
   --onyx-text-inverse: #FFFFFF;
 
-  --onyx-border: rgba(125, 135, 160, 0.18);
+  --onyx-border: rgba(255, 255, 255, 0.85);
   --onyx-border-strong: rgba(125, 135, 160, 0.28);
-  --onyx-border-subtle: rgba(125, 135, 160, 0.10);
+  --onyx-border-subtle: rgba(125, 135, 160, 0.12);
   --onyx-border-focus: #FF263F;
 
   --onyx-accent: #FF263F;
@@ -267,20 +267,20 @@
   --onyx-mark-blade-end: #FF263F;
 
   /* Card and Panel tokens */
-  --onyx-card: rgba(255, 255, 255, 0.78);
-  --onyx-card-elevated: rgba(255, 255, 255, 0.92);
-  --onyx-card-subtle: rgba(240, 240, 248, 0.70);
-  --onyx-card-border: rgba(125, 135, 160, 0.18);
+  --onyx-card: rgba(255, 255, 255, 0.72);
+  --onyx-card-elevated: rgba(255, 255, 255, 0.88);
+  --onyx-card-subtle: rgba(240, 240, 248, 0.65);
+  --onyx-card-border: rgba(255, 255, 255, 0.85);
 
   /* Tactile scroll tokens */
   --onyx-tactile-track: rgba(236, 236, 244, 0.85);
   --onyx-tactile-thumb: rgba(180, 188, 205, 0.75);
 
-  /* Spatial Shadows for Light */
-  --onyx-shadow-card: 0 4px 20px 0 rgba(115, 125, 150, 0.08), 0 1px 3px 0 rgba(115, 125, 150, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.95);
-  --onyx-shadow-elevated: 0 8px 30px 0 rgba(115, 125, 150, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.98);
-  --onyx-shadow-float: 0 16px 45px -5px rgba(115, 125, 150, 0.16), inset 0 1px 0 rgba(255, 255, 255, 1);
-  --onyx-shadow-bulge: 0 16px 40px -6px rgba(115, 125, 150, 0.20), 0 0 20px rgba(255, 38, 63, 0.14), inset 0 1px 0 rgba(255, 255, 255, 1);
+  /* 3D Frosted Glass & Contour Lighting Shadows for Light */
+  --onyx-shadow-card: 0 8px 30px -4px rgba(120, 135, 165, 0.16), 0 0 18px rgba(255, 255, 255, 0.90), inset 0 1.5px 1.5px 0 rgba(255, 255, 255, 1), inset 0 -1px 2px 0 rgba(140, 155, 185, 0.22);
+  --onyx-shadow-elevated: 0 14px 40px -6px rgba(120, 135, 165, 0.22), 0 0 24px rgba(255, 255, 255, 0.95), inset 0 2px 1.5px 0 rgba(255, 255, 255, 1), inset 0 -1.5px 2px 0 rgba(140, 155, 185, 0.28);
+  --onyx-shadow-float: 0 22px 55px -8px rgba(120, 135, 165, 0.28), 0 0 30px rgba(255, 38, 63, 0.10), inset 0 2px 2px 0 rgba(255, 255, 255, 1), inset 0 -2px 3px 0 rgba(140, 155, 185, 0.30);
+  --onyx-shadow-bulge: 0 20px 50px -8px rgba(120, 135, 165, 0.32), 0 0 28px rgba(255, 38, 63, 0.18), inset 0 2px 2px 0 rgba(255, 255, 255, 1), inset 0 -2px 3px 0 rgba(140, 155, 185, 0.30);
 }
 
 /* =======================================================================
@@ -293,14 +293,14 @@
     --onyx-bg-canvas: #F4F3F8;
     --onyx-bg-base: #F4F3F8;
     --onyx-bg-secondary: #ECECF4;
-    --onyx-bg-surface: rgba(255, 255, 255, 0.78);
-    --onyx-bg-elevated: rgba(255, 255, 255, 0.92);
+    --onyx-bg-surface: rgba(255, 255, 255, 0.72);
+    --onyx-bg-elevated: rgba(255, 255, 255, 0.88);
     --onyx-bg-overlay: rgba(244, 243, 248, 0.92);
-    --onyx-bg-glass: rgba(255, 255, 255, 0.78);
+    --onyx-bg-glass: rgba(255, 255, 255, 0.72);
     --onyx-bg-glass-strong: rgba(255, 255, 255, 0.92);
     --onyx-bg-sidebar: rgba(255, 255, 255, 0.68);
-    --onyx-bg-topbar: rgba(255, 255, 255, 0.82);
-    --onyx-bg-input: rgba(255, 255, 255, 0.92);
+    --onyx-bg-topbar: rgba(255, 255, 255, 0.78);
+    --onyx-bg-input: rgba(255, 255, 255, 0.80);
     --onyx-bg-hover: rgba(255, 38, 63, 0.06);
     --onyx-bg-active: rgba(255, 38, 63, 0.12);
 
@@ -310,9 +310,9 @@
     --onyx-text-muted: #7C8798;
     --onyx-text-inverse: #FFFFFF;
 
-    --onyx-border: rgba(125, 135, 160, 0.18);
+    --onyx-border: rgba(255, 255, 255, 0.85);
     --onyx-border-strong: rgba(125, 135, 160, 0.28);
-    --onyx-border-subtle: rgba(125, 135, 160, 0.10);
+    --onyx-border-subtle: rgba(125, 135, 160, 0.12);
     --onyx-border-focus: #FF263F;
 
     --onyx-accent: #FF263F;
@@ -323,15 +323,15 @@
     --onyx-accent-gradient: linear-gradient(135deg, #FF263F 0%, #FF5A6E 100%);
     --onyx-accent-glow: 0 4px 18px rgba(255, 38, 63, 0.28);
 
-    --onyx-card: rgba(255, 255, 255, 0.78);
-    --onyx-card-elevated: rgba(255, 255, 255, 0.92);
-    --onyx-card-subtle: rgba(240, 240, 248, 0.70);
-    --onyx-card-border: rgba(125, 135, 160, 0.18);
+    --onyx-card: rgba(255, 255, 255, 0.72);
+    --onyx-card-elevated: rgba(255, 255, 255, 0.88);
+    --onyx-card-subtle: rgba(240, 240, 248, 0.65);
+    --onyx-card-border: rgba(255, 255, 255, 0.85);
 
-    --onyx-shadow-card: 0 4px 20px 0 rgba(115, 125, 150, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.95);
-    --onyx-shadow-elevated: 0 8px 30px 0 rgba(115, 125, 150, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.98);
-    --onyx-shadow-float: 0 16px 45px -5px rgba(115, 125, 150, 0.16), inset 0 1px 0 rgba(255, 255, 255, 1);
-    --onyx-shadow-bulge: 0 16px 40px -6px rgba(115, 125, 150, 0.20), 0 0 20px rgba(255, 38, 63, 0.14), inset 0 1px 0 rgba(255, 255, 255, 1);
+    --onyx-shadow-card: 0 8px 30px -4px rgba(120, 135, 165, 0.16), 0 0 18px rgba(255, 255, 255, 0.90), inset 0 1.5px 1.5px 0 rgba(255, 255, 255, 1), inset 0 -1px 2px 0 rgba(140, 155, 185, 0.22);
+    --onyx-shadow-elevated: 0 14px 40px -6px rgba(120, 135, 165, 0.22), 0 0 24px rgba(255, 255, 255, 0.95), inset 0 2px 1.5px 0 rgba(255, 255, 255, 1), inset 0 -1.5px 2px 0 rgba(140, 155, 185, 0.28);
+    --onyx-shadow-float: 0 22px 55px -8px rgba(120, 135, 165, 0.28), 0 0 30px rgba(255, 38, 63, 0.10), inset 0 2px 2px 0 rgba(255, 255, 255, 1), inset 0 -2px 3px 0 rgba(140, 155, 185, 0.30);
+    --onyx-shadow-bulge: 0 20px 50px -8px rgba(120, 135, 165, 0.32), 0 0 28px rgba(255, 38, 63, 0.18), inset 0 2px 2px 0 rgba(255, 255, 255, 1), inset 0 -2px 3px 0 rgba(140, 155, 185, 0.30);
   }
 }
 
@@ -342,14 +342,14 @@
     --onyx-bg-canvas: #0B1118;
     --onyx-bg-base: #0B1118;
     --onyx-bg-secondary: #101923;
-    --onyx-bg-surface: rgba(25, 36, 48, 0.68);
-    --onyx-bg-elevated: rgba(36, 49, 63, 0.76);
+    --onyx-bg-surface: rgba(18, 27, 39, 0.65);
+    --onyx-bg-elevated: rgba(26, 38, 52, 0.74);
     --onyx-bg-overlay: rgba(11, 17, 24, 0.88);
-    --onyx-bg-glass: rgba(25, 36, 48, 0.68);
-    --onyx-bg-glass-strong: rgba(36, 49, 63, 0.84);
+    --onyx-bg-glass: rgba(18, 27, 39, 0.65);
+    --onyx-bg-glass-strong: rgba(26, 38, 52, 0.82);
     --onyx-bg-sidebar: rgba(13, 20, 29, 0.65);
-    --onyx-bg-topbar: rgba(11, 17, 24, 0.82);
-    --onyx-bg-input: rgba(16, 25, 35, 0.75);
+    --onyx-bg-topbar: rgba(11, 17, 24, 0.78);
+    --onyx-bg-input: rgba(16, 25, 36, 0.70);
     --onyx-bg-hover: rgba(255, 38, 63, 0.08);
     --onyx-bg-active: rgba(255, 38, 63, 0.16);
 
@@ -359,9 +359,9 @@
     --onyx-text-muted: #7F8D9B;
     --onyx-text-inverse: #0B1118;
 
-    --onyx-border: rgba(210, 225, 240, 0.13);
-    --onyx-border-strong: rgba(210, 225, 240, 0.22);
-    --onyx-border-subtle: rgba(210, 225, 240, 0.07);
+    --onyx-border: rgba(255, 255, 255, 0.12);
+    --onyx-border-strong: rgba(255, 255, 255, 0.20);
+    --onyx-border-subtle: rgba(255, 255, 255, 0.06);
     --onyx-border-focus: #FF263F;
 
     --onyx-accent: #FF263F;
@@ -372,15 +372,15 @@
     --onyx-accent-gradient: linear-gradient(135deg, #FF263F 0%, #FF4D64 100%);
     --onyx-accent-glow: 0 4px 20px rgba(255, 38, 63, 0.35);
 
-    --onyx-card: rgba(25, 36, 48, 0.68);
-    --onyx-card-elevated: rgba(36, 49, 63, 0.76);
-    --onyx-card-subtle: rgba(20, 29, 39, 0.55);
-    --onyx-card-border: rgba(210, 225, 240, 0.13);
+    --onyx-card: rgba(18, 27, 39, 0.65);
+    --onyx-card-elevated: rgba(26, 38, 52, 0.74);
+    --onyx-card-subtle: rgba(14, 22, 32, 0.55);
+    --onyx-card-border: rgba(255, 255, 255, 0.12);
 
-    --onyx-shadow-card: 0 8px 32px 0 rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-    --onyx-shadow-elevated: 0 12px 40px 0 rgba(0, 0, 0, 0.40), inset 0 1px 0 rgba(255, 255, 255, 0.12);
-    --onyx-shadow-float: 0 20px 60px -10px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.16);
-    --onyx-shadow-bulge: 0 20px 48px -8px rgba(0, 0, 0, 0.45), 0 0 24px rgba(255, 38, 63, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+    --onyx-shadow-card: 0 12px 36px -4px rgba(0, 0, 0, 0.50), 0 0 20px -2px rgba(255, 255, 255, 0.04), inset 0 1.5px 1px 0 rgba(255, 255, 255, 0.22), inset 0 -1px 1.5px 0 rgba(0, 0, 0, 0.35);
+    --onyx-shadow-elevated: 0 18px 48px -6px rgba(0, 0, 0, 0.60), 0 0 24px -2px rgba(255, 255, 255, 0.06), inset 0 1.5px 1.5px 0 rgba(255, 255, 255, 0.28), inset 0 -1.5px 2px 0 rgba(0, 0, 0, 0.45);
+    --onyx-shadow-float: 0 24px 64px -10px rgba(0, 0, 0, 0.70), 0 0 30px rgba(255, 38, 63, 0.12), inset 0 1.5px 1.5px 0 rgba(255, 255, 255, 0.32), inset 0 -1.5px 2px 0 rgba(0, 0, 0, 0.50);
+    --onyx-shadow-bulge: 0 24px 54px -8px rgba(0, 0, 0, 0.65), 0 0 28px rgba(255, 38, 63, 0.25), inset 0 2px 1.5px 0 rgba(255, 255, 255, 0.35), inset 0 -1.5px 2px 0 rgba(0, 0, 0, 0.45);
   }
 }
 

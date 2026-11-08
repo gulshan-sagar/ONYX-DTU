@@ -178,19 +178,32 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 10px;
+  padding: 10px 12px;
   border: 1px solid var(--onyx-border);
   border-radius: var(--onyx-radius-lg);
   background: var(--onyx-bg-surface);
+  backdrop-filter: blur(24px) saturate(190%);
+  -webkit-backdrop-filter: blur(24px) saturate(190%);
   margin-bottom: 20px;
   width: 100%;
   cursor: pointer;
   text-align: left;
   font: inherit;
   color: var(--onyx-text-primary);
+  box-shadow: 0 4px 16px -2px rgba(0, 0, 0, 0.45),
+              0 0 16px rgba(255, 255, 255, 0.03),
+              inset 0 1.5px 1px 0 rgba(255, 255, 255, 0.22),
+              inset 0 -1px 1.5px 0 rgba(0, 0, 0, 0.35);
   transition: all var(--onyx-duration-micro);
 }
-.org-switcher:hover { border-color: var(--onyx-border-strong); background: var(--onyx-bg-elevated); }
+.org-switcher:hover {
+  border-color: rgba(255, 38, 63, 0.40);
+  background: var(--onyx-bg-elevated);
+  box-shadow: 0 6px 22px -2px rgba(0, 0, 0, 0.55),
+              0 0 20px rgba(255, 38, 63, 0.20),
+              inset 0 1.5px 1px 0 rgba(255, 255, 255, 0.30);
+  transform: translateY(-1px);
+}
 .org-switcher > svg { color: var(--onyx-text-muted); }
 
 .org-avatar {
@@ -257,8 +270,15 @@
 .sidebar-bottom { margin-top: auto; }
 .help-card {
   display: flex; align-items: center; gap: 10px;
-  padding: 10px 8px; border: 1px solid var(--onyx-border);
+  padding: 10px 12px; border: 1px solid var(--onyx-border);
   border-radius: var(--onyx-radius-lg); color: var(--onyx-text-secondary);
+  background: var(--onyx-bg-surface);
+  backdrop-filter: blur(24px) saturate(190%);
+  -webkit-backdrop-filter: blur(24px) saturate(190%);
+  box-shadow: 0 4px 16px -2px rgba(0, 0, 0, 0.45),
+              0 0 16px rgba(255, 255, 255, 0.03),
+              inset 0 1.5px 1px 0 rgba(255, 255, 255, 0.22),
+              inset 0 -1px 1.5px 0 rgba(0, 0, 0, 0.35);
   margin-bottom: 14px;
 }
 .help-card > svg:first-child { color: var(--onyx-accent); }
@@ -270,12 +290,31 @@
   font: inherit; background: transparent;
   transition: all var(--onyx-duration-micro);
 }
-.help-card-button:hover { border-color: var(--onyx-border-strong); background: var(--onyx-bg-hover); }
+.help-card-button:hover {
+  border-color: rgba(255, 38, 63, 0.40);
+  background: var(--onyx-bg-elevated);
+  box-shadow: 0 6px 22px -2px rgba(0, 0, 0, 0.55),
+              0 0 20px rgba(255, 38, 63, 0.20),
+              inset 0 1.5px 1px 0 rgba(255, 255, 255, 0.30);
+}
 
 /* User row */
 .user-row {
-  border-top: 1px solid var(--onyx-border);
-  padding: 14px 4px 0; display: flex; align-items: center; gap: 8px;
+  padding: 8px 10px; display: flex; align-items: center; gap: 8px;
+  border: 1px solid var(--onyx-border);
+  border-radius: var(--onyx-radius-lg);
+  background: var(--onyx-bg-surface);
+  backdrop-filter: blur(24px) saturate(190%);
+  -webkit-backdrop-filter: blur(24px) saturate(190%);
+  box-shadow: 0 4px 16px -2px rgba(0, 0, 0, 0.45),
+              0 0 16px rgba(255, 255, 255, 0.03),
+              inset 0 1.5px 1px 0 rgba(255, 255, 255, 0.22),
+              inset 0 -1px 1.5px 0 rgba(0, 0, 0, 0.35);
+  transition: all var(--onyx-duration-micro);
+}
+.user-row:hover {
+  border-color: rgba(255, 38, 63, 0.35);
+  background: var(--onyx-bg-elevated);
 }
 .user-avatar, .top-avatar {
   width: 30px; height: 30px; border-radius: 50%;
@@ -494,8 +533,12 @@
 /* Stat cards */
 .stats-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 24px; }
 .stat-card, .content-card {
-  border: 1px solid var(--onyx-border); background: var(--onyx-bg-surface);
-  border-radius: var(--onyx-radius-lg); box-shadow: var(--onyx-shadow-card);
+  border: 1px solid var(--onyx-border);
+  background: var(--onyx-bg-surface);
+  border-radius: var(--onyx-radius-lg);
+  box-shadow: var(--onyx-shadow-card);
+  backdrop-filter: blur(24px) saturate(190%);
+  -webkit-backdrop-filter: blur(24px) saturate(190%);
 }
 .stat-card { padding: 14px 16px; min-height: 110px; }
 .stat-card-button {
@@ -579,15 +622,34 @@ footer span:first-child, .footer-left > span:first-child { letter-spacing: 1px; 
 .modal-backdrop {
   position: fixed; inset: 0; z-index: 60;
   display: grid; place-items: center; padding: 16px;
-  background: rgba(0, 0, 0, 0.5); backdrop-filter: blur(var(--onyx-blur-sm));
+  background: rgba(5, 8, 12, 0.78);
+  backdrop-filter: blur(24px) saturate(160%);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
   animation: onyx-modal-backdrop-enter var(--onyx-duration-fast) var(--onyx-ease-default) both;
+}
+[data-appearance="light"] .modal-backdrop {
+  background: rgba(20, 25, 35, 0.45);
 }
 .app-modal {
   width: min(100%, 520px); max-height: min(90vh, 780px); overflow: auto;
-  padding: 24px; border: 1px solid var(--onyx-border-strong);
-  border-radius: var(--onyx-radius-xl); background: var(--onyx-bg-surface);
-  color: var(--onyx-text-primary); box-shadow: var(--onyx-shadow-modal);
+  padding: 26px; border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: var(--onyx-radius-2xl); background: var(--onyx-bg-glass-strong);
+  color: var(--onyx-text-primary);
+  backdrop-filter: blur(34px) saturate(190%);
+  -webkit-backdrop-filter: blur(34px) saturate(190%);
+  box-shadow: 0 24px 64px -12px rgba(0, 0, 0, 0.75),
+              0 0 32px rgba(255, 38, 63, 0.14),
+              inset 0 1.5px 1.5px 0 rgba(255, 255, 255, 0.28),
+              inset 0 -1.5px 2px 0 rgba(0, 0, 0, 0.50);
   animation: onyx-modal-enter var(--onyx-duration-enter) var(--onyx-ease-spring) both;
+}
+[data-appearance="light"] .app-modal {
+  background: rgba(255, 255, 255, 0.94);
+  border-color: rgba(255, 255, 255, 0.98);
+  box-shadow: 0 24px 64px -12px rgba(120, 135, 165, 0.25),
+              0 0 32px rgba(255, 38, 63, 0.10),
+              inset 0 2px 2px 0 rgba(255, 255, 255, 1),
+              inset 0 -2px 3px 0 rgba(140, 155, 185, 0.25);
 }
 .compact-modal { width: min(100%, 440px); }
 .modal-heading { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 20px; }
@@ -654,6 +716,9 @@ footer span:first-child, .footer-left > span:first-child { letter-spacing: 1px; 
   display: flex; align-items: flex-start; gap: 14px; padding: 20px;
   border: 1px solid var(--onyx-border); background: var(--onyx-bg-surface);
   border-radius: var(--onyx-radius-lg); max-width: 780px;
+  box-shadow: var(--onyx-shadow-card);
+  backdrop-filter: blur(24px) saturate(190%);
+  -webkit-backdrop-filter: blur(24px) saturate(190%);
 }
 .module-status-icon {
   width: 34px; height: 34px; display: grid; place-items: center; flex-shrink: 0;
