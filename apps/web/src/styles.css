@@ -435,16 +435,18 @@
 /* Notification button */
 .notification-button { position: relative; }
 .notification-button i {
-  position: absolute; width: 5px; height: 5px;
-  background: var(--onyx-error); border-radius: 50%; right: 3px; top: 3px;
+  position: absolute; width: 6px; height: 6px;
+  background: var(--onyx-accent, #FF263F); border-radius: 50%; right: 7px; top: 7px;
+  box-shadow: 0 0 8px var(--theme-primary, rgba(255, 38, 63, 0.8));
 }
 
 .top-avatar {
-  width: 29px; height: 29px; cursor: pointer; border: 1px solid transparent;
+  width: 36px; height: 36px; cursor: pointer; border: 1px solid rgba(255, 255, 255, 0.14);
   font: inherit; border-radius: 50%;
   transition: all var(--onyx-duration-micro);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.25);
 }
-.top-avatar:hover { border-color: var(--onyx-accent) !important; background: var(--onyx-accent-bg) !important; }
+.top-avatar:hover { border-color: var(--onyx-accent) !important; box-shadow: 0 0 16px var(--theme-glow, rgba(255, 38, 63, 0.35)); }
 
 /* Page content */
 .page-content {
@@ -454,13 +456,29 @@
 }
 
 /* Floating menus */
-.floating-menu, .top-popover {
-  position: absolute; z-index: 35;
-  background: var(--onyx-bg-surface);
-  border: 1px solid var(--onyx-border-strong);
-  border-radius: var(--onyx-radius-lg);
-  box-shadow: var(--onyx-shadow-float);
+.floating-menu, .top-popover, .profile-popover, .org-popover, .notification-popover {
+  position: absolute; z-index: 50;
+  background: linear-gradient(165deg, rgba(16, 25, 36, 0.52) 0%, rgba(10, 16, 24, 0.40) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 20px;
+  backdrop-filter: blur(24px) saturate(190%);
+  -webkit-backdrop-filter: blur(24px) saturate(190%);
+  box-shadow: 0 20px 50px -10px rgba(0, 0, 0, 0.60),
+              0 0 28px var(--theme-glow, rgba(255, 38, 63, 0.18)),
+              inset 0 1.5px 1.5px rgba(255, 255, 255, 0.25),
+              inset 0 -1.5px 2px rgba(0, 0, 0, 0.35);
   color: var(--onyx-text-primary);
+}
+[data-appearance="light"] .floating-menu,
+[data-appearance="light"] .top-popover,
+[data-appearance="light"] .profile-popover,
+[data-appearance="light"] .org-popover,
+[data-appearance="light"] .notification-popover {
+  background: linear-gradient(165deg, rgba(255, 255, 255, 0.72) 0%, rgba(245, 248, 252, 0.58) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.90);
+  box-shadow: 0 20px 50px -10px rgba(120, 135, 165, 0.20),
+              0 0 28px var(--theme-glow, rgba(255, 38, 63, 0.12)),
+              inset 0 1.5px 2px rgba(255, 255, 255, 1);
 }
 .org-popover { top: calc(100% + 8px); left: 0; right: 0; padding: 14px; }
 .org-popover strong { font-size: 11px; }
@@ -471,11 +489,11 @@
   color: var(--onyx-text-secondary); font-size: 10px; text-align: left; cursor: pointer;
   transition: background var(--onyx-duration-micro);
 }
-.org-popover button:hover, .profile-popover > button:hover { background: var(--onyx-bg-hover); }
-.profile-popover { right: 0; top: calc(100% + 10px); width: 235px; padding: 8px; }
+.org-popover button:hover, .profile-popover > button:hover { background: rgba(255, 255, 255, 0.08); }
+.profile-popover { right: 0; top: calc(100% + 10px); width: 240px; padding: 10px; }
 .popover-user {
   display: flex; align-items: center; gap: 10px;
-  padding: 8px 7px 12px; border-bottom: 1px solid var(--onyx-border); margin-bottom: 4px;
+  padding: 8px 7px 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.10); margin-bottom: 4px;
 }
 .popover-user strong, .popover-user small { display: block; max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .popover-user strong { font-size: 10px; color: var(--onyx-text-primary); }

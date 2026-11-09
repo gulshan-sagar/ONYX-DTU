@@ -699,14 +699,7 @@ function App() {
             {/* Desktop Anchored Search Dropdown Menu with Opening/Closing Animations */}
             {searchOpen && (
               <div
-                className="absolute top-full mt-2.5 left-0 w-full min-w-[380px] max-w-[480px] z-50 rounded-2xl p-3 shadow-2xl animate-in fade-in-0 zoom-in-95 slide-in-from-top-2 duration-200"
-                style={{
-                  background: "var(--onyx-bg-glass-strong)",
-                  backdropFilter: "blur(20px) saturate(180%)",
-                  WebkitBackdropFilter: "blur(20px) saturate(180%)",
-                  border: "1.5px solid var(--onyx-border-strong)",
-                  boxShadow: "0 20px 50px -10px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.12)",
-                }}
+                className="onyx-search-dialog-panel absolute top-full mt-2.5 left-0 w-full min-w-[380px] max-w-[480px] z-50 p-3 shadow-2xl animate-in fade-in-0 zoom-in-95 slide-in-from-top-2 duration-200"
               >
                 <div className="onyx-search-field flex items-center gap-2 p-2 px-3 rounded-xl border border-[var(--onyx-border)] bg-[var(--onyx-bg-input)]">
                   <Search size={14} className="text-[var(--onyx-text-muted)] shrink-0" />
