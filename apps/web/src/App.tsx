@@ -536,6 +536,8 @@ function App() {
 
   return (
     <div className="onyx-shell">
+      {/* Dynamic Theme Canvas Layer: Blends Game Artwork with Theme Tints & Top-to-Bottom Fade */}
+      <div className="onyx-bg-canvas-layer" aria-hidden="true" />
       {mobileNavOpen && <button className="onyx-mobile-backdrop" aria-label="Close navigation" onClick={() => setMobileNavOpen(false)} />}
       
       {/* SIDEBAR */}
@@ -1523,10 +1525,22 @@ function OverviewPage({
       <section className="onyx-hero-card">
         {/* Contextual Hero Artwork / DTU Clocktower / Ambient Spatial Background */}
         <div className="onyx-hero-visual-area">
-          {currentTheme && currentTheme !== "dtu-crimson" && currentTheme !== "midnight" && currentTheme !== "cyberpunk" ? (
+          {currentTheme === "tekken7" ? (
             <img
-              src={`/assets/games/${currentTheme}-hero.svg`}
-              alt="Game theme hero"
+              src="/assets/themes/theme-tekken.jpg"
+              alt="Tekken Iron Fist Arena"
+              className="w-full h-full object-cover"
+            />
+          ) : currentTheme === "fc26" ? (
+            <img
+              src="/assets/themes/theme-fc26.jpg"
+              alt="EA SPORTS FC 26 Stadium"
+              className="w-full h-full object-cover"
+            />
+          ) : currentTheme === "valorant" ? (
+            <img
+              src="/assets/themes/theme-valorant.jpg"
+              alt="Valorant Radiant Strike"
               className="w-full h-full object-cover"
             />
           ) : (

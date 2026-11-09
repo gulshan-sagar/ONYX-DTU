@@ -247,11 +247,16 @@ export function ThemeSelectorModal({ isOpen, onClose }: ThemeSelectorModalProps)
                   </p>
                 </div>
 
-                {/* Color swatches preview */}
+                {/* Background Artwork & Color swatches preview */}
                 <div
-                  className="flex items-center gap-1.5 mt-3 pt-2.5 border-t"
+                  className="flex items-center gap-2 mt-3 pt-2.5 border-t"
                   style={{ borderColor: "var(--onyx-border-subtle)" }}
                 >
+                  {t.bgImage && (
+                    <div className="w-9 h-5 rounded overflow-hidden border border-white/20 shrink-0 shadow-sm relative">
+                      <img src={t.bgImage} alt="" className="w-full h-full object-cover" />
+                    </div>
+                  )}
                   <div
                     className="w-4 h-4 rounded-full border border-black/20 shadow-sm"
                     style={{ background: t.primary }}

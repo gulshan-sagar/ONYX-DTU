@@ -144,10 +144,22 @@
   --onyx-sidebar-collapsed-width: 68px;
   --onyx-topbar-height: 58px;
 
-  /* --- Game Theme Accent (overridden contextually) ---------------------- */
+  /* --- Game Theme Accent & Background Blending (Living Flow Dynamic Theming) */
   --onyx-game-accent: var(--onyx-brand);
   --onyx-game-accent-hover: var(--onyx-brand-hover);
   --onyx-game-bg: transparent;
+  --onyx-theme-bg-image: url('/assets/themes/theme-default.jpg');
+  --onyx-theme-bg-overlay: 
+    radial-gradient(ellipse 90% 55% at 55% 5%, var(--theme-glow, rgba(255, 38, 63, 0.22)) 0%, transparent 65%),
+    linear-gradient(
+      to bottom,
+      rgba(11, 17, 24, 0.35) 0%,
+      rgba(11, 17, 24, 0.58) 220px,
+      rgba(11, 17, 24, 0.82) 480px,
+      rgba(11, 17, 24, 0.96) 720px,
+      #0B1118 960px,
+      #0B1118 100%
+    );
 }
 
 /* =======================================================================
@@ -165,11 +177,23 @@
   --onyx-bg-overlay: rgba(11, 17, 24, 0.88);
   --onyx-bg-glass: rgba(18, 27, 39, 0.65);
   --onyx-bg-glass-strong: rgba(26, 38, 52, 0.82);
-  --onyx-bg-sidebar: rgba(13, 20, 29, 0.65);
+  --onyx-bg-sidebar: rgba(10, 16, 24, 0.45);
   --onyx-bg-topbar: rgba(11, 17, 24, 0.78);
   --onyx-bg-input: rgba(16, 25, 36, 0.70);
   --onyx-bg-hover: rgba(255, 38, 63, 0.08);
   --onyx-bg-active: rgba(255, 38, 63, 0.16);
+
+  --onyx-theme-bg-overlay: 
+    radial-gradient(ellipse 90% 55% at 55% 5%, var(--theme-glow, rgba(255, 38, 63, 0.22)) 0%, transparent 65%),
+    linear-gradient(
+      to bottom,
+      rgba(11, 17, 24, 0.35) 0%,
+      rgba(11, 17, 24, 0.58) 220px,
+      rgba(11, 17, 24, 0.82) 480px,
+      rgba(11, 17, 24, 0.96) 720px,
+      #0B1118 960px,
+      #0B1118 100%
+    );
 
   --onyx-text-primary: #F5F7FA;
   --onyx-text-secondary: #AAB6C4;
@@ -231,11 +255,23 @@
   --onyx-bg-overlay: rgba(244, 243, 248, 0.92);
   --onyx-bg-glass: rgba(255, 255, 255, 0.72);
   --onyx-bg-glass-strong: rgba(255, 255, 255, 0.92);
-  --onyx-bg-sidebar: rgba(255, 255, 255, 0.68);
+  --onyx-bg-sidebar: rgba(255, 255, 255, 0.52);
   --onyx-bg-topbar: rgba(255, 255, 255, 0.78);
   --onyx-bg-input: rgba(255, 255, 255, 0.80);
   --onyx-bg-hover: rgba(255, 38, 63, 0.06);
   --onyx-bg-active: rgba(255, 38, 63, 0.12);
+
+  --onyx-theme-bg-overlay: 
+    radial-gradient(ellipse 90% 55% at 55% 5%, var(--theme-glow, rgba(255, 38, 63, 0.12)) 0%, transparent 65%),
+    linear-gradient(
+      to bottom,
+      rgba(244, 243, 248, 0.48) 0%,
+      rgba(244, 243, 248, 0.68) 220px,
+      rgba(244, 243, 248, 0.88) 480px,
+      rgba(244, 243, 248, 0.98) 720px,
+      #F4F3F8 960px,
+      #F4F3F8 100%
+    );
 
   --onyx-text-primary: #111827;
   --onyx-text-secondary: #596579;
@@ -298,11 +334,23 @@
     --onyx-bg-overlay: rgba(244, 243, 248, 0.92);
     --onyx-bg-glass: rgba(255, 255, 255, 0.72);
     --onyx-bg-glass-strong: rgba(255, 255, 255, 0.92);
-    --onyx-bg-sidebar: rgba(255, 255, 255, 0.68);
+    --onyx-bg-sidebar: rgba(255, 255, 255, 0.52);
     --onyx-bg-topbar: rgba(255, 255, 255, 0.78);
     --onyx-bg-input: rgba(255, 255, 255, 0.80);
     --onyx-bg-hover: rgba(255, 38, 63, 0.06);
     --onyx-bg-active: rgba(255, 38, 63, 0.12);
+
+    --onyx-theme-bg-overlay: 
+      radial-gradient(ellipse 90% 55% at 55% 5%, var(--theme-glow, rgba(255, 38, 63, 0.12)) 0%, transparent 65%),
+      linear-gradient(
+        to bottom,
+        rgba(244, 243, 248, 0.48) 0%,
+        rgba(244, 243, 248, 0.68) 220px,
+        rgba(244, 243, 248, 0.88) 480px,
+        rgba(244, 243, 248, 0.98) 720px,
+        #F4F3F8 960px,
+        #F4F3F8 100%
+      );
 
     --onyx-text-primary: #111827;
     --onyx-text-secondary: #596579;
@@ -347,11 +395,23 @@
     --onyx-bg-overlay: rgba(11, 17, 24, 0.88);
     --onyx-bg-glass: rgba(18, 27, 39, 0.65);
     --onyx-bg-glass-strong: rgba(26, 38, 52, 0.82);
-    --onyx-bg-sidebar: rgba(13, 20, 29, 0.65);
+    --onyx-bg-sidebar: rgba(10, 16, 24, 0.45);
     --onyx-bg-topbar: rgba(11, 17, 24, 0.78);
     --onyx-bg-input: rgba(16, 25, 36, 0.70);
     --onyx-bg-hover: rgba(255, 38, 63, 0.08);
     --onyx-bg-active: rgba(255, 38, 63, 0.16);
+
+    --onyx-theme-bg-overlay: 
+      radial-gradient(ellipse 90% 55% at 55% 5%, var(--theme-glow, rgba(255, 38, 63, 0.22)) 0%, transparent 65%),
+      linear-gradient(
+        to bottom,
+        rgba(11, 17, 24, 0.35) 0%,
+        rgba(11, 17, 24, 0.58) 220px,
+        rgba(11, 17, 24, 0.82) 480px,
+        rgba(11, 17, 24, 0.96) 720px,
+        #0B1118 960px,
+        #0B1118 100%
+      );
 
     --onyx-text-primary: #F5F7FA;
     --onyx-text-secondary: #AAB6C4;
