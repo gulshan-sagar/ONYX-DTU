@@ -185,10 +185,42 @@ function App() {
   const [page, setPage] = useState<PageKey>(getInitialPage);
   const [historyStack, setHistoryStack] = useState<PageKey[]>([]);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [sidebarHidden, setSidebarHidden] = useState<boolean>(() => {
+    if (typeof window !== "undefined") {
+      return localStorage.getItem("onyx_sidebar_hidden") === "true";
+    }
+    return false;
+  });
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [orgMenuOpen, setOrgMenuOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [notificationsList, setNotificationsList] = useState<OnyxNotification[]>(() => getNotifications());
+
+  const toggleSidebar = () => {
+    soundFX.playClick();
+    if (typeof window !== "undefined" && window.innerWidth <= 700) {
+      setMobileNavOpen((prev) => !prev);
+    } else {
+      setSidebarHidden((prev) => {
+        const next = !prev;
+        localStorage.setItem("onyx_sidebar_hidden", String(next));
+        return next;
+      });
+    }
+  };
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && (e.key === "\\" || e.key === "b" || e.key === "B")) {
+        const activeTag = document.activeElement?.tagName.toLowerCase();
+        if (activeTag === "input" || activeTag === "textarea") return;
+        e.preventDefault();
+        toggleSidebar();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, []);
 
   const { appearance, setAppearance } = useAppearance();
 
@@ -541,7 +573,7 @@ function App() {
       {mobileNavOpen && <button className="onyx-mobile-backdrop" aria-label="Close navigation" onClick={() => setMobileNavOpen(false)} />}
       
       {/* SIDEBAR */}
-      <aside className={`onyx-sidebar ${mobileNavOpen ? "sidebar-open" : ""}`}>
+      <aside className={`onyx-sidebar ${sidebarHidden ? "sidebar-hidden" : ""} ${mobileNavOpen ? "sidebar-open" : ""}`}>
         <div className="onyx-brand" onClick={() => navigate("Overview")} role="button" tabIndex={0} title="Return to Overview">
           <OnyxLogo size="md" showText={true} />
         </div>
@@ -621,7 +653,13 @@ function App() {
         {/* TOPBAR */}
         <header className="onyx-topbar">
           <div className="flex items-center">
-            <button className="onyx-icon-btn onyx-mobile-menu" onClick={() => setMobileNavOpen(v => !v)} aria-label="Toggle navigation">
+            <button
+              type="button"
+              className={`onyx-sidebar-toggle-btn ${sidebarHidden ? "is-hidden" : ""}`}
+              onClick={toggleSidebar}
+              title={sidebarHidden ? "Show sidebar (Ctrl+\\)" : "Hide sidebar (Ctrl+\\)"}
+              aria-label={sidebarHidden ? "Show sidebar" : "Hide sidebar"}
+            >
               <Menu size={18}/>
             </button>
             <button type="button" className="onyx-back-btn" onClick={handleGoBack} title="Go back to previous page" aria-label="Go back">
