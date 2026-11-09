@@ -100,7 +100,7 @@ export function CampusLiveTicker({ onNavigate }: CampusLiveTickerProps) {
   const Icon = current.icon;
 
   return (
-    <div className="w-full bg-[var(--onyx-bg-surface)] border-b border-[var(--onyx-border)] px-4 py-1.5 flex items-center justify-between gap-3 overflow-hidden text-xs">
+    <div className="onyx-announcements-bar w-full bg-[var(--onyx-bg-surface)] border-b border-[var(--onyx-border)] px-4 py-1.5 flex items-center justify-between gap-3 overflow-hidden text-xs">
       {/* Live Label Badge */}
       <div className="flex items-center gap-2 shrink-0">
         <span className="w-2 h-2 rounded-full bg-[var(--onyx-accent)] inline-block animate-pulse" />

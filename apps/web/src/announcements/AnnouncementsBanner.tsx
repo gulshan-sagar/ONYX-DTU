@@ -122,7 +122,7 @@ export function AnnouncementsBanner({
   return (
     <>
       {activeAnnouncements.length > 0 && (
-        <div className="bg-[var(--onyx-bg-surface)] border-b border-[var(--onyx-border)] px-4 py-2 flex items-center justify-between text-xs gap-3">
+        <div className="onyx-announcements-bar bg-[var(--onyx-bg-surface)] border-b border-[var(--onyx-border)] px-4 py-2 flex items-center justify-between text-xs gap-3">
           <div className="flex items-center gap-2.5 flex-1 min-w-0">
             <div className="flex items-center gap-1.5 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-[var(--onyx-accent-bg)] text-[var(--onyx-accent)] border border-[rgba(255,38,63,0.25)] shrink-0">
               <Radio className="w-3 h-3 text-[var(--onyx-accent)] onyx-beacon-live" />
