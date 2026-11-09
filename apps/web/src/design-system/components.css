@@ -118,14 +118,14 @@ html, body {
   box-sizing: border-box;
   border-radius: 24px;
   border: 1px solid rgba(255, 255, 255, 0.14);
-  background: var(--onyx-bg-sidebar);
+  background: linear-gradient(165deg, rgba(16, 25, 36, 0.40) 0%, rgba(10, 16, 24, 0.26) 50%, rgba(8, 13, 20, 0.42) 100%);
   padding: 20px 14px 16px;
   display: flex;
   flex-direction: column;
   z-index: 40;
   pointer-events: auto;
-  backdrop-filter: blur(var(--onyx-blur-sidebar, 34px)) saturate(210%);
-  -webkit-backdrop-filter: blur(var(--onyx-blur-sidebar, 34px)) saturate(210%);
+  backdrop-filter: blur(28px) saturate(200%);
+  -webkit-backdrop-filter: blur(28px) saturate(200%);
   overflow-y: auto;
   overflow-x: hidden;
   box-shadow: 0 16px 48px -6px rgba(0, 0, 0, 0.60),
@@ -166,6 +166,7 @@ html, body {
 
 [data-appearance="light"] .onyx-sidebar {
   border: 1px solid rgba(255, 255, 255, 0.85);
+  background: linear-gradient(165deg, rgba(255, 255, 255, 0.68) 0%, rgba(255, 255, 255, 0.45) 50%, rgba(240, 244, 250, 0.62) 100%);
   box-shadow: 0 16px 48px -6px rgba(125, 135, 160, 0.22),
               0 0 32px var(--theme-glow, rgba(255, 38, 63, 0.12)),
               inset 0 1.5px 2px rgba(255, 255, 255, 1),
@@ -551,27 +552,30 @@ html, body {
 }
 .onyx-user-logout:hover { color: var(--onyx-brand); background: var(--onyx-bg-hover); }
 
-/* === TOPBAR ============================================================ */
+/* === TOPBAR (Fully Transparent Spatial Layer for Seamless Wallpaper Blending) === */
 .onyx-topbar {
   height: var(--onyx-topbar-height);
-  border-bottom: none;
+  border: none !important;
+  border-bottom: none !important;
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: 0 var(--onyx-page-pad-desktop);
-  background: linear-gradient(180deg, rgba(11, 17, 24, 0.60) 0%, rgba(11, 17, 24, 0.22) 75%, transparent 100%);
-  backdrop-filter: blur(20px) saturate(190%);
-  -webkit-backdrop-filter: blur(20px) saturate(190%);
+  background: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
   position: sticky;
   top: 0;
   z-index: 30;
-  box-shadow: none;
-  transition: background var(--onyx-duration-normal) var(--onyx-ease-default);
+  box-shadow: none !important;
 }
 [data-appearance="light"] .onyx-topbar {
-  border-bottom: none;
-  background: linear-gradient(180deg, rgba(244, 243, 248, 0.70) 0%, rgba(244, 243, 248, 0.25) 75%, transparent 100%);
-  box-shadow: none;
+  border: none !important;
+  border-bottom: none !important;
+  background: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: none !important;
 }
 
 /* --- Sidebar Hamburger / Toggle Button (3D Frosted Glass with Living Flow) --- */
