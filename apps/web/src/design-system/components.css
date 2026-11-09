@@ -87,54 +87,75 @@ html, body {
   filter: blur(35px);
 }
 
-/* --- Sidebar (Completely Frosted Glass with Liquid Contour Blur) -------- */
-.onyx-sidebar {
-  width: var(--onyx-sidebar-width);
+/* === SIDEBAR SLOT (Living Flow Flex Spacer) ============================ */
+.onyx-sidebar-slot {
+  width: calc(var(--onyx-sidebar-width, 252px) + 24px);
+  min-width: calc(var(--onyx-sidebar-width, 252px) + 24px);
   flex-shrink: 0;
-  border-right: 1px solid rgba(255, 255, 255, 0.14);
-  background: var(--onyx-bg-sidebar);
-  padding: 22px 14px 18px;
-  display: flex;
-  flex-direction: column;
-  min-height: 100vh;
   position: relative;
-  z-index: 40;
-  backdrop-filter: blur(var(--onyx-blur-sidebar, 34px)) saturate(210%);
-  -webkit-backdrop-filter: blur(var(--onyx-blur-sidebar, 34px)) saturate(210%);
-  overflow: hidden;
-  transition: width 380ms cubic-bezier(0.16, 1, 0.3, 1),
-              min-width 380ms cubic-bezier(0.16, 1, 0.3, 1),
-              padding 380ms cubic-bezier(0.16, 1, 0.3, 1),
-              margin 380ms cubic-bezier(0.16, 1, 0.3, 1),
-              transform 380ms cubic-bezier(0.16, 1, 0.3, 1),
-              opacity 260ms ease,
-              border-color 260ms ease,
-              box-shadow 380ms cubic-bezier(0.16, 1, 0.3, 1);
-  will-change: width, transform, opacity;
-  box-shadow: 4px 0 32px -4px rgba(0, 0, 0, 0.50),
-              0 0 32px var(--theme-glow, rgba(255, 38, 63, 0.15)),
-              inset 0 1.5px 1px rgba(255, 255, 255, 0.22),
-              inset -1px 0 0 rgba(255, 255, 255, 0.12);
+  transition: width 420ms cubic-bezier(0.16, 1, 0.3, 1),
+              min-width 420ms cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: width, min-width;
+  pointer-events: none;
 }
 
-/* Sidebar hidden state (desktop & laptop smooth slide left out) */
-.onyx-sidebar.sidebar-hidden {
+.onyx-sidebar-slot.slot-hidden {
   width: 0 !important;
   min-width: 0 !important;
-  padding-left: 0 !important;
-  padding-right: 0 !important;
-  margin-left: 0 !important;
-  border-right: 1px solid transparent !important;
-  opacity: 0 !important;
-  pointer-events: none !important;
-  transform: translateX(-100%);
-  box-shadow: none !important;
 }
 
-.onyx-sidebar.sidebar-hidden > * {
+/* --- Floating Sidebar (Completely Frosted Glass with Liquid Contour Blur & Rounded Corners) -------- */
+.onyx-sidebar {
+  position: fixed;
+  top: 14px;
+  bottom: 14px;
+  left: 14px;
+  width: var(--onyx-sidebar-width, 252px);
+  min-width: var(--onyx-sidebar-width, 252px);
+  max-width: var(--onyx-sidebar-width, 252px);
+  height: calc(100vh - 28px);
+  max-height: calc(100vh - 28px);
+  box-sizing: border-box;
+  border-radius: 24px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: var(--onyx-bg-sidebar);
+  padding: 20px 14px 16px;
+  display: flex;
+  flex-direction: column;
+  z-index: 40;
+  pointer-events: auto;
+  backdrop-filter: blur(var(--onyx-blur-sidebar, 34px)) saturate(210%);
+  -webkit-backdrop-filter: blur(var(--onyx-blur-sidebar, 34px)) saturate(210%);
+  overflow-y: auto;
+  overflow-x: hidden;
+  box-shadow: 0 16px 48px -6px rgba(0, 0, 0, 0.60),
+              0 0 32px var(--theme-glow, rgba(255, 38, 63, 0.18)),
+              inset 0 1.5px 1.5px rgba(255, 255, 255, 0.25),
+              inset 0 -1.5px 2px rgba(0, 0, 0, 0.40);
+  transform: translate3d(0, 0, 0);
+  opacity: 1;
+  transition: transform 420ms cubic-bezier(0.16, 1, 0.3, 1),
+              opacity 320ms cubic-bezier(0.16, 1, 0.3, 1),
+              box-shadow 420ms cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform, opacity;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.15) transparent;
+}
+
+.onyx-sidebar::-webkit-scrollbar {
+  width: 4px;
+}
+.onyx-sidebar::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.15);
+  border-radius: 4px;
+}
+
+/* Sidebar hidden state (desktop & laptop smooth GPU slide-out) */
+.onyx-sidebar.sidebar-hidden {
+  transform: translate3d(calc(-100% - 32px), 0, 0) !important;
   opacity: 0 !important;
   pointer-events: none !important;
-  white-space: nowrap !important;
+  box-shadow: none !important;
 }
 
 .onyx-sidebar.sidebar-hidden::before,
@@ -144,11 +165,15 @@ html, body {
 }
 
 [data-appearance="light"] .onyx-sidebar {
-  border-right: 1px solid rgba(255, 255, 255, 0.85);
-  box-shadow: 4px 0 32px -4px rgba(125, 135, 160, 0.15),
-              0 0 32px var(--theme-glow, rgba(255, 38, 63, 0.10)),
-              inset 0 1.5px 1.5px rgba(255, 255, 255, 1),
-              inset -1px 0 0 rgba(255, 255, 255, 0.90);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 16px 48px -6px rgba(125, 135, 160, 0.22),
+              0 0 32px var(--theme-glow, rgba(255, 38, 63, 0.12)),
+              inset 0 1.5px 2px rgba(255, 255, 255, 1),
+              inset 0 -1px 1px rgba(140, 155, 185, 0.20);
+  scrollbar-color: rgba(0, 0, 0, 0.12) transparent;
+}
+[data-appearance="light"] .onyx-sidebar::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.12);
 }
 
 /* Ensure all sidebar items render crisply above glass contour glow */
@@ -1723,31 +1748,60 @@ tbody tr td {
 
 /* === RESPONSIVE ======================================================== */
 @media (max-width: 1000px) {
-  .onyx-sidebar { width: 220px; }
+  .onyx-sidebar-slot {
+    width: 246px;
+    min-width: 246px;
+  }
+  .onyx-sidebar-slot.slot-hidden {
+    width: 0 !important;
+    min-width: 0 !important;
+  }
+  .onyx-sidebar {
+    width: 226px;
+    min-width: 226px;
+    max-width: 226px;
+    top: 12px;
+    bottom: 12px;
+    left: 12px;
+    height: calc(100vh - 24px);
+    max-height: calc(100vh - 24px);
+    border-radius: 20px;
+    padding: 16px 12px 14px;
+  }
   .onyx-page-content { padding: var(--onyx-space-7) var(--onyx-page-pad-laptop); }
   .onyx-topbar { padding: 0 var(--onyx-page-pad-laptop); }
   .onyx-stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 700px) {
+  .onyx-sidebar-slot {
+    width: 0 !important;
+    min-width: 0 !important;
+    height: 0;
+    position: static;
+  }
   .onyx-sidebar {
     position: fixed;
     z-index: 50;
-    left: -260px;
-    top: 0;
-    bottom: 0;
-    transition: left var(--onyx-duration-normal) var(--onyx-ease-default);
-    width: 250px;
-    box-shadow: 15px 0 50px rgba(0,0,0,0.3);
+    top: 10px;
+    bottom: 10px;
+    left: 10px;
+    width: calc(100vw - 36px);
+    max-width: 290px;
+    height: calc(100vh - 20px);
+    max-height: calc(100vh - 20px);
+    border-radius: 22px;
+    transform: translate3d(calc(-100% - 30px), 0, 0);
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.65);
+    opacity: 0;
+    pointer-events: none;
+    transition: transform 380ms cubic-bezier(0.16, 1, 0.3, 1),
+                opacity 280ms cubic-bezier(0.16, 1, 0.3, 1);
   }
   .onyx-sidebar.sidebar-open {
-    left: 0 !important;
-    transform: translateX(0) !important;
+    transform: translate3d(0, 0, 0) !important;
     opacity: 1 !important;
-    width: 250px !important;
-    min-width: 250px !important;
     pointer-events: auto !important;
-    padding: 22px 14px 18px !important;
   }
   .onyx-sidebar.sidebar-open > * {
     opacity: 1 !important;
@@ -1755,8 +1809,13 @@ tbody tr td {
     white-space: normal !important;
   }
   .onyx-sidebar.sidebar-hidden {
-    transform: none;
-    width: 250px;
+    transform: translate3d(calc(-100% - 30px), 0, 0);
+    opacity: 0;
+  }
+  .onyx-sidebar.sidebar-hidden.sidebar-open {
+    transform: translate3d(0, 0, 0) !important;
+    opacity: 1 !important;
+    pointer-events: auto !important;
   }
 
   .onyx-mobile-menu {

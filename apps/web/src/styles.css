@@ -144,35 +144,52 @@
 /* Brand */
 .brand-dot { color: var(--onyx-accent); transition: color var(--onyx-duration-micro); }
 
-/* Sidebar (Completely Frosted Glass) */
+/* Sidebar (Floating Frosted Glass Card) */
 .sidebar {
-  width: var(--onyx-sidebar-width);
-  flex-shrink: 0;
-  border-right: 1px solid rgba(255, 255, 255, 0.14);
+  position: fixed;
+  top: 14px;
+  bottom: 14px;
+  left: 14px;
+  width: var(--onyx-sidebar-width, 252px);
+  min-width: var(--onyx-sidebar-width, 252px);
+  max-width: var(--onyx-sidebar-width, 252px);
+  height: calc(100vh - 28px);
+  max-height: calc(100vh - 28px);
+  box-sizing: border-box;
+  border-radius: 24px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
   background: var(--onyx-bg-sidebar);
-  padding: 20px 12px 16px;
+  padding: 20px 14px 16px;
   display: flex;
   flex-direction: column;
-  min-height: 100vh;
   backdrop-filter: blur(34px) saturate(210%);
   -webkit-backdrop-filter: blur(34px) saturate(210%);
-  transition: width 380ms cubic-bezier(0.16, 1, 0.3, 1),
-              min-width 380ms cubic-bezier(0.16, 1, 0.3, 1),
-              padding 380ms cubic-bezier(0.16, 1, 0.3, 1),
-              transform 380ms cubic-bezier(0.16, 1, 0.3, 1),
-              opacity 260ms ease;
+  overflow-y: auto;
+  overflow-x: hidden;
+  box-shadow: 0 16px 48px -6px rgba(0, 0, 0, 0.60),
+              0 0 32px var(--theme-glow, rgba(255, 38, 63, 0.18)),
+              inset 0 1.5px 1.5px rgba(255, 255, 255, 0.25),
+              inset 0 -1.5px 2px rgba(0, 0, 0, 0.40);
+  transform: translate3d(0, 0, 0);
+  opacity: 1;
+  transition: transform 420ms cubic-bezier(0.16, 1, 0.3, 1),
+              opacity 320ms cubic-bezier(0.16, 1, 0.3, 1),
+              box-shadow 420ms cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform, opacity;
+  z-index: 40;
 }
 .sidebar.sidebar-hidden {
-  width: 0 !important;
-  min-width: 0 !important;
-  padding: 20px 0 16px 0 !important;
-  border-right: none !important;
+  transform: translate3d(calc(-100% - 32px), 0, 0) !important;
   opacity: 0 !important;
   pointer-events: none !important;
-  transform: translateX(-100%);
+  box-shadow: none !important;
 }
 [data-appearance="light"] .sidebar {
-  border-right: 1px solid rgba(255, 255, 255, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 16px 48px -6px rgba(125, 135, 160, 0.22),
+              0 0 32px var(--theme-glow, rgba(255, 38, 63, 0.12)),
+              inset 0 1.5px 2px rgba(255, 255, 255, 1),
+              inset 0 -1px 1px rgba(140, 155, 185, 0.20);
 }
 
 .brand {

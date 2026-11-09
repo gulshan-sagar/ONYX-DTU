@@ -572,8 +572,10 @@ function App() {
       <div className="onyx-bg-canvas-layer" aria-hidden="true" />
       {mobileNavOpen && <button className="onyx-mobile-backdrop" aria-label="Close navigation" onClick={() => setMobileNavOpen(false)} />}
       
-      {/* SIDEBAR */}
-      <aside className={`onyx-sidebar ${sidebarHidden ? "sidebar-hidden" : ""} ${mobileNavOpen ? "sidebar-open" : ""}`}>
+      {/* SIDEBAR SLOT (Smooth Living Flow Width Spacer) */}
+      <div className={`onyx-sidebar-slot ${sidebarHidden ? "slot-hidden" : ""}`}>
+        {/* FLOATING FROSTED GLASS SIDEBAR */}
+        <aside className={`onyx-sidebar ${sidebarHidden ? "sidebar-hidden" : ""} ${mobileNavOpen ? "sidebar-open" : ""}`}>
         <div className="onyx-brand" onClick={() => navigate("Overview")} role="button" tabIndex={0} title="Return to Overview">
           <OnyxLogo size="md" showText={true} />
         </div>
@@ -647,6 +649,7 @@ function App() {
           </div>
         </div>
       </aside>
+      </div>
 
       {/* MAIN VIEW AREA */}
       <main className="onyx-main-area">
