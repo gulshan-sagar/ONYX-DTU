@@ -217,19 +217,43 @@ authRoutes.patch("/api/me/profile", async (context) => {
     updates.displayName = body.displayName.trim();
   }
 
-  if ("gamerTag" in body) {
-    if (body.gamerTag !== null && (typeof body.gamerTag !== "string" || body.gamerTag.length > 40)) {
-      return context.json({ error: "Gamer tag must be 40 characters or fewer." }, 400);
-    }
-    updates.gamerTag = body.gamerTag;
+  
+if ("gamerTag" in body) {
+  const gamerTag = body.gamerTag;
+
+  if (gamerTag === undefined) {
+    return context.json({ error: "Invalid gamer tag." }, 400);
   }
 
-  if ("bio" in body) {
-    if (body.bio !== null && (typeof body.bio !== "string" || body.bio.length > 280)) {
-      return context.json({ error: "Bio must be 280 characters or fewer." }, 400);
-    }
-    updates.bio = body.bio;
+  if (gamerTag !== null && typeof gamerTag !== "string") {
+    return context.json({ error: "Gamer tag must be 40 characters or fewer." }, 400);
   }
+
+  if (typeof gamerTag === "string" && gamerTag.length > 40) {
+    return context.json({ error: "Gamer tag must be 40 characters or fewer." }, 400);
+  }
+
+  updates.gamerTag = gamerTag;
+}
+
+if ("bio" in body) {
+  const bio = body.bio;
+
+  if (bio === undefined) {
+    return context.json({ error: "Invalid bio." }, 400);
+  }
+
+  if (bio !== null && typeof bio !== "string") {
+    return context.json({ error: "Bio must be 280 characters or fewer." }, 400);
+  }
+
+  if (typeof bio === "string" && bio.length > 280) {
+    return context.json({ error: "Bio must be 280 characters or fewer." }, 400);
+  }
+
+  updates.bio = bio;
+}
+
 
   if ("avatarUrl" in body) {
     if (body.avatarUrl !== null) {
