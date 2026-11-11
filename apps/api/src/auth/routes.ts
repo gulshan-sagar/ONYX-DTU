@@ -233,7 +233,7 @@ if ("gamerTag" in body) {
     return context.json({ error: "Gamer tag must be 40 characters or fewer." }, 400);
   }
 
-  updates.gamerTag = gamerTag;
+  updates.gamerTag = gamerTag as string | null;
 }
 
 if ("bio" in body) {
@@ -251,7 +251,7 @@ if ("bio" in body) {
     return context.json({ error: "Bio must be 280 characters or fewer." }, 400);
   }
 
-  updates.bio = bio;
+  updates.bio = bio as string | null;
 }
 
 
