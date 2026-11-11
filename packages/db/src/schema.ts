@@ -330,6 +330,29 @@ export const announcements = pgTable("announcements", {
   index("announcements_event_idx").on(table.eventId),
 ]);
 
+// ── Notifications ────────────────────────────────────────────────────
+
+export const notifications = pgTable("notifications", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  organisationId: uuid("organisation_id").references(() => organisations.id, { onDelete: "cascade" }),
+  userId: text("user_id").notNull(),
+  targetRole: varchar("target_role", { length: 40 }),
+  type: varchar("type", { length: 50 }).notNull(),
+  title: varchar("title", { length: 180 }).notNull(),
+  message: text("message").notNull(),
+  read: boolean("read").default(false).notNull(),
+  actionPage: varchar("action_page", { length: 80 }),
+  actionLabel: varchar("action_label", { length: 80 }),
+  actionPayload: jsonb("action_payload").$type<Record<string, unknown>>().default({}).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+}, (table) => [
+  index("notifications_user_idx").on(table.userId),
+  index("notifications_org_idx").on(table.organisationId),
+  index("notifications_user_read_idx").on(table.userId, table.read),
+  index("notifications_created_idx").on(table.createdAt),
+]);
+
 // ── Type exports ──────────────────────────────────────────────────────
 
 export type Organisation = typeof organisations.$inferSelect;
@@ -347,3 +370,5 @@ export type ResultAuditEntry = typeof resultAuditLog.$inferSelect;
 export type GamingStation = typeof gamingStations.$inferSelect;
 export type CheckIn = typeof checkIns.$inferSelect;
 export type Announcement = typeof announcements.$inferSelect;
+export type Notification = typeof notifications.$inferSelect;
+export type NewNotification = typeof notifications.$inferInsert;

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import {
   X,
   Trophy,
@@ -6,18 +6,13 @@ import {
   Flame,
   Swords,
   Gamepad2,
-  CheckCircle2,
   Copy,
   Check,
-  Share2,
-  ExternalLink,
   ShieldCheck,
   Crown,
   Sparkles,
-  Zap,
   Building,
   GraduationCap,
-  MessageSquare,
 } from "lucide-react";
 import { PublicPlayerProfile, computeEloTier } from "./playerProfileStore";
 import { resolveAvatarSrc } from "./avatarPresets";
@@ -82,11 +77,14 @@ export function PlayerProfileModal({ profile, onClose }: PlayerProfileModalProps
       }}
     >
       <div
-        className="onyx-modal-panel relative w-full max-w-2xl rounded-3xl overflow-hidden border shadow-2xl my-auto"
+        className="onyx-modal-panel relative w-full max-w-2xl rounded-3xl overflow-hidden border my-auto"
         style={{
-          backgroundColor: "var(--onyx-card)",
-          borderColor: "var(--onyx-border)",
-          boxShadow: "var(--onyx-shadow-card)",
+          background: "linear-gradient(165deg, rgba(16, 25, 38, 0.52) 0%, rgba(10, 16, 25, 0.38) 100%)",
+          borderColor: "rgba(255, 255, 255, 0.16)",
+          backdropFilter: "blur(24px) saturate(190%)",
+          WebkitBackdropFilter: "blur(24px) saturate(190%)",
+          boxShadow:
+            "0 24px 64px -10px rgba(0, 0, 0, 0.70), 0 0 32px var(--theme-glow, rgba(255, 38, 63, 0.20)), inset 0 1.5px 1.5px rgba(255, 255, 255, 0.28), inset 0 -1.5px 2px rgba(0, 0, 0, 0.45)",
         }}
       >
         {/* Top Header Banner with Spatial Gradient */}

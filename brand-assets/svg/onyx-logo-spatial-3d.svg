@@ -1,0 +1,31 @@
+<svg viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="sUpper" x1="40" y1="20" x2="160" y2="180" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="25%" stop-color="#D7CCFF" />
+      <stop offset="60%" stop-color="#A997FD" />
+      <stop offset="85%" stop-color="#7B61FF" />
+      <stop offset="100%" stop-color="#5538EE" />
+    </linearGradient>
+    <linearGradient id="sLower" x1="50" y1="60" x2="170" y2="190" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#BCAEFF" />
+      <stop offset="35%" stop-color="#8F78FF" />
+      <stop offset="75%" stop-color="#6547E6" />
+      <stop offset="100%" stop-color="#4225B5" />
+    </linearGradient>
+    <linearGradient id="sRim" x1="30" y1="20" x2="180" y2="180" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.95" />
+      <stop offset="35%" stop-color="#E2DCFF" stop-opacity="0.5" />
+      <stop offset="70%" stop-color="#8C74FF" stop-opacity="0.25" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.8" />
+    </linearGradient>
+    <filter id="sShadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="5" stdDeviation="6" flood-color="#0D0424" flood-opacity="0.65" />
+    </filter>
+  </defs>
+  <ellipse cx="100" cy="100" rx="86" ry="86" fill="#7B61FF" opacity="0.24" />
+  <g filter="url(#sShadow)">
+    <path d="M 107.71 32.8 L 115.7 33.08 L 130.57 36.93 L 144.89 45.19 L 152.6 51.8 L 154.26 51.8 L 170.78 40.24 L 182.62 33.35 L 157.84 60.34 L 145.44 76.04 L 144.07 75.21 L 139.66 69.15 L 129.47 60.07 L 121.76 56.21 L 116.25 54.56 L 110.19 53.46 L 100.83 53.46 L 90.36 55.66 L 81 60.07 L 74.94 64.47 L 68.05 71.36 L 61.99 80.72 L 58.69 89.53 L 57.59 95.04 L 57.59 107.71 L 58.14 108.81 L 40.79 123.96 L 39.96 123.13 L 37.21 113.22 L 36.66 94.49 L 38.31 88.43 L 38.31 85.68 L 41.61 76.31 L 46.57 66.95 L 50.98 60.89 L 63.92 47.95 L 71.08 42.99 L 79.9 38.58 L 90.91 34.73 L 99.72 33.08 L 107.71 32.8 Z" fill="url(#sUpper)" stroke="url(#sRim)" stroke-width="1.1" />
+    <path d="M 162.79 66.4 L 163.9 66.4 L 168.3 75.76 L 171.61 85.68 L 172.71 91.74 L 173.26 105.51 L 171.61 115.42 L 167.75 126.44 L 160.04 140.21 L 153.98 147.37 L 143.79 156.46 L 130.57 163.62 L 118.45 167.48 L 110.74 168.58 L 94.77 168.03 L 83.2 165.27 L 79.34 163.62 L 71.63 159.76 L 52.08 142.96 L 33.63 145.99 L 15.17 157.84 L 35.28 138.28 L 69.43 107.44 L 85.95 95.87 L 95.59 87.88 L 94.49 90.64 L 80.17 107.71 L 73.84 134.43 L 83.2 142.69 L 90.36 145.99 L 103.03 148.2 L 112.94 147.65 L 122.86 144.89 L 129.47 141.59 L 139.11 133.6 L 147.37 122.03 L 150.68 113.22 L 151.78 107.71 L 151.78 95.04 L 150.68 89.53 L 148.47 84.03 Z" fill="url(#sLower)" stroke="url(#sRim)" stroke-width="1.0" />
+  </g>
+</svg>

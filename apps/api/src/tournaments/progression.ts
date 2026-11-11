@@ -12,7 +12,6 @@ import {
   matches,
   matchParticipants,
   matchResults,
-  tournamentRounds,
   tournaments,
 } from "@onyx/db";
 

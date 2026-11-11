@@ -3,7 +3,6 @@ import {
   CalendarDays,
   Plus,
   MapPin,
-  Clock,
   Users,
   Trophy,
   Check,
@@ -14,7 +13,6 @@ import {
   X,
   AlertCircle,
   RefreshCw,
-  UserCheck,
   Edit3,
   Trash2,
   Download,
@@ -94,13 +92,13 @@ export function getSampleRewardGamesImage(): string {
 }
 
 const DEFAULT_PRIZE_POOL: EventPrizePoolData = {
-  totalPurse: "₹50,000 INR",
-  tagline: "Total Cash Purse & Certificates across all tournaments",
-  distribution: "1st Place: ₹25,000 (50%) • 2nd Place: ₹15,000 (30%) • 3rd Place: ₹10,000 (20%)",
-  gameRewardsTitle: "Bonus Game Key Rewards for Winners",
-  gameRewardsDescription: "Podium finishers receive their choice of verified original Steam/PS5 game keys from the reward pool! Check the game titles in the image showcase below.",
+  totalPurse: "",
+  tagline: "Official event awards and recognitions to be announced",
+  distribution: "Certificates, medals, and purse allocations confirmed upon event registration close.",
+  gameRewardsTitle: "Awards & Recognition",
+  gameRewardsDescription: "Official certificates, badges, and recognition are awarded upon tournament conclusion.",
   rewardGamesImage: null,
-  partners: ["DTU Sports Council", "Red Bull", "Monster Energy"],
+  partners: ["DTU Esports Council"],
 };
 
 function getEventPrizePool(event: Event | null): EventPrizePoolData {
@@ -188,9 +186,10 @@ interface EventsViewProps {
   apiUrl: string;
   userRole?: string;
   onNavigateToTournaments?: () => void;
+  initialEventId?: string;
 }
 
-export function EventsView({ organisationId, apiUrl, userRole, onNavigateToTournaments }: EventsViewProps) {
+export function EventsView({ organisationId, apiUrl, userRole, onNavigateToTournaments, initialEventId }: EventsViewProps) {
   const canCreate = canCreateEvents(userRole);
   const canEditPrize = canEditPrizePool(userRole);
   const [eventsList, setEventsList] = useState<Event[]>([]);
@@ -279,12 +278,28 @@ const FALLBACK_DEFAULT_EVENTS: Event[] = [
   },
 ];
 
+  useEffect(() => {
+    if (initialEventId && eventsList.length > 0) {
+      const match = eventsList.find((e) => e.id === initialEventId || e.slug === initialEventId);
+      if (match) {
+        setSelectedEvent(match);
+      }
+    }
+  }, [initialEventId, eventsList]);
+
   const loadEvents = async () => {
     try {
       setLoading(true);
       const res = await api("/events");
       if (res.events && res.events.length > 0) {
         setEventsList(res.events);
+        if (initialEventId) {
+          const match = res.events.find((e: Event) => e.id === initialEventId || e.slug === initialEventId);
+          if (match) {
+            setSelectedEvent(match);
+            return;
+          }
+        }
         if (!selectedEvent) setSelectedEvent(res.events[0]);
       } else {
         setEventsList(FALLBACK_DEFAULT_EVENTS);
@@ -389,7 +404,7 @@ const FALLBACK_DEFAULT_EVENTS: Event[] = [
       rewardGamesImage: editRewardGamesImage,
       partners: editPartners
         ? editPartners.split(",").map((p) => p.trim()).filter(Boolean)
-        : ["DTU Sports Council", "Red Bull", "Monster Energy"],
+        : ["DTU Esports Council"],
     };
 
     try {

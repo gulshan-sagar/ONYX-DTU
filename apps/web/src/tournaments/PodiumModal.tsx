@@ -1,14 +1,10 @@
 import { useEffect, useState } from "react";
 import {
   Trophy,
-  Medal,
   Award,
   Crown,
   Printer,
   X,
-  Share2,
-  CheckCircle2,
-  Sparkles,
   ShieldCheck,
   FileDown,
 } from "lucide-react";

@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>ONYX Official Brand Assets & Download Center</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      background: radial-gradient(circle at 50% 15%, #15102a 0%, #080614 60%, #030208 100%);
+      color: #FFFFFF;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      min-height: 100vh;
+    }
+
+    .glass-panel {
+      background: rgba(18, 14, 38, 0.7);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(139, 92, 246, 0.18);
+    }
+
+    .glass-card {
+      background: rgba(22, 17, 46, 0.55);
+      border: 1px solid rgba(139, 92, 246, 0.15);
+      transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .glass-card:hover {
+      border-color: rgba(167, 139, 250, 0.45);
+      transform: translateY(-3px);
+      box-shadow: 0 12px 30px -10px rgba(124, 58, 237, 0.35);
+    }
+
+    .checker-bg {
+      background-color: #0b081a;
+      background-image: 
+        linear-gradient(45deg, #130e2c 25%, transparent 25%), 
+        linear-gradient(-45deg, #130e2c 25%, transparent 25%), 
+        linear-gradient(45deg, transparent 75%, #130e2c 75%), 
+        linear-gradient(-45deg, transparent 75%, #130e2c 75%);
+      background-size: 20px 20px;
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
+    }
+
+    .light-bg {
+      background: #F8FAFC !important;
+    }
+  </style>
+</head>
+<body class="p-6 md:p-12 flex flex-col items-center">
+  <!-- Header Section -->
+  <header class="max-w-6xl w-full text-center mb-10">
+    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-purple-900/40 border border-purple-500/30 text-purple-300 mb-3">
+      <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+      Official Ground-Truth Release • Slender Semicircles (1:1 Match)
+    </div>
+    <h1 class="text-3xl md:text-5xl font-black tracking-tight bg-gradient-to-r from-white via-purple-100 to-indigo-300 bg-clip-text text-transparent">
+      ONYX Brand Kit & Downloads
+    </h1>
+    <p class="text-slate-400 text-sm md:text-base mt-2 max-w-2xl mx-auto">
+      Official vector and raster assets ready for Discord, YouTube, Twitch, web, merchandise, print, slides, and platforms.
+    </p>
+
+    <!-- Quick Download All ZIP Button -->
+    <div class="mt-6 flex flex-wrap items-center justify-center gap-4">
+      <a href="ONYX_Official_Brand_Kit.zip" download="ONYX_Official_Brand_Kit.zip" class="px-6 py-3.5 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 font-bold text-sm text-white transition flex items-center gap-2.5 shadow-xl shadow-purple-900/40 border border-purple-400/30">
+        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
+        Download Full Brand Kit (.ZIP)
+      </a>
+
+      <!-- Background Checker Toggle -->
+      <div class="inline-flex rounded-xl p-1 bg-purple-950/60 border border-purple-500/20 text-xs font-semibold">
+        <button id="btnBgDark" class="px-3 py-1.5 rounded-lg bg-purple-700 text-white">Dark Space</button>
+        <button id="btnBgCheck" class="px-3 py-1.5 rounded-lg text-slate-300 hover:text-white">Transparent Grid</button>
+        <button id="btnBgLight" class="px-3 py-1.5 rounded-lg text-slate-300 hover:text-white">Clean Light</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Asset Cards Grid -->
+  <main class="max-w-6xl w-full grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+
+    <!-- Card 1: Spatial 3D Metallic -->
+    <div class="glass-card rounded-2xl p-6 flex flex-col justify-between">
+      <div>
+        <div class="flex items-center justify-between mb-3">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-purple-300 bg-purple-950/70 border border-purple-500/30 px-2.5 py-0.5 rounded-full">Primary Official Emblem</span>
+          <span class="text-xs text-slate-400">Ref 1 Replica</span>
+        </div>
+        <div class="preview-box h-52 rounded-xl flex items-center justify-center p-4 checker-bg mb-4 border border-purple-500/10 transition-colors">
+          <img src="png/onyx-logo-spatial-3d-512.png" alt="Spatial 3D" class="max-h-44 max-w-44 object-contain filter drop-shadow-xl" />
+        </div>
+        <h3 class="text-base font-bold text-white">Spatial 3D Metallic Emblem</h3>
+        <p class="text-xs text-slate-400 mt-1 leading-relaxed">
+          The signature metallic lavender & violet spatial finish with specular rim lighting and ambient atmospheric glow.
+        </p>
+      </div>
+
+      <div class="mt-5 pt-4 border-t border-purple-500/15 flex flex-col gap-2">
+        <div class="grid grid-cols-2 gap-2">
+          <a href="png/onyx-logo-spatial-3d-4k.png" download class="py-2 px-3 rounded-lg bg-purple-900/40 hover:bg-purple-800/60 border border-purple-500/30 text-xs font-semibold text-center transition">
+            ⬇ 4K PNG (2048)
+          </a>
+          <a href="svg/onyx-logo-spatial-3d.svg" download class="py-2 px-3 rounded-lg bg-indigo-900/40 hover:bg-indigo-800/60 border border-indigo-500/30 text-xs font-semibold text-center transition">
+            ⬇ Vector SVG
+          </a>
+        </div>
+        <div class="flex items-center justify-between text-[11px] text-slate-400 px-1 pt-1">
+          <span>Other sizes:</span>
+          <div class="flex gap-2">
+            <a href="png/onyx-logo-spatial-3d-1024.png" download class="hover:text-purple-300 underline">1024</a>
+            <a href="png/onyx-logo-spatial-3d-512.png" download class="hover:text-purple-300 underline">512</a>
+            <a href="png/onyx-logo-spatial-3d-256.png" download class="hover:text-purple-300 underline">256</a>
+            <a href="png/onyx-logo-spatial-3d-128.png" download class="hover:text-purple-300 underline">128</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Card 2: Cyberpunk Neon Red -->
+    <div class="glass-card rounded-2xl p-6 flex flex-col justify-between">
+      <div>
+        <div class="flex items-center justify-between mb-3">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-rose-300 bg-rose-950/70 border border-rose-500/30 px-2.5 py-0.5 rounded-full">High-Contrast Glow</span>
+          <span class="text-xs text-slate-400">Ref 2 Replica</span>
+        </div>
+        <div class="preview-box h-52 rounded-xl flex items-center justify-center p-4 checker-bg mb-4 border border-rose-500/10 transition-colors">
+          <img src="png/onyx-logo-cyber-red-512.png" alt="Cyber Red" class="max-h-44 max-w-44 object-contain filter drop-shadow-xl" />
+        </div>
+        <h3 class="text-base font-bold text-white">Cyberpunk Neon Red Emblem</h3>
+        <p class="text-xs text-slate-400 mt-1 leading-relaxed">
+          Aggressive high-contrast red neon aura with pure white core. Ideal for dark esports streaming overlays and combat HUDs.
+        </p>
+      </div>
+
+      <div class="mt-5 pt-4 border-t border-purple-500/15 flex flex-col gap-2">
+        <div class="grid grid-cols-2 gap-2">
+          <a href="png/onyx-logo-cyber-red-4k.png" download class="py-2 px-3 rounded-lg bg-rose-900/40 hover:bg-rose-800/60 border border-rose-500/30 text-xs font-semibold text-center transition">
+            ⬇ 4K PNG (2048)
+          </a>
+          <a href="svg/onyx-logo-cyber-red.svg" download class="py-2 px-3 rounded-lg bg-indigo-900/40 hover:bg-indigo-800/60 border border-indigo-500/30 text-xs font-semibold text-center transition">
+            ⬇ Vector SVG
+          </a>
+        </div>
+        <div class="flex items-center justify-between text-[11px] text-slate-400 px-1 pt-1">
+          <span>Other sizes:</span>
+          <div class="flex gap-2">
+            <a href="png/onyx-logo-cyber-red-1024.png" download class="hover:text-rose-300 underline">1024</a>
+            <a href="png/onyx-logo-cyber-red-512.png" download class="hover:text-rose-300 underline">512</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Card 3: Monochrome Clean White -->
+    <div class="glass-card rounded-2xl p-6 flex flex-col justify-between">
+      <div>
+        <div class="flex items-center justify-between mb-3">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-200 bg-slate-800/80 border border-slate-600/40 px-2.5 py-0.5 rounded-full">Universal Clean White</span>
+          <span class="text-xs text-slate-400">Ref 3 Replica</span>
+        </div>
+        <div class="preview-box h-52 rounded-xl flex items-center justify-center p-4 checker-bg mb-4 border border-slate-500/10 transition-colors">
+          <img src="png/onyx-logo-monochrome-white-512.png" alt="Monochrome White" class="max-h-44 max-w-44 object-contain filter drop-shadow-md" />
+        </div>
+        <h3 class="text-base font-bold text-white">Monochrome Pure White</h3>
+        <p class="text-xs text-slate-400 mt-1 leading-relaxed">
+          Clean solid white silhouette on transparent background. Essential for dark video watermarks, jerseys, and stream banners.
+        </p>
+      </div>
+
+      <div class="mt-5 pt-4 border-t border-purple-500/15 flex flex-col gap-2">
+        <div class="grid grid-cols-2 gap-2">
+          <a href="png/onyx-logo-monochrome-white-4k.png" download class="py-2 px-3 rounded-lg bg-slate-800/70 hover:bg-slate-700/80 border border-slate-500/30 text-xs font-semibold text-center transition">
+            ⬇ 4K PNG (2048)
+          </a>
+          <a href="svg/onyx-logo-monochrome-white.svg" download class="py-2 px-3 rounded-lg bg-indigo-900/40 hover:bg-indigo-800/60 border border-indigo-500/30 text-xs font-semibold text-center transition">
+            ⬇ Vector SVG
+          </a>
+        </div>
+        <div class="flex items-center justify-between text-[11px] text-slate-400 px-1 pt-1">
+          <span>Other sizes:</span>
+          <div class="flex gap-2">
+            <a href="png/onyx-logo-monochrome-white-1024.png" download class="hover:text-purple-300 underline">1024</a>
+            <a href="png/onyx-logo-monochrome-white-512.png" download class="hover:text-purple-300 underline">512</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Card 4: Monochrome Solid Black -->
+    <div class="glass-card rounded-2xl p-6 flex flex-col justify-between">
+      <div>
+        <div class="flex items-center justify-between mb-3">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-300 bg-slate-900/80 border border-slate-700/50 px-2.5 py-0.5 rounded-full">Print & Light Media</span>
+          <span class="text-xs text-slate-400">Solid Black</span>
+        </div>
+        <div class="preview-box h-52 rounded-xl flex items-center justify-center p-4 checker-bg mb-4 border border-slate-500/10 transition-colors">
+          <img src="png/onyx-logo-monochrome-black-512.png" alt="Monochrome Black" class="max-h-44 max-w-44 object-contain" />
+        </div>
+        <h3 class="text-base font-bold text-white">Monochrome Solid Black</h3>
+        <p class="text-xs text-slate-400 mt-1 leading-relaxed">
+          Solid black silhouette on transparent background. Engineered for white paper, official documents, PDFs, and physical letterheads.
+        </p>
+      </div>
+
+      <div class="mt-5 pt-4 border-t border-purple-500/15 flex flex-col gap-2">
+        <div class="grid grid-cols-2 gap-2">
+          <a href="png/onyx-logo-monochrome-black-4k.png" download class="py-2 px-3 rounded-lg bg-slate-900/80 hover:bg-slate-800 border border-slate-700 text-xs font-semibold text-center transition">
+            ⬇ 4K PNG (2048)
+          </a>
+          <a href="svg/onyx-logo-monochrome-black.svg" download class="py-2 px-3 rounded-lg bg-indigo-900/40 hover:bg-indigo-800/60 border border-indigo-500/30 text-xs font-semibold text-center transition">
+            ⬇ Vector SVG
+          </a>
+        </div>
+        <div class="flex items-center justify-between text-[11px] text-slate-400 px-1 pt-1">
+          <span>Other sizes:</span>
+          <div class="flex gap-2">
+            <a href="png/onyx-logo-monochrome-black-1024.png" download class="hover:text-purple-300 underline">1024</a>
+            <a href="png/onyx-logo-monochrome-black-512.png" download class="hover:text-purple-300 underline">512</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Card 5: Full Brand Lockup -->
+    <div class="glass-card rounded-2xl p-6 flex flex-col justify-between md:col-span-2">
+      <div>
+        <div class="flex items-center justify-between mb-3">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-purple-300 bg-purple-950/70 border border-purple-500/30 px-2.5 py-0.5 rounded-full">Full Wordmark Lockup</span>
+          <span class="text-xs text-slate-400">Horizontal Banner</span>
+        </div>
+        <div class="preview-box h-52 rounded-xl flex items-center justify-center p-4 checker-bg mb-4 border border-purple-500/10 transition-colors">
+          <img src="png/onyx-logo-full-lockup-1500.png" alt="Brand Lockup" class="max-h-40 max-w-full object-contain filter drop-shadow-xl" />
+        </div>
+        <h3 class="text-base font-bold text-white">Full Brand Lockup (Emblem + Typography)</h3>
+        <p class="text-xs text-slate-400 mt-1 leading-relaxed">
+          Complete horizontal presentation mark: 3D Spatial Emblem + "ONYX 2.0" + "ESPORTS OPERATIONS" subtitle.
+        </p>
+      </div>
+
+      <div class="mt-5 pt-4 border-t border-purple-500/15 flex items-center justify-between gap-4">
+        <div class="flex gap-3">
+          <a href="png/onyx-logo-full-lockup-4k.png" download class="py-2.5 px-4 rounded-lg bg-purple-600 hover:bg-purple-500 text-xs font-bold text-white transition">
+            ⬇ 4K PNG (3000x1000)
+          </a>
+          <a href="svg/onyx-logo-full-lockup.svg" download class="py-2.5 px-4 rounded-lg bg-indigo-900/50 hover:bg-indigo-800/70 border border-indigo-500/40 text-xs font-semibold transition">
+            ⬇ Vector SVG
+          </a>
+        </div>
+        <a href="png/onyx-logo-full-lockup-1500.png" download class="text-xs text-purple-300 hover:underline">
+          1500x500 PNG
+        </a>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Interactive Background Toggle Script -->
+  <script>
+    const btnDark = document.getElementById('btnBgDark');
+    const btnCheck = document.getElementById('btnBgCheck');
+    const btnLight = document.getElementById('btnBgLight');
+    const boxes = document.querySelectorAll('.preview-box');
+
+    function setBg(type) {
+      btnDark.className = 'px-3 py-1.5 rounded-lg text-slate-300 hover:text-white';
+      btnCheck.className = 'px-3 py-1.5 rounded-lg text-slate-300 hover:text-white';
+      btnLight.className = 'px-3 py-1.5 rounded-lg text-slate-300 hover:text-white';
+
+      boxes.forEach(box => {
+        box.classList.remove('checker-bg', 'light-bg');
+        box.style.background = '';
+        if (type === 'dark') {
+          box.style.background = '#0a0718';
+          btnDark.className = 'px-3 py-1.5 rounded-lg bg-purple-700 text-white';
+        } else if (type === 'check') {
+          box.classList.add('checker-bg');
+          btnCheck.className = 'px-3 py-1.5 rounded-lg bg-purple-700 text-white';
+        } else if (type === 'light') {
+          box.classList.add('light-bg');
+          btnLight.className = 'px-3 py-1.5 rounded-lg bg-purple-700 text-white';
+        }
+      });
+    }
+
+    btnDark.addEventListener('click', () => setBg('dark'));
+    btnCheck.addEventListener('click', () => setBg('check'));
+    btnLight.addEventListener('click', () => setBg('light'));
+  </script>
+</body>
+</html>

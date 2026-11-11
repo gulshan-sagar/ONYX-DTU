@@ -1,15 +1,20 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { db, playerProfiles } from "@onyx/db";
+import { eq } from "drizzle-orm";
+import { db, playerProfiles, user } from "@onyx/db";
 import { sendTransactionalEmail, createActionEmailHtml } from "./email";
 
 const webUrl = process.env.WEB_URL ?? "http://localhost:5173";
 const isProduction = process.env.NODE_ENV === "production";
+const requireEmailVerification = process.env.REQUIRE_EMAIL_VERIFICATION === "true";
 const googleIsConfigured = Boolean(
   process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET,
 );
+const discordIsConfigured = Boolean(
+  process.env.DISCORD_CLIENT_ID && process.env.DISCORD_CLIENT_SECRET,
+);
 
-type EmailAction = { user: { email: string }; url: string };
+type EmailAction = { user: { email: string }; url: string; token?: string };
 type NewAuthUser = { id: string; name: string; email: string };
 
 if (!process.env.BETTER_AUTH_SECRET || process.env.BETTER_AUTH_SECRET.length < 32) {
@@ -20,28 +25,40 @@ export const auth = betterAuth({
   appName: "ONYX Platform",
   baseURL: process.env.BETTER_AUTH_URL ?? "http://localhost:8787",
   secret: process.env.BETTER_AUTH_SECRET,
-  trustedOrigins: [webUrl],
+  trustedOrigins: (process.env.WEB_URL ?? "http://localhost:5173")
+    .split(",")
+    .map((o) => o.trim())
+    .filter(Boolean),
   database: drizzleAdapter(db, { provider: "pg" }),
   emailAndPassword: {
     enabled: true,
-    requireEmailVerification: true,
-    sendResetPassword: async ({ user, url }: EmailAction) => {
+    requireEmailVerification,
+    sendResetPassword: async ({ user: authUser, url, token }: EmailAction) => {
+      const webResetUrl = token ? `${webUrl}/reset-password?token=${token}` : url;
+      console.info("[AUTH] Password reset email requested.");
       await sendTransactionalEmail({
-        to: user.email,
+        to: authUser.email,
         subject: "Reset your ONYX Platform password",
-        html: createActionEmailHtml("Reset your password", url, "Reset password"),
+        html: createActionEmailHtml("Reset your password", webResetUrl, "Reset password"),
+        directUrl: webResetUrl,
+        token,
+        type: "reset-password",
       });
     },
   },
   emailVerification: {
     sendOnSignUp: true,
-    sendOnSignIn: true,
+    sendOnSignIn: false,
     autoSignInAfterVerification: true,
-    sendVerificationEmail: async ({ user, url }: EmailAction) => {
+    sendVerificationEmail: async ({ user: authUser, url, token }: EmailAction) => {
+      console.info("[AUTH] Verification email requested.");
       await sendTransactionalEmail({
-        to: user.email,
+        to: authUser.email,
         subject: "Verify your ONYX Platform email",
         html: createActionEmailHtml("Verify your email address", url, "Verify email"),
+        directUrl: url,
+        token,
+        type: "verify-email",
       });
     },
   },
@@ -52,15 +69,26 @@ export const auth = betterAuth({
     },
     encryptOAuthTokens: true,
   },
-  socialProviders: googleIsConfigured
-    ? {
-        google: {
-          clientId: process.env.GOOGLE_CLIENT_ID!,
-          clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
-          requireEmailVerification: true,
-        },
-      }
-    : {},
+  socialProviders: {
+    ...(googleIsConfigured
+      ? {
+          google: {
+            clientId: process.env.GOOGLE_CLIENT_ID!,
+            clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
+            requireEmailVerification: true,
+          },
+        }
+      : {}),
+    ...(discordIsConfigured
+      ? {
+          discord: {
+            clientId: process.env.DISCORD_CLIENT_ID!,
+            clientSecret: process.env.DISCORD_CLIENT_SECRET!,
+            requireEmailVerification: true,
+          },
+        }
+      : {}),
+  },
   advanced: {
     defaultCookieAttributes: {
       sameSite: isProduction ? "none" : "lax",
@@ -71,11 +99,18 @@ export const auth = betterAuth({
   databaseHooks: {
     user: {
       create: {
-        after: async (user: NewAuthUser) => {
-          const displayName = user.name.trim() || user.email.split("@")[0] || "Player";
+        after: async (newUser: NewAuthUser) => {
+          if (!requireEmailVerification) {
+            // Auto-verify email when verification is not strictly enforced so users can sign in immediately
+            await db
+              .update(user)
+              .set({ emailVerified: true })
+              .where(eq(user.id, newUser.id));
+          }
+          const displayName = newUser.name.trim() || newUser.email.split("@")[0] || "Player";
           await db
             .insert(playerProfiles)
-            .values({ userId: user.id, displayName: displayName.slice(0, 80) })
+            .values({ userId: newUser.id, displayName: displayName.slice(0, 80) })
             .onConflictDoNothing({ target: playerProfiles.userId });
         },
       },
@@ -85,5 +120,6 @@ export const auth = betterAuth({
 
 export const authConfiguration = {
   googleEnabled: googleIsConfigured,
+  discordEnabled: discordIsConfigured,
+  requireEmailVerification,
 };
-

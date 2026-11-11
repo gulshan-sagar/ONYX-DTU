@@ -100,27 +100,20 @@ export function openPlayerProfile(profileData: Partial<PublicPlayerProfile> & { 
   const winRate = profileData.winRate ?? cached?.winRate ?? Math.round((wins / Math.max(1, totalMatches)) * 100);
   const streak = profileData.streak ?? cached?.streak ?? (wins > losses ? `${Math.min(wins, 6)}W` : "1W");
 
-  // Lead organizer check
-  const isLeadOwner =
-    profileData.displayName.toLowerCase().includes("gulshan") ||
-    (profileData.gamerTag && profileData.gamerTag.toLowerCase().includes("sagar"));
-
   const fullProfile: PublicPlayerProfile = {
     userId: profileData.userId ?? cached?.userId,
-    displayName: isLeadOwner ? "Gulshan Sagar" : profileData.displayName,
+    displayName: profileData.displayName,
     gamerTag: profileData.gamerTag ?? cached?.gamerTag ?? profileData.displayName.toLowerCase().replace(/\s+/g, "_").slice(0, 20),
-    avatarUrl: profileData.avatarUrl ?? cached?.avatarUrl ?? (isLeadOwner ? "avatar:cyber-ninja" : null),
+    avatarUrl: profileData.avatarUrl ?? cached?.avatarUrl ?? null,
     bio:
       profileData.bio ??
       cached?.bio ??
-      (isLeadOwner
-        ? "President & Lead Organizer, ONYX DTU Esports Directorate. Collegiate competitive gaming lead & tournament director."
-        : "Competitive esports athlete at Delhi Technological University. Practicing for collegiate tournaments and scrims."),
-    role: profileData.role ?? cached?.role ?? (isLeadOwner ? "President & Lead Organizer" : "Verified Competitor"),
+      "Competitive esports athlete at Delhi Technological University. Practicing for collegiate tournaments and scrims.",
+    role: profileData.role ?? cached?.role ?? "Verified Competitor",
     department:
       profileData.department ??
       cached?.department ??
-      (isLeadOwner ? "DTU Esports Directorate" : "Computer Engineering (COE)"),
+      "Computer Engineering (COE)",
     batch: profileData.batch ?? cached?.batch ?? "2026",
     rating: elo,
     tier: profileData.tier ?? cached?.tier ?? tierInfo.tier,
@@ -133,24 +126,22 @@ export function openPlayerProfile(profileData: Partial<PublicPlayerProfile> & { 
     primaryGame:
       profileData.primaryGame ??
       cached?.primaryGame ??
-      (isLeadOwner ? "Valorant / Tekken 7" : "Valorant"),
+      "Valorant",
     mainRole:
       profileData.mainRole ??
       cached?.mainRole ??
-      (isLeadOwner ? "Tournament Director & Duelist" : "Flex / Initiator"),
+      "Flex / Initiator",
     gamingAccounts: {
-      riot: isLeadOwner ? "ONYX_Sagar#DTU" : `${profileData.gamerTag || "Player"}#DTU`,
-      discord: isLeadOwner ? "gulshan_sagar" : `${profileData.gamerTag || "player"}_dtu`,
-      steam: isLeadOwner ? "sagar_lead" : undefined,
+      riot: profileData.gamingAccounts?.riot ?? cached?.gamingAccounts?.riot ?? `${profileData.gamerTag || "Player"}#DTU`,
+      discord: profileData.gamingAccounts?.discord ?? cached?.gamingAccounts?.discord ?? `${profileData.gamerTag || "player"}_dtu`,
+      steam: profileData.gamingAccounts?.steam ?? cached?.gamingAccounts?.steam,
       ...cached?.gamingAccounts,
       ...profileData.gamingAccounts,
     },
     badges:
       profileData.badges ??
       cached?.badges ??
-      (isLeadOwner
-        ? ["President & Founder", "Lead Tournament Organizer", "Campus #1 Honor", "Verified Director"]
-        : ["DTU Verified Competitor", "LAN Tournament Finalist", "Fair Play Certified"]),
+      ["DTU Verified Competitor", "LAN Tournament Finalist", "Fair Play Certified"],
   };
 
   registerPlayerProfile(fullProfile);

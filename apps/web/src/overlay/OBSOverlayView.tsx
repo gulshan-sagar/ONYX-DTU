@@ -1,14 +1,8 @@
 import { useEffect, useState } from "react";
 import {
-  Gamepad2,
-  Trophy,
-  Swords,
   Copy,
   Check,
   Radio,
-  Eye,
-  RefreshCw,
-  ExternalLink,
   Sliders,
 } from "lucide-react";
 
@@ -46,7 +40,6 @@ export function OBSOverlayView({
   const [hideControls, setHideControls] = useState(false);
   const [matchData, setMatchData] = useState<MatchDetail | null>(null);
   const [announcements, setAnnouncements] = useState<string[]>([]);
-  const [loading, setLoading] = useState(false);
 
   // Load live match data
   const fetchLiveMatch = async () => {

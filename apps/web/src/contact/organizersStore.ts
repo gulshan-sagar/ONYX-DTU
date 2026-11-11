@@ -20,38 +20,6 @@ export const DEFAULT_ORGANIZERS: OrganizerContact[] = [
     email: "onyxplatforms.gg@gmail.com",
     badge: "PRESIDENT & OWNER",
   },
-  {
-    id: "org-tournaments-ops",
-    designation: "Tournament Operations Director",
-    name: "Aryan Sharma",
-    phone: "+91 98111 22334",
-    email: "aryan.tournaments@dtu.ac.in",
-    badge: "BRACKETS & SEEDING",
-  },
-  {
-    id: "org-tech-lan",
-    designation: "Technical & LAN Stations Lead",
-    name: "Rohan Verma",
-    phone: "+91 99222 33445",
-    email: "rohan.tech@dtu.ac.in",
-    badge: "HARDWARE & OBS",
-  },
-  {
-    id: "org-grievance-arb",
-    designation: "Player Grievances & Disputes Head",
-    name: "Ananya Gupta",
-    phone: "+91 97333 44556",
-    email: "ananya.grievance@dtu.ac.in",
-    badge: "ARBITRATION",
-  },
-  {
-    id: "org-broadcast-live",
-    designation: "Broadcast & Live Production",
-    name: "Devansh Joshi",
-    phone: "+91 98444 55667",
-    email: "devansh.broadcast@dtu.ac.in",
-    badge: "CASTER BOOTH",
-  },
 ];
 
 const STORAGE_KEY = "onyx_organizers_directory";
@@ -106,22 +74,12 @@ export function resetStoredOrganizers(): OrganizerContact[] {
   return DEFAULT_ORGANIZERS;
 }
 
-export function isUserOwner(userRole?: string, userName?: string, userEmail?: string): boolean {
+export function isUserOwner(userRole?: string): boolean {
   const role = (userRole || "").toLowerCase().trim();
-  if (role === "owner") return true;
+  return role === "owner";
+}
 
-  const email = (userEmail || "").toLowerCase().trim();
-  if (
-    email === "onyxplatforms.gg@gmail.com" ||
-    email === "gulshansagar251201@gmail.com"
-  ) {
-    return true;
-  }
-
-  const name = (userName || "").toLowerCase().trim();
-  if (name.includes("gulshan") && name.includes("sagar")) {
-    return true;
-  }
-
-  return false;
+export function isUserAdminOrOwner(userRole?: string): boolean {
+  const role = (userRole || "").toLowerCase().trim();
+  return role === "admin" || role === "owner";
 }

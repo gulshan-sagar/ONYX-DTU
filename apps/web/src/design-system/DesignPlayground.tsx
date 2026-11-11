@@ -3,24 +3,19 @@ import {
   Sun,
   Moon,
   Laptop,
-  Radio,
   Sliders,
   Volume2,
   Check,
   Sparkles,
   Trophy,
-  Shield,
   Layers,
   Zap,
-  ArrowRight,
-  Maximize2,
   X,
-  Play,
-  RotateCcw,
   ExternalLink,
   Copy,
 } from "lucide-react";
 import { useAppearance, AppearanceMode } from "./AppearanceContext";
+import { useTheme } from "../theme/ThemeContext";
 import { GAME_THEMES, GameThemeConfig } from "./game-themes";
 import { soundFX } from "../audio/soundFX";
 import { OnyxLogo, OnyxMark, OnyxLogoTheme } from "../components/OnyxLogo";
@@ -28,6 +23,7 @@ import { OnyxAnimatedLogo, OnyxAnimationVariant } from "../components/OnyxAnimat
 
 export function DesignPlayground({ onClose }: { onClose?: () => void }) {
   const { appearance, resolvedAppearance, setAppearance } = useAppearance();
+  const { setTheme } = useTheme();
   const [activeTab, setActiveTab] = useState<"surfaces" | "controls" | "games" | "motion" | "logo">("logo");
   const [logoTheme, setLogoTheme] = useState<OnyxLogoTheme>("spatial");
   const [animVariant, setAnimVariant] = useState<OnyxAnimationVariant>("floating");
@@ -674,6 +670,7 @@ export function DesignPlayground({ onClose }: { onClose?: () => void }) {
                     onClick={() => {
                       soundFX.playClick();
                       setSelectedGame(g.id);
+                      setTheme(g.id as any);
                     }}
                     className={`p-3 rounded-lg border text-left transition-all ${
                       isSelected

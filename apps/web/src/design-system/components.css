@@ -27,13 +27,16 @@ html, body {
 /* === THEME BACKGROUND CANVAS LAYER ===================================== */
 .onyx-bg-canvas-layer {
   position: fixed;
-  inset: 0;
+  inset: -20px;
   z-index: 0;
   pointer-events: none;
   background-image: var(--onyx-theme-bg-overlay), var(--onyx-theme-bg-image);
   background-size: cover;
   background-position: center top;
   background-repeat: no-repeat;
+  filter: blur(15px);
+  -webkit-filter: blur(15px);
+  transform: scale(1.05);
   transition: background-image 400ms cubic-bezier(0.16, 1, 0.3, 1), opacity 400ms ease;
 }
 
@@ -119,15 +122,14 @@ html, body {
   border-radius: 24px;
   border: 1px solid rgba(255, 255, 255, 0.16);
   background: linear-gradient(165deg, rgba(16, 25, 36, 0.52) 0%, rgba(10, 16, 24, 0.40) 100%);
-  padding: 20px 14px 16px;
+  padding: 18px 14px 14px;
   display: flex;
   flex-direction: column;
   z-index: 40;
   pointer-events: auto;
   backdrop-filter: blur(24px) saturate(190%);
   -webkit-backdrop-filter: blur(24px) saturate(190%);
-  overflow-y: auto;
-  overflow-x: hidden;
+  overflow: visible;
   box-shadow: 0 16px 48px -6px rgba(0, 0, 0, 0.60),
               0 0 28px var(--theme-glow, rgba(255, 38, 63, 0.18)),
               inset 0 1.5px 1.5px rgba(255, 255, 255, 0.25),
@@ -138,16 +140,55 @@ html, body {
               opacity 320ms cubic-bezier(0.16, 1, 0.3, 1),
               box-shadow 420ms cubic-bezier(0.16, 1, 0.3, 1);
   will-change: transform, opacity;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.15) transparent;
 }
 
-.onyx-sidebar::-webkit-scrollbar {
-  width: 4px;
+/* Internal Inset Scroll Area for Sidebar Navigation: strictly contained inside panel */
+.onyx-sidebar-nav-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  margin: 6px 0;
+  padding-right: 4px;
+  margin-left: -12px;
+  padding-left: 12px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
 }
-.onyx-sidebar::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.15);
-  border-radius: 4px;
+
+.onyx-sidebar-nav-scroll::-webkit-scrollbar {
+  width: 5px;
+}
+
+.onyx-sidebar-nav-scroll::-webkit-scrollbar-track {
+  background: transparent;
+  margin: 6px 0;
+  border-radius: 9999px;
+}
+
+.onyx-sidebar-nav-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.18);
+  border-radius: 9999px;
+  transition: background 200ms ease;
+}
+
+.onyx-sidebar-nav-scroll::-webkit-scrollbar-thumb:hover {
+  background: var(--onyx-accent, #FF263F);
+}
+
+[data-appearance="light"] .onyx-sidebar-nav-scroll::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.18);
+}
+
+/* Eliminate oversized or bleeding native Windows scrollbar arrow buttons across panels */
+.onyx-sidebar::-webkit-scrollbar-button,
+.onyx-sidebar-nav-scroll::-webkit-scrollbar-button,
+.onyx-tactile-scroll::-webkit-scrollbar-button,
+.onyx-search-results::-webkit-scrollbar-button,
+.onyx-modal-panel::-webkit-scrollbar-button {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
 }
 
 /* Sidebar hidden state (desktop & laptop smooth GPU slide-out) */
@@ -371,13 +412,25 @@ html, body {
 
 /* Active Navigation Item (Authoritative ONYX Red Pill with 3D Specular Highlight and Contour Glow) */
 .onyx-nav-item.active {
-  background: linear-gradient(135deg, rgba(255, 38, 63, 0.94) 0%, rgba(205, 20, 42, 0.86) 100%);
+  background: linear-gradient(
+    135deg,
+    rgba(255, 38, 63, 0.94) 0%,
+    rgba(205, 20, 42, 0.86) 100%
+  );
+
   color: #FFFFFF;
-  border: 1px solid rgba(255, 140, 160, 0.45);
-  box-shadow: 0 6px 22px -2px rgba(255, 38, 63, 0.55),
-              0 0 20px rgba(255, 38, 63, 0.40),
-              inset 0 1.5px 1px 0 rgba(255, 255, 255, 0.50),
-              inset 0 -1px 1.5px 0 rgba(0, 0, 0, 0.40);
+
+  /* Softer, almost invisible contour */
+  border: 1px solid rgba(255, 140, 160, 0.12);
+  border-left-color: transparent !important;
+
+  /* Diffused red ambient lighting instead of a sharp outline */
+  box-shadow:
+    0 8px 24px -6px rgba(255, 38, 63, 0.42),
+    0 0 24px 2px rgba(255, 38, 63, 0.18),
+    inset 0 1px 1px rgba(255, 255, 255, 0.18),
+    inset 0 -1px 1px rgba(0, 0, 0, 0.25);
+
   font-weight: 650;
 }
 .onyx-nav-item.active svg {
@@ -387,10 +440,11 @@ html, body {
 [data-appearance="light"] .onyx-nav-item.active {
   background: linear-gradient(135deg, rgba(255, 38, 63, 0.94) 0%, rgba(225, 25, 48, 0.88) 100%);
   color: #FFFFFF;
-  border: 1px solid rgba(255, 140, 160, 0.55);
+  border: 1px solid rgba(255, 140, 160, 0.16);
+  border-left-color: transparent !important; 
   box-shadow: 0 6px 20px -2px rgba(255, 38, 63, 0.45),
               0 0 18px rgba(255, 38, 63, 0.30),
-              inset 0 1.5px 1.5px 0 rgba(255, 255, 255, 0.65),
+              inset 0 1px 1px rgba(255, 255, 255, 0.25),
               inset 0 -1px 2px 0 rgba(160, 18, 36, 0.25);
   font-weight: 650;
 }
@@ -942,6 +996,96 @@ html, body {
 }
 .onyx-btn-ghost:hover { background: var(--onyx-bg-hover); color: var(--onyx-text-primary); }
 
+/* --- Tactile Danger / Cancel Entry Action Button --- */
+.onyx-btn-danger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 8px 18px;
+  border: 1px solid rgba(255, 75, 95, 0.55);
+  border-radius: var(--onyx-radius-full);
+  background: linear-gradient(135deg, #DC2626 0%, #991B1B 100%);
+  color: #FFFFFF;
+  font-size: var(--onyx-text-xs);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  backdrop-filter: blur(24px) saturate(190%);
+  -webkit-backdrop-filter: blur(24px) saturate(190%);
+  transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1),
+              box-shadow 220ms cubic-bezier(0.16, 1, 0.3, 1),
+              background 220ms ease,
+              border-color 220ms ease;
+  box-shadow: 0 6px 20px -2px rgba(220, 38, 38, 0.55),
+              0 0 20px rgba(220, 38, 38, 0.35),
+              inset 0 1.5px 1.5px rgba(255, 255, 255, 0.45),
+              inset 0 -1.5px 1px rgba(0, 0, 0, 0.35);
+  will-change: transform, box-shadow;
+}
+
+.onyx-btn-danger:hover {
+  background: linear-gradient(135deg, #EF4444 0%, #B91C1C 100%);
+  transform: translateY(-2px) scale(1.025);
+  border-color: rgba(255, 120, 140, 0.9);
+  box-shadow: 0 10px 28px -2px rgba(239, 68, 68, 0.70),
+              0 0 28px rgba(239, 68, 68, 0.50),
+              inset 0 1.5px 1.5px rgba(255, 255, 255, 0.55),
+              inset 0 -1.5px 1px rgba(0, 0, 0, 0.40);
+}
+
+.onyx-btn-danger:active {
+  transform: scale(0.96) translateY(1px);
+  box-shadow: 0 3px 10px rgba(220, 38, 38, 0.45),
+              inset 0 1px 1px rgba(0, 0, 0, 0.40);
+  transition-duration: 100ms;
+}
+
+.onyx-btn-danger:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+.onyx-btn-danger-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border: 1px solid rgba(239, 68, 68, 0.40);
+  border-radius: var(--onyx-radius-full);
+  background: rgba(239, 68, 68, 0.14);
+  color: #FF5A6E;
+  font-size: var(--onyx-text-xs);
+  font-weight: 650;
+  cursor: pointer;
+  backdrop-filter: blur(24px) saturate(190%);
+  -webkit-backdrop-filter: blur(24px) saturate(190%);
+  transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1),
+              box-shadow 220ms cubic-bezier(0.16, 1, 0.3, 1),
+              background 220ms ease,
+              border-color 220ms ease,
+              color 200ms ease;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.30),
+              inset 0 1px 1px rgba(255, 255, 255, 0.20);
+}
+
+.onyx-btn-danger-ghost:hover {
+  background: linear-gradient(135deg, #EF4444 0%, #DC2626 100%);
+  color: #FFFFFF;
+  border-color: rgba(255, 120, 140, 0.85);
+  transform: translateY(-2px) scale(1.025);
+  box-shadow: 0 8px 24px rgba(239, 68, 68, 0.60),
+              0 0 20px rgba(239, 68, 68, 0.40),
+              inset 0 1px 1.5px rgba(255, 255, 255, 0.45);
+}
+
+.onyx-btn-danger-ghost:active {
+  transform: scale(0.96) translateY(1px);
+}
+
 /* --- Circular Tactile Frosted Glass Action Buttons (Living Flow Spatial UI) --- */
 .onyx-icon-btn {
   display: inline-flex;
@@ -1104,6 +1248,9 @@ html, body {
   height: 100%;
   object-fit: cover;
   object-position: right center;
+  filter: none;
+  -webkit-filter: none;
+  transform: none;
   mask-image: radial-gradient(circle at 75% 50%, rgba(0, 0, 0, 0.95) 0%, rgba(0, 0, 0, 0.6) 55%, transparent 88%),
               linear-gradient(to right, transparent 0%, rgba(0, 0, 0, 1) 45%);
   -webkit-mask-image: radial-gradient(circle at 75% 50%, rgba(0, 0, 0, 0.95) 0%, rgba(0, 0, 0, 0.6) 55%, transparent 88%),
@@ -1112,16 +1259,32 @@ html, body {
   -webkit-mask-composite: source-in;
   transition: opacity 400ms ease;
 }
+.onyx-hero-visual-area::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to right, rgba(11, 18, 28, 0.75) 0%, rgba(11, 18, 28, 0.25) 50%, transparent 90%);
+  pointer-events: none;
+}
 [data-appearance="light"] .onyx-hero-visual-area img {
-  opacity: 0.88;
+  opacity: 0.92;
+}
+[data-appearance="light"] .onyx-hero-visual-area::after {
+  background: linear-gradient(to right, rgba(255, 255, 255, 0.85) 0%, rgba(255, 255, 255, 0.35) 50%, transparent 90%);
 }
 
 /* === BENTO STAT CARDS (4 TILES) ======================================== */
 .onyx-stats-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 14px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
   margin-bottom: 24px;
+}
+@media (min-width: 768px) {
+  .onyx-stats-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+  }
 }
 
 .onyx-stat-card-spatial {
@@ -1632,12 +1795,14 @@ html, body {
   display: grid;
   place-items: center;
   padding: 16px;
-  background: rgba(5, 8, 12, 0.78);
-  backdrop-filter: blur(20px) saturate(160%);
-  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  background: rgba(4, 7, 12, 0.52) !important;
+  backdrop-filter: blur(12px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(140%) !important;
 }
 [data-appearance="light"] .onyx-modal-backdrop {
-  background: rgba(20, 25, 35, 0.45);
+  background: rgba(15, 23, 42, 0.32) !important;
+  backdrop-filter: blur(12px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(140%) !important;
 }
 
 .onyx-modal-panel,
@@ -1646,25 +1811,25 @@ html, body {
   max-height: min(90vh, 800px);
   overflow: auto;
   padding: 28px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: var(--onyx-radius-2xl);
-  background: linear-gradient(165deg, rgba(16, 25, 36, 0.55) 0%, rgba(10, 16, 24, 0.42) 100%);
-  backdrop-filter: blur(24px) saturate(190%);
-  -webkit-backdrop-filter: blur(24px) saturate(190%);
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  border-radius: var(--onyx-radius-2xl) !important;
+  background: linear-gradient(165deg, rgba(16, 25, 38, 0.52) 0%, rgba(10, 16, 25, 0.38) 100%) !important;
+  backdrop-filter: blur(24px) saturate(190%) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(190%) !important;
   color: var(--onyx-text-primary);
-  box-shadow: 0 24px 64px -12px rgba(0, 0, 0, 0.75),
+  box-shadow: 0 24px 64px -10px rgba(0, 0, 0, 0.70),
               0 0 32px var(--theme-glow, rgba(255, 38, 63, 0.18)),
               inset 0 1.5px 1.5px 0 rgba(255, 255, 255, 0.28),
-              inset 0 -1.5px 2px 0 rgba(0, 0, 0, 0.50);
+              inset 0 -1.5px 2px 0 rgba(0, 0, 0, 0.45) !important;
 }
 [data-appearance="light"] .onyx-modal-panel,
 [data-appearance="light"] .onyx-modal {
-  background: linear-gradient(165deg, rgba(255, 255, 255, 0.78) 0%, rgba(245, 248, 252, 0.65) 100%);
-  border-color: rgba(255, 255, 255, 0.95);
-  box-shadow: 0 24px 64px -12px rgba(120, 135, 165, 0.25),
+  background: linear-gradient(165deg, rgba(255, 255, 255, 0.75) 0%, rgba(245, 248, 252, 0.62) 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.90) !important;
+  box-shadow: 0 24px 64px -12px rgba(120, 135, 165, 0.22),
               0 0 32px var(--theme-glow, rgba(255, 38, 63, 0.12)),
               inset 0 2px 2px 0 rgba(255, 255, 255, 1),
-              inset 0 -2px 3px 0 rgba(140, 155, 185, 0.25);
+              inset 0 -2px 3px 0 rgba(140, 155, 185, 0.25) !important;
 }
 .onyx-modal-compact { width: min(100%, 460px); }
 
@@ -1703,16 +1868,16 @@ html, body {
 .notification-popover,
 .top-popover {
   position: absolute;
-  z-index: 50;
-  background: linear-gradient(165deg, rgba(16, 25, 36, 0.52) 0%, rgba(10, 16, 24, 0.40) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 20px;
-  backdrop-filter: blur(24px) saturate(190%);
-  -webkit-backdrop-filter: blur(24px) saturate(190%);
-  box-shadow: 0 20px 50px -10px rgba(0, 0, 0, 0.60),
-              0 0 28px var(--theme-glow, rgba(255, 38, 63, 0.18)),
-              inset 0 1.5px 1.5px rgba(255, 255, 255, 0.25),
-              inset 0 -1.5px 2px rgba(0, 0, 0, 0.35);
+  z-index: 100;
+  background: linear-gradient(165deg, rgba(18, 26, 40, 0.90) 0%, rgba(12, 18, 28, 0.86) 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  border-radius: 20px !important;
+  backdrop-filter: blur(24px) saturate(190%) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(190%) !important;
+  box-shadow: 0 24px 60px -10px rgba(0, 0, 0, 0.75),
+              0 0 24px var(--theme-glow, rgba(255, 38, 63, 0.18)),
+              inset 0 1.5px 1.5px rgba(255, 255, 255, 0.28),
+              inset 0 -1.5px 2px rgba(0, 0, 0, 0.45) !important;
   color: var(--onyx-text-primary);
   padding: 12px;
 }
@@ -1722,30 +1887,70 @@ html, body {
 [data-appearance="light"] .org-popover,
 [data-appearance="light"] .notification-popover,
 [data-appearance="light"] .top-popover {
-  background: linear-gradient(165deg, rgba(255, 255, 255, 0.72) 0%, rgba(245, 248, 252, 0.58) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.90);
-  box-shadow: 0 20px 50px -10px rgba(120, 135, 165, 0.20),
-              0 0 28px var(--theme-glow, rgba(255, 38, 63, 0.12)),
-              inset 0 1.5px 2px rgba(255, 255, 255, 1);
+  background: linear-gradient(165deg, rgba(255, 255, 255, 0.94) 0%, rgba(246, 249, 253, 0.90) 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.90) !important;
+  box-shadow: 0 24px 60px -10px rgba(120, 135, 165, 0.22),
+              0 0 24px var(--theme-glow, rgba(255, 38, 63, 0.12)),
+              inset 0 1.5px 2px rgba(255, 255, 255, 1) !important;
 }
 
-/* --- Search Dropdown Dialog (Desktop & Mobile with 24px Contour Blur) --- */
+/* Specific Organisation Dropdown Popover matching Profile Menu and Global Search */
+.org-popover {
+  top: calc(100% + 8px);
+  left: 0;
+  right: 0;
+  width: 100%;
+  padding: 12px;
+  box-sizing: border-box;
+}
+
+/* --- Search Dropdown Dialog (Desktop & Mobile with 24px Contour Blur & Liquid Spatial Design) --- */
 .onyx-search-dialog-panel,
 .onyx-search-popover {
-  background: linear-gradient(165deg, rgba(16, 25, 36, 0.52) 0%, rgba(10, 16, 24, 0.40) 100%) !important;
+  background: linear-gradient(165deg, rgba(18, 26, 40, 0.90) 0%, rgba(12, 18, 28, 0.86) 100%) !important;
   backdrop-filter: blur(24px) saturate(190%) !important;
   -webkit-backdrop-filter: blur(24px) saturate(190%) !important;
   border: 1px solid rgba(255, 255, 255, 0.16) !important;
   border-radius: 20px !important;
-  box-shadow: 0 20px 50px -10px rgba(0, 0, 0, 0.60),
-              0 0 28px var(--theme-glow, rgba(255, 38, 63, 0.18)),
-              inset 0 1.5px 1.5px rgba(255, 255, 255, 0.25),
-              inset 0 -1.5px 2px rgba(0, 0, 0, 0.35) !important;
+  box-shadow: 0 24px 60px -10px rgba(0, 0, 0, 0.75),
+              0 0 24px var(--theme-glow, rgba(255, 38, 63, 0.18)),
+              inset 0 1.5px 1.5px rgba(255, 255, 255, 0.28),
+              inset 0 -1.5px 2px rgba(0, 0, 0, 0.45) !important;
+}
+
+/* Centered Desktop Search Dialog Panel: Exactly Anchored Below Search Box */
+.onyx-search-dialog-panel {
+  position: absolute !important;
+  top: calc(100% + 8px) !important;
+  left: 0 !important;
+  right: 0 !important;
+  width: 100% !important;
+  margin: 0 !important;
+  box-sizing: border-box !important;
+  transform-origin: top center;
+  transition: opacity 240ms cubic-bezier(0.16, 1, 0.3, 1),
+              transform 240ms cubic-bezier(0.16, 1, 0.3, 1),
+              visibility 240ms;
+  will-change: transform, opacity;
+}
+
+.onyx-search-dialog-panel.search-panel-open {
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
+  transform: translateY(0) scale(1) !important;
+}
+
+.onyx-search-dialog-panel.search-panel-closed {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  transform: translateY(-10px) scale(0.97) !important;
 }
 
 [data-appearance="light"] .onyx-search-dialog-panel,
 [data-appearance="light"] .onyx-search-popover {
-  background: linear-gradient(165deg, rgba(255, 255, 255, 0.72) 0%, rgba(245, 248, 252, 0.58) 100%) !important;
+  background: linear-gradient(165deg, rgba(255, 255, 255, 0.94) 0%, rgba(246, 249, 253, 0.90) 100%) !important;
   border: 1px solid rgba(255, 255, 255, 0.90) !important;
   box-shadow: 0 20px 50px -10px rgba(120, 135, 165, 0.20),
               0 0 28px var(--theme-glow, rgba(255, 38, 63, 0.12)),
@@ -1753,15 +1958,73 @@ html, body {
 }
 
 .onyx-search-field {
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.05) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
   border-radius: 12px;
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px) !important;
+  -webkit-backdrop-filter: blur(14px) !important;
+  box-shadow: inset 0 1px 1.5px rgba(255, 255, 255, 0.12);
 }
 [data-appearance="light"] .onyx-search-field {
-  background: rgba(255, 255, 255, 0.85);
-  border-color: rgba(255, 255, 255, 0.95);
+  background: rgba(255, 255, 255, 0.85) !important;
+  border: 1px solid rgba(255, 255, 255, 0.95) !important;
+  box-shadow: inset 0 1px 1.5px rgba(255, 255, 255, 1);
+}
+
+/* Search Results: Absolutely No Borders, No Horizontal Scrollbar, Clean Liquid Tactile Hover */
+.onyx-search-results {
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  padding: 3px 2px;
+  scrollbar-width: thin;
+}
+
+.onyx-search-results::-webkit-scrollbar:horizontal {
+  display: none !important;
+  height: 0 !important;
+  width: 0 !important;
+}
+
+.onyx-search-results button,
+.onyx-search-item {
+  border: none !important;
+  outline: none !important;
+  background: transparent;
+  color: var(--onyx-text-secondary);
+  border-radius: 10px;
+  box-shadow: none !important;
+  cursor: pointer;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  font-size: var(--onyx-text-xs);
+  font-weight: 500;
+  transition: all var(--onyx-duration-micro) var(--onyx-ease-default);
+  will-change: transform;
+}
+
+/* Floaty liquid tactile hover with NO borders and NO clipped outer glow */
+.onyx-search-results button:hover,
+.onyx-search-item:hover {
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: var(--onyx-text-primary) !important;
+  transform: translateY(-1px) scale(1.008) !important;
+  border: none !important;
+}
+
+.onyx-search-results button:active,
+.onyx-search-item:active {
+  transform: scale(0.985) translateY(0) !important;
+  border: none !important;
+}
+
+[data-appearance="light"] .onyx-search-results button:hover,
+[data-appearance="light"] .onyx-search-item:hover {
+  background: rgba(0, 0, 0, 0.05) !important;
+  color: var(--onyx-text-primary) !important;
+  border: none !important;
 }
 
 .profile-popover {
@@ -1996,13 +2259,69 @@ tbody tr td {
 [class*="bg-[var(--onyx-bg-elevated)]"],
 [class*="bg-[var(--onyx-card)]"],
 .onyx-tabs,
+.onyx-tab,
 .onyx-filter-bar,
 .onyx-announcements-bar,
+.onyx-floating-card,
+.onyx-contour-card,
+.onyx-dispute-card,
+.onyx-station-card,
+.onyx-tournament-card,
 .module-status-card,
 .module-action-card,
 .feature-notice {
   backdrop-filter: blur(24px) saturate(190%) !important;
   -webkit-backdrop-filter: blur(24px) saturate(190%) !important;
+}
+
+/* 24px Contour lighting & tactile floating surface system */
+.onyx-floating-card,
+.onyx-contour-card {
+  position: relative;
+  background: var(--onyx-card, rgba(16, 25, 36, 0.52));
+  border: 1px solid var(--onyx-border);
+  box-shadow: 0 16px 40px -8px rgba(0, 0, 0, 0.55),
+              0 0 24px var(--theme-glow, rgba(255, 38, 63, 0.14)),
+              inset 0 1.5px 1.5px 0 rgba(255, 255, 255, 0.22),
+              inset 0 -1.5px 2px 0 rgba(0, 0, 0, 0.35);
+  border-radius: var(--onyx-radius-2xl, 16px);
+  transition: transform 320ms cubic-bezier(0.16, 1, 0.3, 1),
+              box-shadow 320ms cubic-bezier(0.16, 1, 0.3, 1),
+              border-color 240ms ease;
+  will-change: transform, box-shadow;
+}
+
+.onyx-floating-card:hover,
+.onyx-contour-card:hover {
+  transform: translateY(-4px) scale(1.012);
+  border-color: var(--onyx-border-strong);
+  box-shadow: 0 22px 54px -6px rgba(0, 0, 0, 0.65),
+              0 0 28px var(--theme-glow, rgba(255, 38, 63, 0.24)),
+              inset 0 2px 1.5px 0 rgba(255, 255, 255, 0.35),
+              inset 0 -1.5px 2px 0 rgba(0, 0, 0, 0.45);
+}
+
+.onyx-floating-card:active,
+.onyx-contour-card:active {
+  transform: scale(0.985) translateY(1px);
+  transition-duration: 120ms;
+}
+
+[data-appearance="light"] .onyx-floating-card,
+[data-appearance="light"] .onyx-contour-card {
+  background: rgba(255, 255, 255, 0.78);
+  border-color: rgba(255, 255, 255, 0.88);
+  box-shadow: 0 16px 40px -8px rgba(120, 135, 165, 0.18),
+              0 0 24px var(--theme-glow, rgba(255, 38, 63, 0.10)),
+              inset 0 1.5px 2px 0 rgba(255, 255, 255, 1),
+              inset 0 -1px 2px 0 rgba(140, 155, 185, 0.22);
+}
+
+[data-appearance="light"] .onyx-floating-card:hover,
+[data-appearance="light"] .onyx-contour-card:hover {
+  box-shadow: 0 22px 54px -8px rgba(120, 135, 165, 0.28),
+              0 0 30px var(--theme-glow, rgba(255, 38, 63, 0.18)),
+              inset 0 2px 2px 0 rgba(255, 255, 255, 1);
 }
 
 /* === RESPONSIVE ======================================================== */
@@ -2104,7 +2423,7 @@ tbody tr td {
   .onyx-api-status { font-size: 0; gap: 0; }
 
   .onyx-page-content {
-    padding: var(--onyx-space-4) var(--onyx-page-pad-mobile) var(--onyx-space-4);
+    padding: var(--onyx-space-4) var(--onyx-page-pad-mobile) 84px;
   }
   .onyx-stats-grid { grid-template-columns: 1fr; gap: 10px; }
   .onyx-hero-card { padding: 22px 20px; }
@@ -2121,8 +2440,22 @@ tbody tr td {
 .onyx-tactile-scroll::-webkit-scrollbar,
 .onyx-modal-panel::-webkit-scrollbar,
 .onyx-modal::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 0px;
+}
+
+.onyx-tactile-scroll::-webkit-scrollbar:horizontal {
+  display: none !important;
+  height: 0 !important;
+  width: 0 !important;
+}
+
+.onyx-tactile-scroll::-webkit-scrollbar-button,
+.onyx-modal-panel::-webkit-scrollbar-button,
+.onyx-modal::-webkit-scrollbar-button {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
 }
 
 .onyx-tactile-scroll::-webkit-scrollbar-track,
@@ -2146,3 +2479,158 @@ tbody tr td {
 .onyx-modal::-webkit-scrollbar-thumb:hover {
   background: #FF263F;
 }
+
+/* === ONYX 2.0 MINIMAL SPATIAL FOOTER ======================================= */
+.onyx-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px 20px;
+  padding: 20px 4px 12px;
+  margin-top: 24px;
+  border-top: 1px solid var(--onyx-border-subtle);
+  font-size: 11px;
+  letter-spacing: 0.2px;
+  color: var(--onyx-text-secondary);
+  background: transparent;
+  width: 100%;
+}
+
+.onyx-footer-left {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  min-width: 0;
+}
+
+.onyx-footer-brand {
+  font-weight: 800;
+  letter-spacing: 0.8px;
+  color: var(--onyx-text-primary);
+  font-size: 11px;
+  text-transform: uppercase;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.onyx-footer-sep {
+  color: var(--onyx-text-muted);
+  user-select: none;
+  font-weight: 600;
+  padding: 0 2px;
+}
+
+.onyx-footer-sub {
+  color: var(--onyx-text-secondary);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.onyx-footer-contacts {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+}
+
+.onyx-footer-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  padding: 6px 12px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  color: var(--onyx-text-primary);
+  text-decoration: none;
+  cursor: pointer;
+  transition: all 0.18s ease;
+  font-family: inherit;
+  user-select: none;
+}
+
+.onyx-footer-link svg {
+  display: inline-block;
+  flex-shrink: 0;
+  color: var(--onyx-accent);
+  transition: color 0.18s ease, transform 0.18s ease;
+}
+
+.onyx-footer-link:hover {
+  background: rgba(255, 38, 63, 0.14);
+  border-color: rgba(255, 38, 63, 0.40);
+  color: var(--onyx-accent);
+  text-decoration: none;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(255, 38, 63, 0.15);
+}
+
+.onyx-footer-link:hover svg {
+  color: var(--onyx-accent);
+  transform: scale(1.08);
+}
+
+.onyx-footer-link:active {
+  transform: translateY(0);
+}
+
+/* Light Theme Overrides */
+[data-appearance="light"] .onyx-footer {
+  border-top-color: rgba(0, 0, 0, 0.08);
+  color: #334155;
+}
+
+[data-appearance="light"] .onyx-footer-brand {
+  color: #0B1118 !important;
+  font-weight: 800;
+}
+
+[data-appearance="light"] .onyx-footer-sub {
+  color: #334155 !important;
+  font-weight: 600;
+}
+
+[data-appearance="light"] .onyx-footer-sep {
+  color: #94A3B8;
+}
+
+[data-appearance="light"] .onyx-footer-link {
+  background: rgba(15, 23, 42, 0.06);
+  border: 1px solid rgba(15, 23, 42, 0.14);
+  color: #0F172A !important;
+  font-weight: 650;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+
+[data-appearance="light"] .onyx-footer-link svg {
+  color: #FF263F;
+}
+
+[data-appearance="light"] .onyx-footer-link:hover {
+  background: rgba(255, 38, 63, 0.10);
+  border-color: rgba(255, 38, 63, 0.45);
+  color: #D90429 !important;
+  box-shadow: 0 4px 12px rgba(255, 38, 63, 0.12);
+}
+
+@media (max-width: 840px) {
+  .onyx-footer {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 16px 4px 16px;
+  }
+  .onyx-footer-contacts {
+    width: 100%;
+    justify-content: flex-start;
+  }
+}
+

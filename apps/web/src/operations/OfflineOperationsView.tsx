@@ -17,13 +17,10 @@ import {
   UserCheck,
   Calendar,
   AlertTriangle,
-  Radio,
-  Layers,
-  Wrench,
-  CheckCircle,
 } from "lucide-react";
 import { StationBookingTab } from "./StationBookingTab";
 import { soundFX } from "../audio/soundFX";
+import { getVenueConfig, VenueConfig } from "./arenaConfigStore";
 
 interface Station {
   id: string;
@@ -63,12 +60,16 @@ interface OfflineOperationsViewProps {
   organisationId: string;
   apiUrl: string;
   currentUserName?: string;
+  userRole?: string;
+  userEmail?: string;
 }
 
 export function OfflineOperationsView({
   organisationId,
   apiUrl,
   currentUserName,
+  userRole = "participant",
+  userEmail,
 }: OfflineOperationsViewProps) {
   const [activeTab, setActiveTab] = useState<"stations" | "attendance" | "bookings">("stations");
   const [stations, setStations] = useState<Station[]>([]);
@@ -78,6 +79,21 @@ export function OfflineOperationsView({
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(false);
   const [message, setMessage] = useState<{ text: string; type: "success" | "error" } | null>(null);
+
+  // Dynamic Venue & Arena Location State
+  const [venueConfig, setVenueConfig] = useState<VenueConfig>(() => getVenueConfig());
+
+  useEffect(() => {
+    const handleConfigUpdate = (e: any) => {
+      if (e.detail?.venue) {
+        setVenueConfig(e.detail.venue);
+      } else {
+        setVenueConfig(getVenueConfig());
+      }
+    };
+    window.addEventListener("onyx_arena_config_updated", handleConfigUpdate);
+    return () => window.removeEventListener("onyx_arena_config_updated", handleConfigUpdate);
+  }, []);
 
   // New Station Modal state
   const [stationModalOpen, setStationModalOpen] = useState(false);
@@ -335,16 +351,16 @@ export function OfflineOperationsView({
   return (
     <div className="onyx-page-transition space-y-6">
       {/* Header */}
-      <div className="p-6 sm:p-7 rounded-2xl border border-[var(--onyx-border)] bg-[var(--onyx-bg-surface)] shadow-[var(--onyx-shadow-card)] relative overflow-hidden">
+      <div className="p-6 sm:p-7 rounded-2xl border border-[var(--onyx-border)] bg-[var(--onyx-bg-surface)] shadow-[var(--onyx-shadow-card)] backdrop-blur-[24px] relative overflow-hidden onyx-floating-card">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-1.5">
             <div className="flex items-center gap-2">
-              <span className="px-2.5 py-1 rounded-full bg-[var(--onyx-accent-bg)] text-[var(--onyx-accent)] border border-[var(--onyx-accent)]/20 font-mono text-[10px] font-bold tracking-widest uppercase flex items-center gap-1.5">
+              <span className="px-2.5 py-1 rounded-full bg-[var(--onyx-accent-bg)] text-[var(--onyx-accent)] border border-[var(--onyx-accent)]/20 font-mono text-[10px] font-bold tracking-widest uppercase flex items-center gap-1.5 shadow-xs">
                 <Gamepad2 className="w-3.5 h-3.5" />
                 LAN ARENA OPERATIONS
               </span>
-              <span className="px-2.5 py-1 rounded-full bg-[var(--onyx-bg-elevated)] border border-[var(--onyx-border)] text-xs font-mono font-medium text-[var(--onyx-text-secondary)]">
-                Academic Block 4 Esports Lab
+              <span className="px-2.5 py-1 rounded-full bg-[var(--onyx-bg-elevated)] border border-[var(--onyx-border)] text-xs font-mono font-medium text-[var(--onyx-text-secondary)] shadow-xs">
+                {venueConfig.labBadge}
               </span>
             </div>
 
@@ -375,7 +391,7 @@ export function OfflineOperationsView({
         </div>
 
         {/* Navigation Tabs */}
-        <div className="onyx-tabs mt-6">
+        <div className="onyx-tabs mt-6 backdrop-blur-[24px]">
           <button
             type="button"
             onClick={() => {
@@ -407,7 +423,7 @@ export function OfflineOperationsView({
             className={`onyx-tab ${activeTab === "bookings" ? "active" : ""}`}
           >
             <Calendar className="w-3.5 h-3.5 inline-block mr-1.5" />
-            Block 4 Scrim & Slot Booking
+            {venueConfig.tabTitle}
           </button>
         </div>
       </div>
@@ -595,7 +611,7 @@ export function OfflineOperationsView({
         <div className="space-y-6">
           {/* Event Picker & Stats Bar */}
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-            <div className="p-4 rounded-xl border border-[var(--onyx-border)] bg-[var(--onyx-bg-surface)] shadow-[var(--onyx-shadow-card)] md:col-span-1 flex flex-col justify-between">
+            <div className="p-5 rounded-2xl border border-[var(--onyx-border)] bg-[var(--onyx-bg-surface)] shadow-[var(--onyx-shadow-card)] backdrop-blur-[24px] onyx-floating-card onyx-living-bulge md:col-span-1 flex flex-col justify-between">
               <label className="text-[10px] font-bold text-[var(--onyx-text-secondary)] uppercase tracking-wider block mb-1.5">
                 Active Event
               </label>
@@ -612,7 +628,7 @@ export function OfflineOperationsView({
               </select>
             </div>
 
-            <div className="p-4 rounded-xl border border-[var(--onyx-border)] bg-[var(--onyx-bg-surface)] shadow-[var(--onyx-shadow-card)] flex items-center justify-between">
+            <div className="p-5 rounded-2xl border border-[var(--onyx-border)] bg-[var(--onyx-bg-surface)] shadow-[var(--onyx-shadow-card)] backdrop-blur-[24px] onyx-floating-card onyx-living-bulge flex items-center justify-between">
               <div>
                 <span className="text-[10px] font-bold text-[var(--onyx-text-secondary)] uppercase tracking-wider block">
                   Registered
@@ -622,12 +638,12 @@ export function OfflineOperationsView({
                 </div>
                 <span className="text-[10px] text-[var(--onyx-text-muted)] mt-0.5 block">Total roster entries</span>
               </div>
-              <div className="w-10 h-10 rounded-xl bg-[var(--onyx-bg-elevated)] border border-[var(--onyx-border)] flex items-center justify-center text-[var(--onyx-text-tertiary)]">
+              <div className="w-10 h-10 rounded-xl bg-[var(--onyx-bg-elevated)] border border-[var(--onyx-border)] flex items-center justify-center text-[var(--onyx-text-tertiary)] shadow-xs">
                 <Users className="w-5 h-5" />
               </div>
             </div>
 
-            <div className="p-4 rounded-xl border border-[var(--onyx-border)] bg-[var(--onyx-bg-surface)] shadow-[var(--onyx-shadow-card)] flex items-center justify-between">
+            <div className="p-5 rounded-2xl border border-[var(--onyx-border)] bg-[var(--onyx-bg-surface)] shadow-[var(--onyx-shadow-card)] backdrop-blur-[24px] onyx-floating-card onyx-living-bulge flex items-center justify-between">
               <div>
                 <span className="text-[10px] font-bold text-[var(--onyx-success)] uppercase tracking-wider block">
                   Checked In
@@ -637,12 +653,12 @@ export function OfflineOperationsView({
                 </div>
                 <span className="text-[10px] text-[var(--onyx-text-muted)] mt-0.5 block">Present on campus</span>
               </div>
-              <div className="w-10 h-10 rounded-xl bg-[var(--onyx-success-bg)] border border-[var(--onyx-success-border)] flex items-center justify-center text-[var(--onyx-success)]">
+              <div className="w-10 h-10 rounded-xl bg-[var(--onyx-success-bg)] border border-[var(--onyx-success-border)] flex items-center justify-center text-[var(--onyx-success)] shadow-xs">
                 <CheckCircle2 className="w-5 h-5" />
               </div>
             </div>
 
-            <div className="p-4 rounded-xl border border-[var(--onyx-border)] bg-[var(--onyx-bg-surface)] shadow-[var(--onyx-shadow-card)] flex items-center justify-between">
+            <div className="p-5 rounded-2xl border border-[var(--onyx-border)] bg-[var(--onyx-bg-surface)] shadow-[var(--onyx-shadow-card)] backdrop-blur-[24px] onyx-floating-card onyx-living-bulge flex items-center justify-between">
               <div>
                 <span className="text-[10px] font-bold text-[var(--onyx-accent)] uppercase tracking-wider block">
                   Turnout Rate
@@ -652,14 +668,14 @@ export function OfflineOperationsView({
                 </div>
                 <span className="text-[10px] text-[var(--onyx-text-muted)] mt-0.5 block">Of total registrations</span>
               </div>
-              <div className="w-10 h-10 rounded-xl bg-[var(--onyx-accent-bg)] border border-[var(--onyx-accent)]/20 flex items-center justify-center text-[var(--onyx-accent)]">
+              <div className="w-10 h-10 rounded-xl bg-[var(--onyx-accent-bg)] border border-[var(--onyx-accent)]/20 flex items-center justify-center text-[var(--onyx-accent)] shadow-xs">
                 <Clock className="w-5 h-5" />
               </div>
             </div>
           </div>
 
           {/* Instant QR / Code Scanner Simulation Box */}
-          <div className="p-5 sm:p-6 rounded-2xl border border-[var(--onyx-border)] bg-[var(--onyx-bg-surface)] shadow-[var(--onyx-shadow-card)]">
+          <div className="p-5 sm:p-6 rounded-2xl border border-[var(--onyx-border)] bg-[var(--onyx-bg-surface)] shadow-[var(--onyx-shadow-card)] backdrop-blur-[24px] onyx-floating-card onyx-living-bulge">
             <div className="flex items-center gap-2 mb-3 text-[var(--onyx-accent)] text-xs font-bold uppercase tracking-wider">
               <QrCode className="w-4 h-4" />
               Instant QR & User ID Check-In
@@ -675,7 +691,7 @@ export function OfflineOperationsView({
               <button
                 type="submit"
                 disabled={actionLoading || !qrInput.trim()}
-                className="onyx-btn-primary shrink-0 text-xs"
+                className="onyx-btn-primary shrink-0 text-xs py-2 px-5 font-bold shadow-lg"
               >
                 <Check className="w-3.5 h-3.5" />
                 Record Check In
@@ -684,7 +700,7 @@ export function OfflineOperationsView({
           </div>
 
           {/* Participant Attendance Table */}
-          <div className="rounded-2xl border border-[var(--onyx-border)] bg-[var(--onyx-bg-surface)] shadow-[var(--onyx-shadow-card)] overflow-hidden">
+          <div className="rounded-2xl border border-[var(--onyx-border)] bg-[var(--onyx-bg-surface)] shadow-[var(--onyx-shadow-card)] backdrop-blur-[24px] overflow-hidden onyx-floating-card">
             <div className="p-4 border-b border-[var(--onyx-border)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-2 flex-1 max-w-sm">
                 <Search className="w-4 h-4 text-[var(--onyx-text-tertiary)] shrink-0" />
@@ -697,14 +713,14 @@ export function OfflineOperationsView({
                 />
               </div>
 
-              <div className="flex items-center gap-1 bg-[var(--onyx-bg-elevated)] p-1 rounded-lg border border-[var(--onyx-border)] text-xs">
+              <div className="flex items-center gap-1 bg-[var(--onyx-bg-elevated)] p-1 rounded-xl border border-[var(--onyx-border)] text-xs">
                 <button
                   type="button"
                   onClick={() => {
                     soundFX.playClick();
                     setFilterCheckIn("all");
                   }}
-                  className={`px-3 py-1 rounded-md transition text-xs font-medium ${
+                  className={`px-3 py-1 rounded-lg transition text-xs font-medium ${
                     filterCheckIn === "all"
                       ? "bg-[var(--onyx-bg-surface)] text-[var(--onyx-text-primary)] shadow-sm font-semibold"
                       : "text-[var(--onyx-text-secondary)] hover:text-[var(--onyx-text-primary)]"
@@ -718,7 +734,7 @@ export function OfflineOperationsView({
                     soundFX.playClick();
                     setFilterCheckIn("checked_in");
                   }}
-                  className={`px-3 py-1 rounded-md transition text-xs font-medium ${
+                  className={`px-3 py-1 rounded-lg transition text-xs font-medium ${
                     filterCheckIn === "checked_in"
                       ? "bg-[var(--onyx-success-bg)] text-[var(--onyx-success)] border border-[var(--onyx-success-border)] font-semibold"
                       : "text-[var(--onyx-text-secondary)] hover:text-[var(--onyx-text-primary)]"
@@ -732,7 +748,7 @@ export function OfflineOperationsView({
                     soundFX.playClick();
                     setFilterCheckIn("pending");
                   }}
-                  className={`px-3 py-1 rounded-md transition text-xs font-medium ${
+                  className={`px-3 py-1 rounded-lg transition text-xs font-medium ${
                     filterCheckIn === "pending"
                       ? "bg-[var(--onyx-warning-bg)] text-[var(--onyx-warning)] border border-[var(--onyx-warning-border)] font-semibold"
                       : "text-[var(--onyx-text-secondary)] hover:text-[var(--onyx-text-primary)]"
@@ -820,7 +836,11 @@ export function OfflineOperationsView({
 
       {/* ──────────────── TAB 3: BLOCK 4 SCRIM & STATION BOOKING ──────────────── */}
       {activeTab === "bookings" && (
-        <StationBookingTab currentUserName={currentUserName} />
+        <StationBookingTab
+          currentUserName={currentUserName}
+          userRole={userRole}
+          userEmail={userEmail}
+        />
       )}
 
       {/* ──────────────── MODAL: ADD GAMING STATION ──────────────── */}

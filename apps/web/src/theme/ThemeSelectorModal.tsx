@@ -38,11 +38,6 @@ export function ThemeSelectorModal({ isOpen, onClose }: ThemeSelectorModalProps)
         role="dialog"
         aria-modal="true"
         aria-labelledby="theme-modal-title"
-        style={{
-          backgroundColor: "var(--onyx-card)",
-          borderColor: "var(--onyx-border)",
-          color: "var(--onyx-text-primary)",
-        }}
       >
         <div className="modal-heading mb-4 flex items-start justify-between">
           <div>
@@ -73,10 +68,13 @@ export function ThemeSelectorModal({ isOpen, onClose }: ThemeSelectorModalProps)
 
         {/* Global Appearance Mode (Light / Dark / System) */}
         <div
-          className="p-3.5 rounded-xl border mb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+          className="p-3.5 rounded-2xl border mb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
           style={{
-            backgroundColor: "var(--onyx-card-elevated)",
-            borderColor: "var(--onyx-border-subtle)",
+            background: "linear-gradient(165deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.02) 100%)",
+            borderColor: "rgba(255, 255, 255, 0.12)",
+            boxShadow: "0 4px 16px rgba(0, 0, 0, 0.25), inset 0 1px 1px rgba(255, 255, 255, 0.15)",
+            backdropFilter: "blur(12px)",
+            WebkitBackdropFilter: "blur(12px)",
           }}
         >
           <div>
@@ -91,8 +89,8 @@ export function ThemeSelectorModal({ isOpen, onClose }: ThemeSelectorModalProps)
           <div
             className="flex items-center rounded-xl p-1 gap-1 border self-start sm:self-auto"
             style={{
-              backgroundColor: "var(--onyx-card-subtle)",
-              borderColor: "var(--onyx-border-subtle)",
+              backgroundColor: "rgba(255, 255, 255, 0.06)",
+              borderColor: "rgba(255, 255, 255, 0.12)",
             }}
           >
             <button
@@ -103,9 +101,9 @@ export function ThemeSelectorModal({ isOpen, onClose }: ThemeSelectorModalProps)
               }}
               className="px-2.5 py-1 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition"
               style={{
-                backgroundColor: appearance === "light" ? "var(--onyx-card-elevated)" : "transparent",
+                backgroundColor: appearance === "light" ? "rgba(255, 255, 255, 0.16)" : "transparent",
                 color: appearance === "light" ? "var(--onyx-accent)" : "var(--onyx-text-secondary)",
-                boxShadow: appearance === "light" ? "var(--onyx-shadow-card)" : "none",
+                boxShadow: appearance === "light" ? "0 2px 8px rgba(0, 0, 0, 0.25)" : "none",
               }}
             >
               <Sun className="w-3.5 h-3.5" />
@@ -119,9 +117,9 @@ export function ThemeSelectorModal({ isOpen, onClose }: ThemeSelectorModalProps)
               }}
               className="px-2.5 py-1 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition"
               style={{
-                backgroundColor: appearance === "dark" ? "var(--onyx-card-elevated)" : "transparent",
+                backgroundColor: appearance === "dark" ? "rgba(255, 255, 255, 0.16)" : "transparent",
                 color: appearance === "dark" ? "var(--onyx-accent)" : "var(--onyx-text-secondary)",
-                boxShadow: appearance === "dark" ? "var(--onyx-shadow-card)" : "none",
+                boxShadow: appearance === "dark" ? "0 2px 8px rgba(0, 0, 0, 0.25)" : "none",
               }}
             >
               <Moon className="w-3.5 h-3.5" />
@@ -135,9 +133,9 @@ export function ThemeSelectorModal({ isOpen, onClose }: ThemeSelectorModalProps)
               }}
               className="px-2.5 py-1 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition"
               style={{
-                backgroundColor: appearance === "system" ? "var(--onyx-card-elevated)" : "transparent",
+                backgroundColor: appearance === "system" ? "rgba(255, 255, 255, 0.16)" : "transparent",
                 color: appearance === "system" ? "var(--onyx-accent)" : "var(--onyx-text-secondary)",
-                boxShadow: appearance === "system" ? "var(--onyx-shadow-card)" : "none",
+                boxShadow: appearance === "system" ? "0 2px 8px rgba(0, 0, 0, 0.25)" : "none",
               }}
             >
               <Laptop className="w-3.5 h-3.5" />
@@ -148,10 +146,13 @@ export function ThemeSelectorModal({ isOpen, onClose }: ThemeSelectorModalProps)
 
         {/* Dynamic Game Theming Switch */}
         <div
-          className="p-3.5 rounded-xl border mb-5 flex items-center justify-between gap-3 shadow-inner"
+          className="p-3.5 rounded-2xl border mb-5 flex items-center justify-between gap-3 shadow-inner"
           style={{
-            backgroundColor: "var(--onyx-card-elevated)",
-            borderColor: "var(--onyx-border-subtle)",
+            background: "linear-gradient(165deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.02) 100%)",
+            borderColor: "rgba(255, 255, 255, 0.12)",
+            boxShadow: "0 4px 16px rgba(0, 0, 0, 0.25), inset 0 1px 1px rgba(255, 255, 255, 0.15)",
+            backdropFilter: "blur(12px)",
+            WebkitBackdropFilter: "blur(12px)",
           }}
         >
           <div className="flex items-center gap-3">
@@ -211,11 +212,17 @@ export function ThemeSelectorModal({ isOpen, onClose }: ThemeSelectorModalProps)
                 key={key}
                 type="button"
                 onClick={() => handleSelect(key)}
-                className="p-3.5 rounded-xl text-left transition border flex flex-col justify-between relative group"
+                className="p-3.5 rounded-2xl text-left transition border flex flex-col justify-between relative group"
                 style={{
-                  backgroundColor: isSelected ? t.bgAccent : "var(--onyx-card-elevated)",
-                  borderColor: isSelected ? "var(--onyx-accent)" : "var(--onyx-border-subtle)",
-                  boxShadow: isSelected ? `0 0 20px ${t.glow}` : "none",
+                  background: isSelected
+                    ? "linear-gradient(165deg, rgba(255, 38, 63, 0.20) 0%, rgba(255, 38, 63, 0.08) 100%)"
+                    : "linear-gradient(165deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.02) 100%)",
+                  borderColor: isSelected ? "var(--onyx-accent)" : "rgba(255, 255, 255, 0.12)",
+                  boxShadow: isSelected
+                    ? `0 0 20px ${t.glow}, inset 0 1px 1px rgba(255, 255, 255, 0.25)`
+                    : "0 4px 12px rgba(0, 0, 0, 0.2), inset 0 1px 1px rgba(255, 255, 255, 0.12)",
+                  backdropFilter: "blur(12px)",
+                  WebkitBackdropFilter: "blur(12px)",
                 }}
               >
                 <div>
@@ -253,7 +260,7 @@ export function ThemeSelectorModal({ isOpen, onClose }: ThemeSelectorModalProps)
                   style={{ borderColor: "var(--onyx-border-subtle)" }}
                 >
                   {t.bgImage && (
-                    <div className="w-9 h-5 rounded overflow-hidden border border-white/20 shrink-0 shadow-sm relative">
+                    <div className="w-12 h-7 rounded-md overflow-hidden border border-white/20 shrink-0 shadow-sm relative">
                       <img src={t.bgImage} alt="" className="w-full h-full object-cover" />
                     </div>
                   )}

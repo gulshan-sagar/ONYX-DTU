@@ -3,12 +3,9 @@ import {
   Trophy,
   Play,
   CheckCircle,
-  Clock,
   Swords,
   ChevronRight,
-  Shield,
   Gamepad2,
-  Calendar,
   AlertCircle,
   RefreshCw,
   Award,
@@ -16,7 +13,6 @@ import {
   X,
   UserCheck,
   Ban,
-  Users,
   Radio,
   FileText,
   Download,
@@ -28,9 +24,8 @@ import { exportTournamentMatchesCSV, printOfficialAdminReport } from "../reports
 import { OBSOverlayView } from "../overlay/OBSOverlayView";
 import { CertificateModal } from "../certificates/CertificateModal";
 import { PickemChallengeModal } from "./PickemChallengeModal";
-import { canCreateEvents } from "../auth/permissions";
+import { canCreateTournaments, canAccessBroadcast } from "../auth/permissions";
 import { soundFX } from "../audio/soundFX";
-import { useTheme } from "../theme/ThemeContext";
 
 interface Tournament {
   id: string;
@@ -119,10 +114,12 @@ interface TournamentsViewProps {
   apiUrl: string;
   userRole?: string;
   onSelectMatch?: (tournamentId: string, matchId: string) => void;
+  initialTournamentId?: string;
 }
 
-export function TournamentsView({ organisationId, apiUrl, userRole, onSelectMatch }: TournamentsViewProps) {
-  const canCreate = canCreateEvents(userRole);
+export function TournamentsView({ organisationId, apiUrl, userRole, onSelectMatch, initialTournamentId }: TournamentsViewProps) {
+  const canCreate = canCreateTournaments(userRole);
+  const canBroadcast = canAccessBroadcast(userRole);
   const [viewSection, setViewSection] = useState<"brackets" | "registrations">("brackets");
   const [tournaments, setTournaments] = useState<Tournament[]>([]);
   const [eventsList, setEventsList] = useState<EventOption[]>([]);
@@ -139,15 +136,6 @@ export function TournamentsView({ organisationId, apiUrl, userRole, onSelectMatc
   const [obsOverlayOpen, setObsOverlayOpen] = useState(false);
   const [pickemModalOpen, setPickemModalOpen] = useState(false);
   const [certModalOpen, setCertModalOpen] = useState(false);
-
-  const { setGameTheme } = useTheme();
-
-  // Dynamic game theme shift when selecting tournaments
-  useEffect(() => {
-    if (selectedTournament?.game) {
-      setGameTheme(selectedTournament.game as any);
-    }
-  }, [selectedTournament?.id, selectedTournament?.game]);
 
   // Create Tournament form state
   const [createEventId, setCreateEventId] = useState("");
@@ -171,13 +159,33 @@ export function TournamentsView({ organisationId, apiUrl, userRole, onSelectMatc
     return data;
   };
 
+  useEffect(() => {
+    if (initialTournamentId && tournaments.length > 0) {
+      const match = tournaments.find((t) => t.id === initialTournamentId || t.slug === initialTournamentId);
+      if (match) {
+        setSelectedTournament(match);
+      }
+    }
+  }, [initialTournamentId, tournaments]);
+
   const loadTournaments = async () => {
     try {
       setLoading(true);
       const res = await api("/tournaments");
-      setTournaments(res.tournaments || []);
-      if (res.tournaments?.length && !selectedTournament) {
-        setSelectedTournament(res.tournaments[0]);
+      if (res.tournaments?.length) {
+        setTournaments(res.tournaments);
+        if (initialTournamentId) {
+          const match = res.tournaments.find((t: Tournament) => t.id === initialTournamentId || t.slug === initialTournamentId);
+          if (match) {
+            setSelectedTournament(match);
+            return;
+          }
+        }
+        if (!selectedTournament) {
+          setSelectedTournament(res.tournaments[0]);
+        }
+      } else {
+        setTournaments([]);
       }
     } catch (err) {
       setMessage({ text: err instanceof Error ? err.message : "Failed to load tournaments", type: "error" });
@@ -600,7 +608,6 @@ export function TournamentsView({ organisationId, apiUrl, userRole, onSelectMatc
                     key={t.id}
                     onClick={() => {
                       soundFX.playClick();
-                      setGameTheme(t.game as any);
                       setSelectedTournament(t);
                     }}
                     className={`p-3.5 rounded-xl border text-left cursor-pointer transition-all onyx-living-bulge ${
@@ -788,18 +795,21 @@ export function TournamentsView({ organisationId, apiUrl, userRole, onSelectMatc
                       Certificate
                     </button>
 
+                    {/* Broadcast Overlay for Staff & Broadcasters */}
+                    {canBroadcast && (
+                      <button
+                        onClick={() => setObsOverlayOpen(true)}
+                        className="onyx-btn-secondary flex items-center gap-1.5"
+                        title="Launch OBS Studio Transparent Stream Overlay"
+                      >
+                        <Radio className="w-3.5 h-3.5 text-[var(--onyx-live)] animate-pulse" />
+                        OBS Overlay
+                      </button>
+                    )}
+
                     {/* Staff & Admin Only Tools */}
                     {canCreate && (
                       <>
-                        <button
-                          onClick={() => setObsOverlayOpen(true)}
-                          className="onyx-btn-secondary flex items-center gap-1.5"
-                          title="Launch OBS Studio Transparent Stream Overlay"
-                        >
-                          <Radio className="w-3.5 h-3.5 text-[var(--onyx-live)] animate-pulse" />
-                          OBS Overlay
-                        </button>
-
                         <button
                           onClick={handlePrintReport}
                           className="onyx-btn-secondary flex items-center gap-1.5"
@@ -822,34 +832,7 @@ export function TournamentsView({ organisationId, apiUrl, userRole, onSelectMatc
                   </div>
                 </div>
 
-                {/* Prize Pool & Sponsor Showcase Banner */}
-                <div className="p-3.5 bg-[var(--onyx-bg-elevated)] border border-[var(--onyx-border)] rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-                  <div className="flex items-center gap-2.5 text-[var(--onyx-text-primary)]">
-                    <span className="px-2 py-0.5 rounded bg-[var(--onyx-highlight-bg)] text-[var(--onyx-highlight)] border border-[color-mix(in_srgb,var(--onyx-highlight)_30%,transparent)] font-bold text-[10px] uppercase font-mono">
-                      PRIZE PURSE
-                    </span>
-                    <span>
-                      <strong>₹25,000 INR</strong>{" "}
-                      <span className="text-[var(--onyx-text-secondary)]">
-                        (1st: 50% / ₹12,500 • 2nd: 30% / ₹7,500 • 3rd: 20% / ₹5,000)
-                      </span>
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2 text-[11px] text-[var(--onyx-text-secondary)] flex-wrap">
-                    <span className="text-[var(--onyx-text-muted)] font-semibold uppercase text-[10px]">
-                      Official Sponsors:
-                    </span>
-                    <span className="px-2.5 py-0.5 rounded bg-[var(--onyx-bg-surface)] border border-[var(--onyx-border)] text-[var(--onyx-text-primary)] font-semibold">
-                      ONYX DTU
-                    </span>
-                    <span className="px-2.5 py-0.5 rounded bg-[var(--onyx-bg-surface)] border border-[var(--onyx-border)] text-[var(--onyx-text-primary)] font-semibold">
-                      Red Bull Campus
-                    </span>
-                    <span className="px-2.5 py-0.5 rounded bg-[var(--onyx-bg-surface)] border border-[var(--onyx-border)] text-[var(--onyx-text-primary)] font-semibold">
-                      Monster Energy
-                    </span>
-                  </div>
-                </div>
+
 
                 {/* Subtabs for Round-Robin */}
                 {selectedTournament.format === "round_robin" && (
@@ -1068,7 +1051,7 @@ export function TournamentsView({ organisationId, apiUrl, userRole, onSelectMatc
       {/* Registrations & Waitlist Management Section */}
       {viewSection === "registrations" && (
         <div className="space-y-4">
-          <div className="p-4 rounded-2xl border border-[var(--onyx-border)] bg-[var(--onyx-bg-surface)] flex items-center justify-between shadow-[var(--onyx-shadow-card)]">
+          <div className="p-5 rounded-2xl border border-[var(--onyx-border)] bg-[var(--onyx-bg-surface)] flex items-center justify-between shadow-[var(--onyx-shadow-card)] backdrop-blur-[24px] onyx-floating-card">
             <div>
               <h2 className="text-sm font-bold text-[var(--onyx-text-primary)] flex items-center gap-2">
                 <UserCheck className="w-4 h-4 text-[var(--onyx-accent)]" />
@@ -1091,9 +1074,32 @@ export function TournamentsView({ organisationId, apiUrl, userRole, onSelectMatc
             {myRegistrations.map((reg) => (
               <div
                 key={reg.id}
-                className="p-5 rounded-2xl border border-[var(--onyx-border)] bg-[var(--onyx-bg-surface)] shadow-[var(--onyx-shadow-card)] space-y-3.5 flex flex-col justify-between"
+                className="p-5 rounded-2xl border border-[var(--onyx-border)] bg-[var(--onyx-bg-surface)] shadow-[var(--onyx-shadow-card)] backdrop-blur-[24px] space-y-3.5 flex flex-col justify-between onyx-floating-card onyx-living-bulge group relative overflow-hidden transition-all"
+                style={{
+                  borderTopWidth: "3px",
+                  borderTopColor: "var(--onyx-game-accent, var(--onyx-accent))",
+                }}
               >
-                <div>
+                {/* Subtle contextual game hero artwork watermark */}
+                <div
+                  className="absolute right-0 top-0 bottom-0 w-44 opacity-[0.06] pointer-events-none select-none overflow-hidden group-hover:opacity-[0.14] transition-opacity"
+                  style={{
+                    maskImage: "linear-gradient(to right, transparent, black 70%)",
+                    WebkitMaskImage: "linear-gradient(to right, transparent, black 70%)",
+                  }}
+                >
+                  <img
+                    src={`/assets/games/${reg.game}-hero.svg`}
+                    alt=""
+                    aria-hidden="true"
+                    className="w-full h-full object-cover object-center"
+                    onError={(e) => {
+                      (e.target as HTMLImageElement).style.display = "none";
+                    }}
+                  />
+                </div>
+
+                <div className="relative z-10">
                   <div className="flex items-center justify-between mb-2">
                     <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--onyx-accent)] font-mono">
                       {formatGameName(reg.game)}
@@ -1138,7 +1144,7 @@ export function TournamentsView({ organisationId, apiUrl, userRole, onSelectMatc
                   </div>
                 </div>
 
-                <div className="pt-3 border-t border-[var(--onyx-border-subtle)] flex items-center justify-between">
+                <div className="pt-3 border-t border-[var(--onyx-border-subtle)] flex items-center justify-between relative z-10">
                   <span className="text-[10px] text-[var(--onyx-text-tertiary)] font-mono">
                     ID: {reg.id.slice(0, 8)}...
                   </span>
@@ -1148,10 +1154,11 @@ export function TournamentsView({ organisationId, apiUrl, userRole, onSelectMatc
                       <button
                         onClick={() => handleCancelRegistration(reg.tournamentId, reg.id)}
                         disabled={actionLoading}
-                        className="onyx-btn-danger text-[11px] py-1 px-2.5"
+                        className="onyx-btn-danger text-xs py-1.5 px-3.5 shadow-md flex items-center gap-1.5 font-bold"
+                        title="Cancel tournament registration"
                       >
-                        <Ban className="w-3 h-3" />
-                        Cancel Entry
+                        <Ban className="w-3.5 h-3.5" />
+                        <span>Cancel Entry</span>
                       </button>
                     )}
                 </div>

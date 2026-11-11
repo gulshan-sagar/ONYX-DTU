@@ -49,20 +49,11 @@ export interface ChatMessage {
   timestamp: string;
 }
 
-export const GEMINI_API_KEY =
-  (import.meta as any).env?.VITE_GEMINI_API_KEY ||
-  "AQ.Ab8RN6LNQAHcZ4JZWKZdbI9sA9po2Og7Q-B9eO0i7fGRMIzTUQ";
+export const API_URL =
+  (import.meta as any).env?.VITE_API_URL || "http://localhost:8787";
 
 export const GEMMA_MODEL =
   (import.meta as any).env?.VITE_GEMMA_MODEL || "gemma-4-26b-a4b-it";
-
-// Models that support vision and multimodal generation on this API key
-const VISION_MODELS = [
-  GEMMA_MODEL, // Primary requested model
-  "gemini-3.5-flash", // High-accuracy verified vision model
-  "gemini-3-flash-preview",
-  "gemma-4-31b-it",
-];
 
 const ONYX_SYSTEM_INSTRUCTION = `You are Gemma, the official esports tournament referee and assistant for ONYX DTU at Delhi Technological University.
 
@@ -79,8 +70,6 @@ Official Platform Knowledge:
 - Leadership: President & Lead Organizer is Gulshan Sagar (+91 93196 97392 / onyxplatforms.gg@gmail.com).
 - Physical Venue: Academic Block 4, Ground Floor Esports Lab & Station Arena, DTU Campus, Delhi 110042.
 - Supported Games: EA Sports FC 26, Tekken 7 & 8, Valorant, Counter-Strike 2, BGMI, Rainbow Six Siege, F1 25, Mortal Kombat 1.`;
-
-const ONYX_PLATFORM_CONTEXT = ONYX_SYSTEM_INSTRUCTION;
 
 /**
  * Detects if a model output is merely a meta-reasoning checklist,
@@ -314,73 +303,60 @@ Return ONLY a valid JSON object matching this structure:
 }
 `;
 
-  // Attempt Google Generative AI Vision models
-  for (const model of VISION_MODELS) {
-    try {
-      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GEMINI_API_KEY}`;
+  // 1. Attempt secure server-side AI Vision analysis (keeps API keys protected on the server)
+  try {
+    const orgId =
+      (typeof window !== "undefined" && localStorage.getItem("onyx_selected_org_id")) ||
+      "483ccec2-efca-442f-a534-4f0bed1587b9";
+    const endpoint = `${API_URL}/api/organisations/${orgId}/analyzer/analyze`;
 
-      const response = await fetch(endpoint, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [
-            {
-              parts: [
-                { text: prompt },
-                {
-                  inline_data: {
-                    mime_type: mimeType,
-                    data: base64Data,
-                  },
-                },
-              ],
-            },
-          ],
-          generationConfig: {
-            response_mime_type: "application/json",
-            temperature: 0.1,
-            maxOutputTokens: 1200,
-          },
-        }),
-      });
+    const response = await fetch(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify({
+        imageBase64: base64Data,
+        mimeType,
+        prompt,
+      }),
+    });
 
-      if (response.ok) {
-        const json = await response.json();
-        const rawText = json.candidates?.[0]?.content?.parts?.[0]?.text;
-        const parsed = extractJsonFromText(rawText);
+    if (response.ok) {
+      const json = await response.json();
+      const rawText = json.candidates?.[0]?.content?.parts?.[0]?.text;
+      const parsed = extractJsonFromText(rawText);
 
-        if (parsed && (parsed.game || parsed.gameTitle)) {
-          const gameKey = (parsed.game || selectedGameHint || "fc26").toLowerCase();
-          const isWinner = Boolean(parsed.isWinner ?? parsed.playerScore > parsed.opponentScore);
-          const delta = Number(parsed.deltaRating || (isWinner ? 28 : -14));
+      if (parsed && (parsed.game || parsed.gameTitle)) {
+        const gameKey = (parsed.game || selectedGameHint || "fc26").toLowerCase();
+        const isWinner = Boolean(parsed.isWinner ?? parsed.playerScore > parsed.opponentScore);
+        const delta = Number(parsed.deltaRating || (isWinner ? 28 : -14));
 
-          return {
-            game: gameKey,
-            gameTitle: parsed.gameTitle || getStandardGameTitle(gameKey),
-            winnerName: parsed.winnerName || currentUserName,
-            opponentName: parsed.opponentName || "Campus Rival",
-            playerScore: Number(parsed.playerScore ?? 3),
-            opponentScore: Number(parsed.opponentScore ?? 1),
-            isWinner,
-            duration: parsed.duration || "12:00",
-            characterOrTeam: parsed.characterOrTeam || "Primary Roster",
-            statsDetail: parsed.statsDetail || "Verified match completion",
-            skillsPerformed: Array.isArray(parsed.skillsPerformed) && parsed.skillsPerformed.length > 0
-              ? parsed.skillsPerformed
-              : ["Tactical Dominance", "Verified Match Endscreen"],
-            confidence: Number(parsed.confidence || 98.4),
-            deltaRating: delta,
-            newRating: Number(parsed.newRating || Math.max(800, currentElo + delta)),
-            verdictExplanation:
-              parsed.verdictExplanation ||
-              `AI Vision identified ${parsed.gameTitle || gameKey} match endscreen telemetry and verified the outcome.`,
-            rawModelUsed: `Gemma / Gemini (${model})`,
-          };
-        }
+        return {
+          game: gameKey,
+          gameTitle: parsed.gameTitle || getStandardGameTitle(gameKey),
+          winnerName: parsed.winnerName || currentUserName,
+          opponentName: parsed.opponentName || "Campus Rival",
+          playerScore: Number(parsed.playerScore ?? 3),
+          opponentScore: Number(parsed.opponentScore ?? 1),
+          isWinner,
+          duration: parsed.duration || "12:00",
+          characterOrTeam: parsed.characterOrTeam || "Primary Roster",
+          statsDetail: parsed.statsDetail || "Verified match completion",
+          skillsPerformed: Array.isArray(parsed.skillsPerformed) && parsed.skillsPerformed.length > 0
+            ? parsed.skillsPerformed
+            : ["Tactical Dominance", "Verified Match Endscreen"],
+          confidence: Number(parsed.confidence || 98.4),
+          deltaRating: delta,
+          newRating: Number(parsed.newRating || Math.max(800, currentElo + delta)),
+          verdictExplanation:
+            parsed.verdictExplanation ||
+            `AI Vision identified ${parsed.gameTitle || gameKey} match endscreen telemetry and verified the outcome.`,
+          rawModelUsed: `Gemma / Gemini Server Proxy`,
+        };
       }
-    } catch {
-      // Try next model
     }
+  } catch (err) {
+    console.warn("Server AI analyzer request error, falling back to local heuristic:", err);
   }
 
   // Resilient heuristic analysis if offline or API is unreachable
@@ -425,8 +401,8 @@ function fallbackHeuristicAnalysis(
   selectedGameHint?: string,
   currentUserName: string = "Player",
   currentElo: number = 1200,
-  totalMatches: number = 0,
-  totalWins: number = 0
+  _totalMatches: number = 0,
+  _totalWins: number = 0
 ): MatchAnalysisResult {
   const name = (fileName || "").toLowerCase();
   const hint = (selectedGameHint || "").toLowerCase();
@@ -544,43 +520,35 @@ export async function askPlatformAssistant(
     parts: [{ text: trimmed }],
   });
 
-  for (const model of VISION_MODELS) {
-    try {
-      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GEMINI_API_KEY}`;
+  try {
+    const orgId =
+      (typeof window !== "undefined" && localStorage.getItem("onyx_selected_org_id")) ||
+      "483ccec2-efca-442f-a534-4f0bed1587b9";
+    const endpoint = `${API_URL}/api/organisations/${orgId}/analyzer/analyze`;
 
-      const response = await fetch(endpoint, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          system_instruction: {
-            parts: [{ text: ONYX_SYSTEM_INSTRUCTION }],
-          },
-          contents: conversationTurns,
-          generationConfig: {
-            temperature: 0.2,
-            maxOutputTokens: 500, // Ample tokens to complete full response without mid-sentence truncation
-          },
-        }),
-      });
+    const response = await fetch(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify({
+        prompt: `${ONYX_SYSTEM_INSTRUCTION}\n\nUser Question: ${trimmed}`,
+      }),
+    });
 
-      if (response.ok) {
-        const json = await response.json();
-        const rawReply = json.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (rawReply && rawReply.trim().length > 0) {
-          // If the model produced only a meta-reasoning checklist/scores with no answer, discard it!
-          if (isChecklistOrMetaOnly(rawReply)) {
-            return generateOfflinePlatformAnswer(trimmed);
-          }
-
+    if (response.ok) {
+      const json = await response.json();
+      const rawReply = json.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (rawReply && rawReply.trim().length > 0) {
+        if (!isChecklistOrMetaOnly(rawReply)) {
           const cleaned = cleanAssistantResponse(rawReply);
           if (cleaned.length > 10 && !isChecklistOrMetaOnly(cleaned)) {
             return cleaned;
           }
         }
       }
-    } catch {
-      // Try next model or fallback
     }
+  } catch (err) {
+    console.warn("Server AI chat proxy failed, using resilient fallback:", err);
   }
 
   return generateOfflinePlatformAnswer(trimmed);
@@ -732,7 +700,7 @@ export function applyCustomRatingToLeaderboard(
   username: string,
   game: string,
   newRating: number,
-  deltaRating: number,
+  _deltaRating: number,
   isWinner: boolean,
   avatarUrl?: string | null
 ): void {
@@ -777,7 +745,7 @@ export function applyCustomRatingToLeaderboard(
  */
 export function generateShoutcasterCommentary(
   result: MatchAnalysisResult,
-  playerName: string = "Player"
+  _playerName: string = "Player"
 ): string {
   const isWinner = result.isWinner;
   const game = result.game;

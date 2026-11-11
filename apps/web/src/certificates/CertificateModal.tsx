@@ -4,10 +4,8 @@ import {
   Download,
   Printer,
   X,
-  CheckCircle2,
   Trophy,
   Shield,
-  Sparkles,
   QrCode,
   Share2,
 } from "lucide-react";

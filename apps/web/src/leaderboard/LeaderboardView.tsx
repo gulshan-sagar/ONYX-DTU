@@ -6,19 +6,14 @@ import {
   Swords,
   Search,
   RefreshCw,
-  Gamepad2,
-  TrendingUp,
   User,
   Users,
-  ChevronRight,
-  Sparkles,
   FileCheck,
   Crown,
   Medal,
 } from "lucide-react";
 import { soundFX } from "../audio/soundFX";
-import { useTheme } from "../theme/ThemeContext";
-import { CertificateModal, type CertificateData } from "../certificates/CertificateModal";
+import { CertificateModal } from "../certificates/CertificateModal";
 import { resolveAvatarSrc } from "../profile/avatarPresets";
 import { openPlayerProfile } from "../profile/playerProfileStore";
 
@@ -625,7 +620,6 @@ const GAME_SPECIFIC_ROSTERS: Record<string, PlayerRank[]> = {
 };
 
 export function LeaderboardView({ organisationId, apiUrl }: LeaderboardViewProps) {
-  const { setGameTheme } = useTheme();
   const [game, setGame] = useState<string>("all");
   const [entityFilter, setEntityFilter] = useState<"all" | "player" | "team">("all");
   const [leaderboard, setLeaderboard] = useState<PlayerRank[]>([]);
@@ -646,11 +640,6 @@ export function LeaderboardView({ organisationId, apiUrl }: LeaderboardViewProps
   const handleSelectGame = (newGame: string) => {
     soundFX.playClick();
     setGame(newGame);
-    if (newGame !== "all") {
-      setGameTheme(newGame as any);
-    } else {
-      setGameTheme(null);
-    }
   };
 
   const loadLeaderboard = async () => {

@@ -8,7 +8,7 @@
  * - Links matches via nextMatchId/nextMatchSlot for progression.
  * - Is idempotent: rejects generation if fixtures already exist.
  */
-import { and, eq, ne, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import type { PostgresJsTransaction } from "drizzle-orm/postgres-js";
 import {
   matches,
@@ -123,7 +123,6 @@ export async function generateSingleEliminationFixtures(
   const n = entries.length;
   const bracketSize = nextPowerOfTwo(n);
   const totalRounds = roundCount(bracketSize);
-  const byeCount = bracketSize - n;
 
   // ── 5. Create round records ────────────────────────────────
   const roundRecords: { id: string; roundNumber: number }[] = [];
@@ -228,7 +227,6 @@ export async function generateSingleEliminationFixtures(
   // Byes go to the top seeds (earliest registrations) so they
   // auto-advance to round 2.
   const firstRoundMatches = matchesByRound.get(1)!;
-  const firstRoundSlots = firstRoundMatches.length * 2; // = bracketSize
 
   // Build the seeding order: byes at the bottom of the bracket
   // Entries 0..n-1 are real; slots n..bracketSize-1 are byes

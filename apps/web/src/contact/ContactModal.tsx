@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import {
   Phone,
   Mail,
@@ -17,7 +17,6 @@ import {
   Save,
   RotateCcw,
   Crown,
-  Check,
 } from "lucide-react";
 import { soundFX } from "../audio/soundFX";
 import {
@@ -25,7 +24,7 @@ import {
   getStoredOrganizers,
   saveStoredOrganizers,
   resetStoredOrganizers,
-  isUserOwner,
+  isUserAdminOrOwner,
   OFFICIAL_PLATFORM_EMAIL,
 } from "./organizersStore";
 
@@ -55,7 +54,7 @@ export function ContactModal({
   const [category, setCategory] = useState("Tournament Rules & Matches");
   const [message, setMessage] = useState("");
 
-  const ownerAccess = isUserOwner(userRole, userName, userEmail);
+  const canManage = isUserAdminOrOwner(userRole);
 
   // Sync when storage updates externally
   useEffect(() => {
@@ -78,28 +77,30 @@ export function ContactModal({
     field: keyof OrganizerContact,
     value: string
   ) => {
-    if (!ownerAccess) return;
+    if (!canManage) return;
     const updated = [...organizers];
     updated[index] = { ...updated[index], [field]: value };
     setOrganizers(updated);
   };
 
   const handleAddDesignation = () => {
-    if (!ownerAccess) return;
+    if (!canManage) return;
     soundFX.playClick();
     const newRole: OrganizerContact = {
       id: `org-custom-${Date.now()}`,
       designation: "New Operational Designation",
       name: "Coordinator Name",
-      phone: "+91 ",
+      phone: "+91 98000 00000",
       email: OFFICIAL_PLATFORM_EMAIL,
       badge: "COORDINATOR",
     };
-    setOrganizers([...organizers, newRole]);
+    const updated = [...organizers, newRole];
+    setOrganizers(updated);
+    setIsEditing(true);
   };
 
   const handleRemoveDesignation = (index: number) => {
-    if (!ownerAccess) return;
+    if (!canManage) return;
     soundFX.playClick();
     const target = organizers[index];
     if (
@@ -112,10 +113,13 @@ export function ContactModal({
     }
     const filtered = organizers.filter((_, i) => i !== index);
     setOrganizers(filtered);
+    saveStoredOrganizers(filtered);
+    setSaveToast(`Removed ${target.name || "designation"} from directory.`);
+    setTimeout(() => setSaveToast(null), 3000);
   };
 
   const handleSaveDirectory = () => {
-    if (!ownerAccess) return;
+    if (!canManage) return;
     soundFX.playVictory();
     saveStoredOrganizers(organizers);
     setSaveToast("Directorate details & designations saved successfully!");
@@ -126,7 +130,7 @@ export function ContactModal({
   };
 
   const handleResetDefaults = () => {
-    if (!ownerAccess) return;
+    if (!canManage) return;
     if (
       window.confirm(
         "Reset the directorate directory back to default ONYX leadership with Gulshan Sagar as President?"
@@ -155,62 +159,81 @@ export function ContactModal({
 
   return (
     <div
-      className="onyx-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
+      className="onyx-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4"
       onClick={(e) => e.target === e.currentTarget && onClose()}
+      style={{
+        backgroundColor: "rgba(4, 7, 12, 0.50)",
+        backdropFilter: "blur(12px) saturate(140%)",
+        WebkitBackdropFilter: "blur(12px) saturate(140%)",
+      }}
     >
       <div
-        className="onyx-modal-panel onyx-tactile-scroll w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6 space-y-6 rounded-2xl border-2 shadow-2xl"
+        className="onyx-modal-panel onyx-tactile-scroll w-full max-w-2xl max-h-[90vh] overflow-y-auto p-5 sm:p-7 space-y-6 rounded-3xl"
         style={{
-          backgroundColor: "var(--onyx-bg-glass-strong)",
-          borderColor: "var(--onyx-border-strong)",
-          backdropFilter: "blur(28px) saturate(180%)",
-          WebkitBackdropFilter: "blur(28px) saturate(180%)",
-          boxShadow: "0 24px 64px -12px rgba(0, 0, 0, 0.5), inset 0 1px 1px 0 rgba(255, 255, 255, 0.16)",
+          background: "linear-gradient(165deg, rgba(16, 25, 38, 0.52) 0%, rgba(10, 16, 25, 0.38) 100%)",
+          borderColor: "rgba(255, 255, 255, 0.16)",
+          borderWidth: "1px",
+          borderStyle: "solid",
+          backdropFilter: "blur(24px) saturate(190%)",
+          WebkitBackdropFilter: "blur(24px) saturate(190%)",
+          boxShadow:
+            "0 24px 64px -10px rgba(0, 0, 0, 0.70), 0 0 32px var(--theme-glow, rgba(255, 38, 63, 0.20)), inset 0 1.5px 1.5px rgba(255, 255, 255, 0.28), inset 0 -1.5px 2px rgba(0, 0, 0, 0.45)",
         }}
       >
         {/* Modal Header */}
         <div
-          className="flex items-start justify-between pb-4 border-b-2"
-          style={{ borderColor: "var(--onyx-border)" }}
+          className="flex items-start justify-between pb-4 border-b"
+          style={{ borderColor: "rgba(255, 255, 255, 0.12)" }}
         >
           <div>
-            <div className="flex items-center gap-2 mb-1.5 flex-wrap">
+            <div className="flex items-center gap-2 mb-2 flex-wrap">
               <span
-                className="px-2 py-0.5 rounded-full text-[10px] font-bold font-mono uppercase tracking-wider flex items-center gap-1.5 w-fit border"
+                className="px-2.5 py-1 rounded-full text-[10px] font-bold font-mono uppercase tracking-wider flex items-center gap-1.5 w-fit border shadow-sm"
                 style={{
-                  backgroundColor: "var(--onyx-accent-bg)",
-                  borderColor: "var(--onyx-border-accent)",
-                  color: "var(--onyx-accent)",
+                  background: "linear-gradient(135deg, rgba(255, 38, 63, 0.22) 0%, rgba(255, 38, 63, 0.08) 100%)",
+                  borderColor: "rgba(255, 38, 63, 0.45)",
+                  color: "#ff4d64",
+                  boxShadow: "0 0 12px rgba(255, 38, 63, 0.25), inset 0 1px 1px rgba(255, 255, 255, 0.3)",
                 }}
               >
                 <Users className="w-3 h-3" />
                 DTU ESPORTS COMMUNITY & SUPPORT
               </span>
-              {ownerAccess && (
+              {canManage && (
                 <span
-                  className="px-2 py-0.5 rounded-full text-[10px] font-bold font-mono uppercase tracking-wider flex items-center gap-1.5 w-fit border"
+                  className="px-2.5 py-1 rounded-full text-[10px] font-bold font-mono uppercase tracking-wider flex items-center gap-1.5 w-fit border shadow-sm"
                   style={{
-                    backgroundColor: "rgba(198, 182, 144, 0.15)",
-                    borderColor: "rgba(198, 182, 144, 0.35)",
-                    color: "var(--onyx-champagne)",
+                    background: "linear-gradient(135deg, rgba(198, 182, 144, 0.24) 0%, rgba(198, 182, 144, 0.10) 100%)",
+                    borderColor: "rgba(198, 182, 144, 0.50)",
+                    color: "var(--onyx-champagne, #e8d7b0)",
+                    boxShadow: "0 0 12px rgba(198, 182, 144, 0.25), inset 0 1px 1px rgba(255, 255, 255, 0.3)",
                   }}
                 >
                   <Crown className="w-3 h-3" />
-                  OWNER ACCESS ENABLED
+                  ADMIN & OWNER EDIT ACCESS
                 </span>
               )}
             </div>
-            <h2 className="text-xl font-bold tracking-tight" style={{ color: "var(--onyx-text-primary)" }}>
+            <h2 className="text-xl sm:text-2xl font-black tracking-tight text-white drop-shadow-md">
               Contact Us & Executive Directorate
             </h2>
-            <p className="text-xs mt-1" style={{ color: "var(--onyx-text-secondary)" }}>
+            <p className="text-xs text-neutral-300 font-medium mt-1">
               Official campus channels, verified organizer directory, and directorate support.
             </p>
           </div>
           <button
-            onClick={onClose}
-            className="p-1.5 rounded-lg transition"
-            style={{ color: "var(--onyx-text-muted)" }}
+            onClick={() => {
+              soundFX.playClick();
+              onClose();
+            }}
+            className="p-2 rounded-xl border transition-all duration-200 hover:scale-105"
+            style={{
+              background: "rgba(255, 255, 255, 0.06)",
+              borderColor: "rgba(255, 255, 255, 0.14)",
+              backdropFilter: "blur(16px)",
+              color: "#ffffff",
+              boxShadow: "0 2px 8px rgba(0, 0, 0, 0.3), inset 0 1px 1px rgba(255, 255, 255, 0.2)",
+            }}
             aria-label="Close Contact Modal"
           >
             <X size={18} />
@@ -220,78 +243,95 @@ export function ContactModal({
         {/* Success Toast */}
         {saveToast && (
           <div
-            className="p-3 rounded-xl border text-xs font-semibold flex items-center gap-2 shadow-lg animate-in fade-in"
+            className="p-3.5 rounded-2xl border text-xs font-semibold flex items-center gap-2.5 shadow-lg animate-in fade-in"
             style={{
-              backgroundColor: "rgba(16, 185, 129, 0.15)",
-              borderColor: "rgba(16, 185, 129, 0.4)",
-              color: "var(--onyx-success)",
+              background: "linear-gradient(135deg, rgba(16, 185, 129, 0.22) 0%, rgba(16, 185, 129, 0.10) 100%)",
+              borderColor: "rgba(16, 185, 129, 0.50)",
+              backdropFilter: "blur(20px)",
+              color: "#34d399",
+              boxShadow: "0 8px 24px -4px rgba(16, 185, 129, 0.3), inset 0 1px 1px rgba(255, 255, 255, 0.3)",
             }}
           >
-            <CheckCircle2 className="w-4 h-4 shrink-0" />
-            <span>{saveToast}</span>
+            <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-400" />
+            <span className="text-white font-medium">{saveToast}</span>
           </div>
         )}
 
-        {/* Owner Directorate Control Bar (STRICTLY OWNER ONLY) */}
-        {ownerAccess && (
+        {/* Admin & Owner Directorate Control Bar */}
+        {canManage && (
           <div
-            className="p-3.5 rounded-xl border flex flex-wrap items-center justify-between gap-3 shadow-sm"
+            className="p-4 rounded-2xl border flex flex-wrap items-center justify-between gap-3 shadow-md"
             style={{
-              backgroundColor: "rgba(198, 182, 144, 0.08)",
-              borderColor: "rgba(198, 182, 144, 0.35)",
+              background: "linear-gradient(165deg, rgba(198, 182, 144, 0.16) 0%, rgba(18, 26, 38, 0.55) 100%)",
+              borderColor: "rgba(198, 182, 144, 0.42)",
+              backdropFilter: "blur(24px) saturate(190%)",
+              WebkitBackdropFilter: "blur(24px) saturate(190%)",
+              boxShadow:
+                "0 8px 24px -4px rgba(0, 0, 0, 0.45), 0 0 20px rgba(198, 182, 144, 0.18), inset 0 1.5px 1.5px rgba(255, 255, 255, 0.25)",
             }}
           >
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-3">
               <div
-                className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border"
+                className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border shadow-inner"
                 style={{
-                  backgroundColor: "rgba(198, 182, 144, 0.15)",
-                  borderColor: "rgba(198, 182, 144, 0.35)",
-                  color: "var(--onyx-champagne)",
+                  background: "linear-gradient(135deg, rgba(198, 182, 144, 0.30) 0%, rgba(198, 182, 144, 0.12) 100%)",
+                  borderColor: "rgba(198, 182, 144, 0.55)",
+                  color: "var(--onyx-champagne, #e8d7b0)",
                 }}
               >
                 <Crown className="w-4 h-4" />
               </div>
               <div>
-                <strong className="text-xs block font-bold flex items-center gap-1.5" style={{ color: "var(--onyx-text-primary)" }}>
+                <strong className="text-xs block font-bold flex items-center gap-2 text-white">
                   Executive Directorate Management
                   <span
-                    className="text-[10px] font-mono font-normal px-1.5 py-0.2 rounded border"
+                    className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full border"
                     style={{
-                      backgroundColor: "rgba(198, 182, 144, 0.15)",
-                      borderColor: "rgba(198, 182, 144, 0.3)",
-                      color: "var(--onyx-champagne)",
+                      background: "rgba(198, 182, 144, 0.20)",
+                      borderColor: "rgba(198, 182, 144, 0.45)",
+                      color: "var(--onyx-champagne, #e8d7b0)",
                     }}
                   >
-                    Owner Exclusive
+                    Admin & Owner
                   </span>
                 </strong>
-                <p className="text-[11px]" style={{ color: "var(--onyx-text-secondary)" }}>
+                <p className="text-[11px] text-neutral-300 font-medium">
                   {isEditing
-                    ? "Editing designations, contacts, and roles. Click Save when finished."
-                    : "Add, edit, or remove organizer roles and designations across the platform."}
+                    ? "Editing designations, contacts, and roles. Click Save Directorate when finished."
+                    : "Add, modify, or delete organizer roles directly with real-time platform synchronization."}
                 </p>
               </div>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
               {isEditing ? (
                 <>
                   <button
                     type="button"
                     onClick={handleAddDesignation}
-                    className="onyx-btn-secondary px-2.5 py-1.5 text-xs font-semibold flex items-center gap-1.5"
+                    className="px-3 py-1.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 transition-all duration-200 hover:scale-105"
+                    style={{
+                      background: "linear-gradient(135deg, rgba(16, 185, 129, 0.22) 0%, rgba(16, 185, 129, 0.08) 100%)",
+                      borderColor: "rgba(16, 185, 129, 0.45)",
+                      color: "#34d399",
+                      boxShadow: "0 4px 12px rgba(16, 185, 129, 0.2), inset 0 1px 1px rgba(255, 255, 255, 0.25)",
+                    }}
                     title="Add a new organizer role"
                   >
-                    <Plus size={13} style={{ color: "var(--onyx-success)" }} /> Add Designation
+                    <Plus size={13} className="text-emerald-400" /> Add Designation
                   </button>
                   <button
                     type="button"
                     onClick={handleSaveDirectory}
-                    className="onyx-btn-primary px-3.5 py-1.5 text-xs font-bold flex items-center gap-1.5 shadow"
-                    title="Commit changes"
+                    className="px-3.5 py-1.5 rounded-xl border text-xs font-bold flex items-center gap-1.5 transition-all duration-200 hover:scale-105 text-white"
+                    style={{
+                      background: "linear-gradient(135deg, #ff263f 0%, #d8142c 100%)",
+                      borderColor: "rgba(255, 255, 255, 0.35)",
+                      boxShadow: "0 4px 16px rgba(255, 38, 63, 0.45), inset 0 1.5px 1.5px rgba(255, 255, 255, 0.35)",
+                    }}
+                    title="Commit changes to local and cloud storage"
                   >
-                    <Save size={13} /> Save Changes
+                    <Save size={13} /> Save Directorate
                   </button>
                   <button
                     type="button"
@@ -299,60 +339,89 @@ export function ContactModal({
                       setOrganizers(getStoredOrganizers());
                       setIsEditing(false);
                     }}
-                    className="onyx-btn-secondary px-2.5 py-1.5 text-xs font-medium"
+                    className="px-3 py-1.5 rounded-xl border text-xs font-medium text-neutral-300 transition-all duration-200 hover:scale-105 hover:bg-white/10"
+                    style={{
+                      background: "rgba(255, 255, 255, 0.06)",
+                      borderColor: "rgba(255, 255, 255, 0.14)",
+                    }}
                   >
                     Cancel
                   </button>
                 </>
               ) : (
-                <button
-                  type="button"
-                  onClick={() => {
-                    soundFX.playClick();
-                    setIsEditing(true);
-                  }}
-                  className="onyx-btn-primary px-3 py-1.5 text-xs font-bold flex items-center gap-1.5 shadow"
-                  style={{
-                    backgroundColor: "var(--onyx-champagne)",
-                    color: "#17232B",
-                  }}
-                  title="Edit designations and contacts"
-                >
-                  <Edit3 size={13} /> Edit Directorate
-                </button>
+                <>
+                  <button
+                    type="button"
+                    onClick={handleAddDesignation}
+                    className="px-3 py-1.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 transition-all duration-200 hover:scale-105"
+                    style={{
+                      background: "linear-gradient(135deg, rgba(16, 185, 129, 0.22) 0%, rgba(16, 185, 129, 0.08) 100%)",
+                      borderColor: "rgba(16, 185, 129, 0.45)",
+                      color: "#34d399",
+                      boxShadow: "0 4px 12px rgba(16, 185, 129, 0.2), inset 0 1px 1px rgba(255, 255, 255, 0.25)",
+                    }}
+                    title="Add a new organizer role"
+                  >
+                    <Plus size={13} className="text-emerald-400" /> Add Designation
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      soundFX.playClick();
+                      setIsEditing(true);
+                    }}
+                    className="px-3.5 py-1.5 rounded-xl border text-xs font-bold flex items-center gap-1.5 shadow transition-all duration-200 hover:scale-105"
+                    style={{
+                      background: "linear-gradient(135deg, rgba(198, 182, 144, 0.35) 0%, rgba(198, 182, 144, 0.18) 100%)",
+                      borderColor: "rgba(198, 182, 144, 0.60)",
+                      color: "var(--onyx-champagne, #e8d7b0)",
+                      boxShadow: "0 4px 16px rgba(198, 182, 144, 0.25), inset 0 1.5px 1.5px rgba(255, 255, 255, 0.35)",
+                    }}
+                    title="Edit designations and contacts"
+                  >
+                    <Edit3 size={13} /> Edit Directorate
+                  </button>
+                </>
               )}
             </div>
           </div>
         )}
 
-        {/* Official Platform Email Banner */}
+        {/* Official Platform Email Banner (Floating Liquid Glass) */}
         <div
-          className="p-4 rounded-xl border-2 flex flex-wrap items-center justify-between gap-3 shadow-sm"
+          className="p-4 sm:p-5 rounded-2xl border flex flex-wrap items-center justify-between gap-3 shadow-md transition-all duration-300 hover:-translate-y-0.5"
           style={{
-            backgroundColor: "var(--onyx-accent-bg)",
-            borderColor: "var(--onyx-border-accent)",
+            background: "linear-gradient(165deg, rgba(255, 38, 63, 0.14) 0%, rgba(16, 25, 38, 0.52) 100%)",
+            borderColor: "rgba(255, 38, 63, 0.38)",
+            backdropFilter: "blur(24px) saturate(190%)",
+            WebkitBackdropFilter: "blur(24px) saturate(190%)",
+            boxShadow:
+              "0 8px 24px -4px rgba(0, 0, 0, 0.45), 0 0 20px var(--theme-glow, rgba(255, 38, 63, 0.18)), inset 0 1.5px 1.5px rgba(255, 255, 255, 0.24)",
           }}
         >
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3.5">
             <div
-              className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border-2"
+              className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 border shadow-inner"
               style={{
-                backgroundColor: "var(--onyx-card)",
-                borderColor: "var(--onyx-border-accent)",
-                color: "var(--onyx-accent)",
+                background: "linear-gradient(135deg, rgba(255, 38, 63, 0.28) 0%, rgba(255, 38, 63, 0.10) 100%)",
+                borderColor: "rgba(255, 38, 63, 0.50)",
+                color: "#ff4d64",
+                boxShadow: "0 0 16px rgba(255, 38, 63, 0.3), inset 0 1px 1px rgba(255, 255, 255, 0.3)",
               }}
             >
-              <Mail className="w-4 h-4" />
+              <Mail className="w-5 h-5" />
             </div>
             <div>
-              <span className="text-[10px] font-bold uppercase tracking-wider block font-mono" style={{ color: "var(--onyx-accent)" }}>
-                Official Website & Inquiry Email
+              <span
+                className="text-[10px] font-black uppercase tracking-wider block font-mono"
+                style={{ color: "#ff4d64" }}
+              >
+                OFFICIAL WEBSITE & INQUIRY EMAIL
               </span>
               <a
                 href={`mailto:${OFFICIAL_PLATFORM_EMAIL}`}
                 onClick={() => soundFX.playClick()}
-                className="text-xs font-bold transition font-mono hover:underline"
-                style={{ color: "var(--onyx-text-primary)" }}
+                className="text-sm font-bold font-mono text-white transition hover:underline tracking-wide"
                 title="Click to write email to ONYX Directorate"
               >
                 {OFFICIAL_PLATFORM_EMAIL}
@@ -362,15 +431,20 @@ export function ContactModal({
           <a
             href={`mailto:${OFFICIAL_PLATFORM_EMAIL}`}
             onClick={() => soundFX.playClick()}
-            className="onyx-btn-secondary px-3.5 py-1.5 text-xs font-semibold flex items-center gap-1.5 transition shrink-0 border-2 shadow-sm"
+            className="px-4 py-2 rounded-xl border text-xs font-bold flex items-center gap-2 transition-all duration-200 hover:scale-105 shrink-0 text-white"
+            style={{
+              background: "linear-gradient(135deg, rgba(255, 38, 63, 0.25) 0%, rgba(255, 38, 63, 0.12) 100%)",
+              borderColor: "rgba(255, 38, 63, 0.45)",
+              boxShadow: "0 4px 14px rgba(255, 38, 63, 0.25), inset 0 1px 1px rgba(255, 255, 255, 0.25)",
+            }}
             title="Compose email to official platform inbox"
           >
-            <Mail className="w-3.5 h-3.5" style={{ color: "var(--onyx-accent)" }} />
+            <Mail className="w-3.5 h-3.5 text-rose-400" />
             Email Helpdesk
           </a>
         </div>
 
-        {/* Instant Community Action Cards */}
+        {/* Instant Community Action Cards (Floating Frosted Glass) */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           {/* WhatsApp Community */}
           <a
@@ -378,30 +452,36 @@ export function ContactModal({
             target="_blank"
             rel="noopener noreferrer"
             onClick={() => soundFX.playClick()}
-            className="p-4 rounded-xl border-2 transition-all hover:-translate-y-0.5 group flex items-center justify-between shadow-sm"
+            className="p-4 rounded-2xl border transition-all duration-300 hover:-translate-y-1 hover:shadow-xl group flex items-center justify-between"
             style={{
-              backgroundColor: "var(--onyx-card)",
-              borderColor: "var(--onyx-border-strong)",
-              boxShadow: "0 2px 8px rgba(0, 0, 0, 0.08), inset 0 1px 1px rgba(255, 255, 255, 0.08)",
+              background: "linear-gradient(165deg, rgba(16, 185, 129, 0.14) 0%, rgba(14, 22, 34, 0.52) 100%)",
+              borderColor: "rgba(16, 185, 129, 0.38)",
+              backdropFilter: "blur(24px) saturate(190%)",
+              WebkitBackdropFilter: "blur(24px) saturate(190%)",
+              boxShadow:
+                "0 8px 24px -4px rgba(0, 0, 0, 0.45), 0 0 18px rgba(16, 185, 129, 0.18), inset 0 1.5px 1.5px rgba(255, 255, 255, 0.22)",
             }}
           >
             <div className="flex items-center gap-3">
               <div
-                className="w-10 h-10 rounded-xl flex items-center justify-center text-white shadow-md group-hover:scale-105 transition"
-                style={{ backgroundColor: "#10b981" }}
+                className="w-10 h-10 rounded-xl flex items-center justify-center text-white shadow-md group-hover:scale-105 transition-transform"
+                style={{
+                  background: "linear-gradient(135deg, #10b981 0%, #059669 100%)",
+                  boxShadow: "0 0 14px rgba(16, 185, 129, 0.4), inset 0 1px 1px rgba(255, 255, 255, 0.3)",
+                }}
               >
                 <MessageSquare className="w-5 h-5" />
               </div>
               <div>
-                <strong className="text-xs block transition font-bold" style={{ color: "var(--onyx-text-primary)" }}>
+                <strong className="text-xs block font-bold text-white tracking-wide">
                   Official WhatsApp Community
                 </strong>
-                <span className="text-[11px] block font-medium" style={{ color: "var(--onyx-text-secondary)" }}>
+                <span className="text-[11px] block font-medium text-emerald-200/90 mt-0.5">
                   500+ DTU Competitors & Announcements
                 </span>
               </div>
             </div>
-            <ExternalLink className="w-4 h-4 transition" style={{ color: "var(--onyx-text-muted)" }} />
+            <ExternalLink className="w-4 h-4 text-emerald-300/80 group-hover:translate-x-0.5 transition-transform" />
           </a>
 
           {/* Instagram Channel */}
@@ -410,67 +490,104 @@ export function ContactModal({
             target="_blank"
             rel="noopener noreferrer"
             onClick={() => soundFX.playClick()}
-            className="p-4 rounded-xl border-2 transition-all hover:-translate-y-0.5 group flex items-center justify-between shadow-sm"
+            className="p-4 rounded-2xl border transition-all duration-300 hover:-translate-y-1 hover:shadow-xl group flex items-center justify-between"
             style={{
-              backgroundColor: "var(--onyx-card)",
-              borderColor: "var(--onyx-border-strong)",
-              boxShadow: "0 2px 8px rgba(0, 0, 0, 0.08), inset 0 1px 1px rgba(255, 255, 255, 0.08)",
+              background: "linear-gradient(165deg, rgba(236, 72, 153, 0.14) 0%, rgba(14, 22, 34, 0.52) 100%)",
+              borderColor: "rgba(236, 72, 153, 0.38)",
+              backdropFilter: "blur(24px) saturate(190%)",
+              WebkitBackdropFilter: "blur(24px) saturate(190%)",
+              boxShadow:
+                "0 8px 24px -4px rgba(0, 0, 0, 0.45), 0 0 18px rgba(236, 72, 153, 0.18), inset 0 1.5px 1.5px rgba(255, 255, 255, 0.22)",
             }}
           >
             <div className="flex items-center gap-3">
               <div
-                className="w-10 h-10 rounded-xl flex items-center justify-center text-white shadow-md group-hover:scale-105 transition"
-                style={{ background: "linear-gradient(135deg, #f59e0b, #ec4899, #8b5cf6)" }}
+                className="w-10 h-10 rounded-xl flex items-center justify-center text-white shadow-md group-hover:scale-105 transition-transform"
+                style={{
+                  background: "linear-gradient(135deg, #f59e0b 0%, #ec4899 50%, #8b5cf6 100%)",
+                  boxShadow: "0 0 14px rgba(236, 72, 153, 0.4), inset 0 1px 1px rgba(255, 255, 255, 0.3)",
+                }}
               >
                 <Instagram className="w-5 h-5" />
               </div>
               <div>
-                <strong className="text-xs block transition font-bold" style={{ color: "var(--onyx-text-primary)" }}>
+                <strong className="text-xs block font-bold text-white tracking-wide">
                   @onyx_dtu Instagram
                 </strong>
-                <span className="text-[11px] block font-medium" style={{ color: "var(--onyx-text-secondary)" }}>
+                <span className="text-[11px] block font-medium text-pink-200/90 mt-0.5">
                   Live Highlights, Brackets & Stories
                 </span>
               </div>
             </div>
-            <ExternalLink className="w-4 h-4 transition" style={{ color: "var(--onyx-text-muted)" }} />
+            <ExternalLink className="w-4 h-4 text-pink-300/80 group-hover:translate-x-0.5 transition-transform" />
           </a>
         </div>
 
-        {/* Directorate Designations Section */}
-        <div className="space-y-3">
-          <div className="flex items-center justify-between">
-            <h3 className="text-xs font-bold uppercase tracking-wider flex items-center gap-2" style={{ color: "var(--onyx-text-primary)" }}>
-              <ShieldCheck className="w-4 h-4" style={{ color: "var(--onyx-accent)" }} />
+        {/* Directorate Designations Section Header */}
+        <div className="space-y-3.5">
+          <div className="flex items-center justify-between flex-wrap gap-2">
+            <h3 className="text-xs font-bold uppercase tracking-wider flex items-center gap-2 text-white">
+              <ShieldCheck className="w-4 h-4 text-rose-500" />
               DTU Directorate Contacts by Designation
             </h3>
-            <span className="text-[10px] font-mono" style={{ color: "var(--onyx-text-muted)" }}>
-              {organizers.length} Verified Roles
-            </span>
+            <div className="flex items-center gap-2.5">
+              <span className="text-[10px] font-mono text-neutral-400">
+                {organizers.length} Verified Roles
+              </span>
+              {canManage && !isEditing && (
+                <button
+                  type="button"
+                  onClick={handleAddDesignation}
+                  className="px-2.5 py-1 rounded-lg border text-[11px] font-semibold flex items-center gap-1 transition-all duration-200 hover:scale-105"
+                  style={{
+                    background: "rgba(16, 185, 129, 0.15)",
+                    borderColor: "rgba(16, 185, 129, 0.4)",
+                    color: "#34d399",
+                  }}
+                  title="Add new designation"
+                >
+                  <Plus size={12} /> Add Role
+                </button>
+              )}
+            </div>
           </div>
 
-          {/* EDIT MODE (OWNER ONLY) */}
-          {ownerAccess && isEditing ? (
-            <div className="space-y-3">
+          {/* EDIT MODE (ADMIN & OWNER) */}
+          {canManage && isEditing ? (
+            <div className="space-y-4">
               {organizers.map((org, idx) => (
                 <div
                   key={org.id || idx}
-                  className="p-4 rounded-xl border space-y-3 shadow-md"
+                  className="p-4 sm:p-5 rounded-2xl border space-y-3.5 shadow-lg transition-all"
                   style={{
-                    backgroundColor: "var(--onyx-bg-elevated)",
-                    borderColor: "rgba(198, 182, 144, 0.45)",
+                    background: "linear-gradient(165deg, rgba(22, 32, 46, 0.65) 0%, rgba(12, 18, 28, 0.52) 100%)",
+                    borderColor: "rgba(198, 182, 144, 0.40)",
+                    backdropFilter: "blur(24px) saturate(190%)",
+                    WebkitBackdropFilter: "blur(24px) saturate(190%)",
+                    boxShadow:
+                      "0 8px 24px -4px rgba(0, 0, 0, 0.5), 0 0 20px rgba(198, 182, 144, 0.15), inset 0 1.5px 1.5px rgba(255, 255, 255, 0.25)",
                   }}
                 >
-                  <div className="flex items-center justify-between gap-2 border-b pb-2" style={{ borderColor: "var(--onyx-border)" }}>
-                    <span className="text-[10px] font-mono uppercase font-bold flex items-center gap-1.5" style={{ color: "var(--onyx-champagne)" }}>
-                      <Crown className="w-3 h-3" />
-                      Role #{idx + 1}
+                  <div
+                    className="flex items-center justify-between gap-2 border-b pb-2.5"
+                    style={{ borderColor: "rgba(255, 255, 255, 0.12)" }}
+                  >
+                    <span
+                      className="text-[11px] font-mono uppercase font-bold flex items-center gap-1.5"
+                      style={{ color: "var(--onyx-champagne, #e8d7b0)" }}
+                    >
+                      <Crown className="w-3.5 h-3.5" />
+                      Role #{idx + 1}: {org.name || "Unnamed"}
                     </span>
                     <button
                       type="button"
                       onClick={() => handleRemoveDesignation(idx)}
-                      className="p-1.5 rounded-lg border border-transparent transition flex items-center gap-1 text-[11px]"
-                      style={{ color: "var(--onyx-error)" }}
+                      className="px-2.5 py-1 rounded-xl border transition-all duration-200 hover:scale-105 flex items-center gap-1.5 text-[11px] font-bold"
+                      style={{
+                        background: "rgba(239, 68, 68, 0.15)",
+                        borderColor: "rgba(239, 68, 68, 0.4)",
+                        color: "#f87171",
+                      }}
                       title="Remove this designation"
                     >
                       <Trash2 size={13} /> Delete Role
@@ -479,7 +596,7 @@ export function ContactModal({
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="text-[10px] font-semibold block mb-1" style={{ color: "var(--onyx-text-secondary)" }}>
+                      <label className="text-[11px] font-semibold text-neutral-300 block mb-1">
                         Designation Title
                       </label>
                       <input
@@ -489,11 +606,17 @@ export function ContactModal({
                           handleUpdateField(idx, "designation", e.target.value)
                         }
                         placeholder="e.g. Technical Lead"
-                        className="onyx-input w-full text-xs"
+                        className="w-full px-3 py-2 text-xs rounded-xl text-white outline-none transition"
+                        style={{
+                          background: "rgba(8, 14, 22, 0.65)",
+                          border: "1px solid rgba(255, 255, 255, 0.16)",
+                          backdropFilter: "blur(16px)",
+                          boxShadow: "inset 0 1.5px 2px rgba(0, 0, 0, 0.4)",
+                        }}
                       />
                     </div>
                     <div>
-                      <label className="text-[10px] font-semibold block mb-1" style={{ color: "var(--onyx-text-secondary)" }}>
+                      <label className="text-[11px] font-semibold text-neutral-300 block mb-1">
                         Department / Badge Tag
                       </label>
                       <input
@@ -503,14 +626,20 @@ export function ContactModal({
                           handleUpdateField(idx, "badge", e.target.value)
                         }
                         placeholder="e.g. HARDWARE & OBS"
-                        className="onyx-input w-full text-xs font-mono"
+                        className="w-full px-3 py-2 text-xs font-mono rounded-xl text-white outline-none transition"
+                        style={{
+                          background: "rgba(8, 14, 22, 0.65)",
+                          border: "1px solid rgba(255, 255, 255, 0.16)",
+                          backdropFilter: "blur(16px)",
+                          boxShadow: "inset 0 1.5px 2px rgba(0, 0, 0, 0.4)",
+                        }}
                       />
                     </div>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
-                      <label className="text-[10px] font-semibold block mb-1" style={{ color: "var(--onyx-text-secondary)" }}>
+                      <label className="text-[11px] font-semibold text-neutral-300 block mb-1">
                         Organizer Name
                       </label>
                       <input
@@ -520,11 +649,17 @@ export function ContactModal({
                           handleUpdateField(idx, "name", e.target.value)
                         }
                         placeholder="Full Name"
-                        className="onyx-input w-full text-xs"
+                        className="w-full px-3 py-2 text-xs rounded-xl text-white outline-none transition"
+                        style={{
+                          background: "rgba(8, 14, 22, 0.65)",
+                          border: "1px solid rgba(255, 255, 255, 0.16)",
+                          backdropFilter: "blur(16px)",
+                          boxShadow: "inset 0 1.5px 2px rgba(0, 0, 0, 0.4)",
+                        }}
                       />
                     </div>
                     <div>
-                      <label className="text-[10px] font-semibold block mb-1" style={{ color: "var(--onyx-text-secondary)" }}>
+                      <label className="text-[11px] font-semibold text-neutral-300 block mb-1">
                         Contact Phone
                       </label>
                       <input
@@ -534,11 +669,17 @@ export function ContactModal({
                           handleUpdateField(idx, "phone", e.target.value)
                         }
                         placeholder="+91 98765 43210"
-                        className="onyx-input w-full text-xs font-mono"
+                        className="w-full px-3 py-2 text-xs font-mono rounded-xl text-white outline-none transition"
+                        style={{
+                          background: "rgba(8, 14, 22, 0.65)",
+                          border: "1px solid rgba(255, 255, 255, 0.16)",
+                          backdropFilter: "blur(16px)",
+                          boxShadow: "inset 0 1.5px 2px rgba(0, 0, 0, 0.4)",
+                        }}
                       />
                     </div>
                     <div>
-                      <label className="text-[10px] font-semibold block mb-1" style={{ color: "var(--onyx-text-secondary)" }}>
+                      <label className="text-[11px] font-semibold text-neutral-300 block mb-1">
                         Official Email
                       </label>
                       <input
@@ -548,7 +689,13 @@ export function ContactModal({
                           handleUpdateField(idx, "email", e.target.value)
                         }
                         placeholder={OFFICIAL_PLATFORM_EMAIL}
-                        className="onyx-input w-full text-xs font-mono"
+                        className="w-full px-3 py-2 text-xs font-mono rounded-xl text-white outline-none transition"
+                        style={{
+                          background: "rgba(8, 14, 22, 0.65)",
+                          border: "1px solid rgba(255, 255, 255, 0.16)",
+                          backdropFilter: "blur(16px)",
+                          boxShadow: "inset 0 1.5px 2px rgba(0, 0, 0, 0.4)",
+                        }}
                       />
                     </div>
                   </div>
@@ -558,22 +705,26 @@ export function ContactModal({
               <button
                 type="button"
                 onClick={handleAddDesignation}
-                className="w-full py-3 rounded-xl border border-dashed text-xs font-semibold flex items-center justify-center gap-2 transition"
+                className="w-full py-3.5 rounded-2xl border border-dashed text-xs font-bold flex items-center justify-center gap-2 transition-all duration-300 hover:scale-[1.01]"
                 style={{
-                  borderColor: "var(--onyx-border)",
-                  backgroundColor: "var(--onyx-bg-elevated)",
-                  color: "var(--onyx-accent)",
+                  background: "linear-gradient(165deg, rgba(16, 185, 129, 0.12) 0%, rgba(14, 22, 32, 0.42) 100%)",
+                  borderColor: "rgba(16, 185, 129, 0.45)",
+                  backdropFilter: "blur(20px)",
+                  color: "#34d399",
+                  boxShadow: "0 4px 16px rgba(16, 185, 129, 0.12), inset 0 1px 1px rgba(255, 255, 255, 0.2)",
                 }}
               >
-                <Plus size={15} /> Add New Designation Role
+                <Plus size={16} /> Add New Designation Role
               </button>
 
-              <div className="flex items-center justify-between pt-2 border-t" style={{ borderColor: "var(--onyx-border)" }}>
+              <div
+                className="flex items-center justify-between pt-3 border-t flex-wrap gap-2"
+                style={{ borderColor: "rgba(255, 255, 255, 0.12)" }}
+              >
                 <button
                   type="button"
                   onClick={handleResetDefaults}
-                  className="text-xs flex items-center gap-1.5 transition"
-                  style={{ color: "var(--onyx-text-secondary)" }}
+                  className="text-xs text-neutral-400 hover:text-white flex items-center gap-1.5 transition"
                 >
                   <RotateCcw size={12} /> Reset to System Defaults
                 </button>
@@ -584,14 +735,23 @@ export function ContactModal({
                       setOrganizers(getStoredOrganizers());
                       setIsEditing(false);
                     }}
-                    className="onyx-btn-secondary px-3 py-1.5 text-xs rounded-lg"
+                    className="px-3.5 py-1.5 text-xs font-medium rounded-xl text-neutral-300 border transition hover:bg-white/10"
+                    style={{
+                      background: "rgba(255, 255, 255, 0.06)",
+                      borderColor: "rgba(255, 255, 255, 0.14)",
+                    }}
                   >
                     Cancel
                   </button>
                   <button
                     type="button"
                     onClick={handleSaveDirectory}
-                    className="onyx-btn-primary px-4 py-1.5 text-xs font-bold flex items-center gap-1.5 shadow"
+                    className="px-4 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow text-white transition hover:scale-105"
+                    style={{
+                      background: "linear-gradient(135deg, #ff263f 0%, #d8142c 100%)",
+                      borderColor: "rgba(255, 255, 255, 0.35)",
+                      boxShadow: "0 4px 16px rgba(255, 38, 63, 0.45), inset 0 1.5px 1.5px rgba(255, 255, 255, 0.35)",
+                    }}
                   >
                     <Save size={14} /> Save Directorate
                   </button>
@@ -599,74 +759,125 @@ export function ContactModal({
               </div>
             </div>
           ) : (
-            /* READ-ONLY VIEW (DEFAULT FOR PARTICIPANTS & NON-EDITING OWNER) */
+            /* READ-ONLY VIEW (WITH INLINE ADMIN/OWNER ACTION CONTROLS) */
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-              {organizers.map((org) => {
+              {organizers.map((org, idx) => {
                 const isPresident =
                   org.name.toLowerCase().includes("gulshan") ||
                   org.designation.toLowerCase().includes("president");
 
                 return (
                   <div
-                    key={org.id || org.designation}
-                    className="p-4 rounded-xl border-2 transition flex flex-col justify-between shadow-sm"
+                    key={org.id || org.designation + idx}
+                    className="p-4 sm:p-4.5 rounded-2xl border transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl flex flex-col justify-between group"
                     style={{
-                      backgroundColor: isPresident ? "var(--onyx-bg-elevated)" : "var(--onyx-card)",
-                      borderColor: isPresident ? "rgba(198, 182, 144, 0.65)" : "var(--onyx-border-strong)",
+                      background: isPresident
+                        ? "linear-gradient(165deg, rgba(198, 182, 144, 0.18) 0%, rgba(18, 26, 38, 0.55) 100%)"
+                        : "linear-gradient(165deg, rgba(22, 32, 46, 0.58) 0%, rgba(12, 18, 28, 0.45) 100%)",
+                      borderColor: isPresident
+                        ? "rgba(198, 182, 144, 0.48)"
+                        : "rgba(255, 255, 255, 0.14)",
+                      backdropFilter: "blur(24px) saturate(190%)",
+                      WebkitBackdropFilter: "blur(24px) saturate(190%)",
                       boxShadow: isPresident
-                        ? "0 4px 16px rgba(198, 182, 144, 0.12), inset 0 1px 1px rgba(255, 255, 255, 0.12)"
-                        : "0 2px 8px rgba(0, 0, 0, 0.06), inset 0 1px 1px rgba(255, 255, 255, 0.08)",
+                        ? "0 8px 24px -4px rgba(0, 0, 0, 0.45), 0 0 24px rgba(198, 182, 144, 0.22), inset 0 1.5px 1.5px rgba(255, 255, 255, 0.28)"
+                        : "0 8px 24px -4px rgba(0, 0, 0, 0.45), 0 0 18px var(--theme-glow, rgba(255, 38, 63, 0.12)), inset 0 1.5px 1.5px rgba(255, 255, 255, 0.24)",
                     }}
                   >
                     <div>
-                      <div className="flex items-center justify-between mb-1.5">
+                      <div className="flex items-center justify-between mb-2">
                         <span
-                          className="text-[9px] font-black uppercase font-mono px-2 py-0.5 rounded border"
+                          className="text-[9.5px] font-black uppercase font-mono px-2.5 py-0.5 rounded-full border shadow-sm"
                           style={{
-                            backgroundColor: isPresident ? "rgba(198, 182, 144, 0.15)" : "var(--onyx-accent-bg)",
-                            color: isPresident ? "var(--onyx-champagne)" : "var(--onyx-accent)",
-                            borderColor: isPresident ? "rgba(198, 182, 144, 0.4)" : "var(--onyx-border-accent)",
+                            background: isPresident
+                              ? "rgba(198, 182, 144, 0.20)"
+                              : "rgba(255, 255, 255, 0.08)",
+                            color: isPresident ? "var(--onyx-champagne, #f3e6ca)" : "#ffffff",
+                            borderColor: isPresident
+                              ? "rgba(198, 182, 144, 0.50)"
+                              : "rgba(255, 255, 255, 0.18)",
+                            boxShadow: "inset 0 1px 1px rgba(255, 255, 255, 0.25)",
                           }}
                         >
                           {org.badge}
                         </span>
-                        {isPresident && (
-                          <span
-                            className="text-[10px] font-mono flex items-center gap-1 font-bold"
-                            style={{ color: "var(--onyx-champagne)" }}
-                          >
-                            <Crown size={11} /> LEAD
-                          </span>
-                        )}
+                        <div className="flex items-center gap-1.5">
+                          {isPresident && (
+                            <span
+                              className="text-[10px] font-mono flex items-center gap-1 font-black px-2 py-0.5 rounded-full border"
+                              style={{
+                                background: "rgba(198, 182, 144, 0.20)",
+                                borderColor: "rgba(198, 182, 144, 0.50)",
+                                color: "var(--onyx-champagne, #f3e6ca)",
+                              }}
+                            >
+                              <Crown size={11} /> LEAD
+                            </span>
+                          )}
+                          {canManage && (
+                            <div className="flex items-center gap-1 opacity-80 group-hover:opacity-100 transition-opacity">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  soundFX.playClick();
+                                  setIsEditing(true);
+                                }}
+                                className="p-1 rounded-lg border text-neutral-300 hover:text-white hover:bg-white/10 transition"
+                                style={{
+                                  background: "rgba(255, 255, 255, 0.06)",
+                                  borderColor: "rgba(255, 255, 255, 0.14)",
+                                }}
+                                title="Edit this role"
+                              >
+                                <Edit3 size={11} />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleRemoveDesignation(idx)}
+                                className="p-1 rounded-lg border text-red-400 hover:text-red-300 hover:bg-red-500/20 transition"
+                                style={{
+                                  background: "rgba(239, 68, 68, 0.12)",
+                                  borderColor: "rgba(239, 68, 68, 0.35)",
+                                }}
+                                title="Delete this role"
+                              >
+                                <Trash2 size={11} />
+                              </button>
+                            </div>
+                          )}
+                        </div>
                       </div>
-                      <strong className="text-xs block font-bold mt-1" style={{ color: "var(--onyx-text-primary)" }}>
+                      <strong className="text-sm block font-bold text-white tracking-wide mt-1">
                         {org.name}
                       </strong>
-                      <span className="text-[11px] block leading-tight font-medium mt-0.5" style={{ color: "var(--onyx-text-secondary)" }}>
+                      <span className="text-xs block leading-tight font-medium text-neutral-300 mt-0.5">
                         {org.designation}
                       </span>
                     </div>
 
-                    <div className="mt-3.5 pt-2.5 border-t-2 flex items-center justify-between text-xs" style={{ borderColor: "var(--onyx-border)" }}>
+                    <div
+                      className="mt-3.5 pt-2.5 border-t flex items-center justify-between text-xs"
+                      style={{ borderColor: "rgba(255, 255, 255, 0.12)" }}
+                    >
                       <a
                         href={`tel:${org.phone.replace(/\s+/g, "")}`}
                         onClick={() => soundFX.playClick()}
-                        className="flex items-center gap-1.5 font-mono font-bold transition hover:text-[var(--onyx-accent)]"
-                        style={{ color: "var(--onyx-text-primary)" }}
+                        className="flex items-center gap-2 font-mono font-bold text-white transition hover:text-emerald-400"
                         title={`Call ${org.name}`}
                       >
-                        <Phone className="w-3.5 h-3.5" style={{ color: "var(--onyx-success)" }} />
+                        <Phone className="w-3.5 h-3.5 text-emerald-400" />
                         {org.phone}
                       </a>
 
                       <a
                         href={`mailto:${org.email}`}
                         onClick={() => soundFX.playClick()}
-                        className="p-1.5 rounded-lg border-2 transition hover:scale-105"
+                        className="p-1.5 rounded-xl border transition-all duration-200 hover:scale-105"
                         style={{
-                          backgroundColor: "var(--onyx-bg-elevated)",
-                          borderColor: "var(--onyx-border)",
-                          color: "var(--onyx-accent)",
+                          background: "rgba(255, 255, 255, 0.08)",
+                          borderColor: "rgba(255, 255, 255, 0.16)",
+                          color: "#ff4d64",
+                          boxShadow: "inset 0 1px 1px rgba(255, 255, 255, 0.2)",
                         }}
                         title={`Email ${org.name}`}
                       >
@@ -680,73 +891,108 @@ export function ContactModal({
           )}
         </div>
 
-        {/* Campus Venue Location */}
+        {/* Campus Venue Location (Floating Glass) */}
         <div
-          className="p-4 rounded-xl border-2 flex items-start gap-3 shadow-sm"
+          className="p-4 sm:p-4.5 rounded-2xl border flex items-start gap-3.5 shadow-md"
           style={{
-            backgroundColor: "var(--onyx-card)",
-            borderColor: "var(--onyx-border-strong)",
+            background: "linear-gradient(165deg, rgba(20, 30, 44, 0.52) 0%, rgba(12, 18, 28, 0.40) 100%)",
+            borderColor: "rgba(255, 255, 255, 0.14)",
+            backdropFilter: "blur(24px) saturate(190%)",
+            WebkitBackdropFilter: "blur(24px) saturate(190%)",
+            boxShadow:
+              "0 8px 24px -4px rgba(0, 0, 0, 0.40), 0 0 16px var(--theme-glow, rgba(255, 38, 63, 0.10)), inset 0 1.5px 1.5px rgba(255, 255, 255, 0.22)",
           }}
         >
-          <MapPin className="w-5 h-5 shrink-0 mt-0.5" style={{ color: "var(--onyx-accent)" }} />
+          <div
+            className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border mt-0.5 shadow-inner"
+            style={{
+              background: "linear-gradient(135deg, rgba(255, 38, 63, 0.25) 0%, rgba(255, 38, 63, 0.10) 100%)",
+              borderColor: "rgba(255, 38, 63, 0.45)",
+              color: "#ff4d64",
+            }}
+          >
+            <MapPin className="w-4 h-4" />
+          </div>
           <div className="text-xs">
-            <strong className="block font-semibold" style={{ color: "var(--onyx-text-primary)" }}>
+            <strong className="block font-bold text-white tracking-wide">
               Campus LAN & Finals Arena Venue
             </strong>
-            <p className="mt-0.5 leading-relaxed font-medium" style={{ color: "var(--onyx-text-secondary)" }}>
+            <p className="mt-1 leading-relaxed font-medium text-neutral-300">
               Academic Block 4, Ground Floor Esports Lab & Station Arena, Delhi Technological University (DTU), Shahbad Daulatpur, Main Bawana Road, Delhi 110042.
             </p>
           </div>
         </div>
 
-        {/* Quick Query Dispatch Form */}
+        {/* Quick Query Dispatch Form (Floating Frosted Glass) */}
         <form
           onSubmit={handleSubmitInquiry}
-          className="p-4 rounded-xl border-2 space-y-3.5 shadow-sm"
+          className="p-4 sm:p-5 rounded-2xl border space-y-4 shadow-md"
           style={{
-            backgroundColor: "var(--onyx-card)",
-            borderColor: "var(--onyx-border-strong)",
+            background: "linear-gradient(165deg, rgba(20, 30, 44, 0.52) 0%, rgba(12, 18, 28, 0.40) 100%)",
+            borderColor: "rgba(255, 255, 255, 0.14)",
+            backdropFilter: "blur(24px) saturate(190%)",
+            WebkitBackdropFilter: "blur(24px) saturate(190%)",
+            boxShadow:
+              "0 8px 24px -4px rgba(0, 0, 0, 0.40), 0 0 20px var(--theme-glow, rgba(255, 38, 63, 0.10)), inset 0 1.5px 1.5px rgba(255, 255, 255, 0.22)",
           }}
         >
           <div className="flex items-center justify-between">
-            <h4 className="text-xs font-bold flex items-center gap-1.5" style={{ color: "var(--onyx-text-primary)" }}>
-              <Send className="w-3.5 h-3.5" style={{ color: "var(--onyx-accent)" }} />
+            <h4 className="text-xs font-bold flex items-center gap-2 text-white">
+              <Send className="w-3.5 h-3.5 text-rose-500" />
               Send Direct Message to Organizers
             </h4>
-            <span className="text-[10px] font-medium" style={{ color: "var(--onyx-text-muted)" }}>2-Hour Campus Response SLA</span>
+            <span className="text-[10px] font-mono text-neutral-400">2-Hour Campus Response SLA</span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="text-[11px] font-semibold block mb-1" style={{ color: "var(--onyx-text-primary)" }}>Your Name</label>
+              <label className="text-[11px] font-semibold text-neutral-300 block mb-1">Your Name</label>
               <input
                 type="text"
                 required
                 placeholder="e.g. Priyansh Malhotra"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="onyx-input w-full text-xs"
+                className="w-full px-3 py-2 text-xs rounded-xl text-white outline-none transition"
+                style={{
+                  background: "rgba(8, 14, 22, 0.65)",
+                  border: "1px solid rgba(255, 255, 255, 0.16)",
+                  backdropFilter: "blur(16px)",
+                  boxShadow: "inset 0 1.5px 2px rgba(0, 0, 0, 0.4)",
+                }}
               />
             </div>
             <div>
-              <label className="text-[11px] font-semibold block mb-1" style={{ color: "var(--onyx-text-primary)" }}>DTU Roll No / Branch</label>
+              <label className="text-[11px] font-semibold text-neutral-300 block mb-1">DTU Roll No / Branch</label>
               <input
                 type="text"
                 required
                 placeholder="e.g. 2K22/CO/345"
                 value={rollNo}
                 onChange={(e) => setRollNo(e.target.value)}
-                className="onyx-input w-full text-xs font-mono"
+                className="w-full px-3 py-2 text-xs font-mono rounded-xl text-white outline-none transition"
+                style={{
+                  background: "rgba(8, 14, 22, 0.65)",
+                  border: "1px solid rgba(255, 255, 255, 0.16)",
+                  backdropFilter: "blur(16px)",
+                  boxShadow: "inset 0 1.5px 2px rgba(0, 0, 0, 0.4)",
+                }}
               />
             </div>
           </div>
 
           <div>
-            <label className="text-[11px] font-semibold block mb-1" style={{ color: "var(--onyx-text-primary)" }}>Inquiry Category</label>
+            <label className="text-[11px] font-semibold text-neutral-300 block mb-1">Inquiry Category</label>
             <select
               value={category}
               onChange={(e) => setCategory(e.target.value)}
-              className="onyx-input w-full text-xs"
+              className="w-full px-3 py-2 text-xs rounded-xl text-white outline-none transition"
+              style={{
+                background: "rgba(8, 14, 22, 0.85)",
+                border: "1px solid rgba(255, 255, 255, 0.16)",
+                backdropFilter: "blur(16px)",
+                boxShadow: "inset 0 1.5px 2px rgba(0, 0, 0, 0.4)",
+              }}
             >
               <option value="Tournament Rules & Matches">Tournament Rules & Match Disputes</option>
               <option value="Station & Hardware Access">Station & Hardware Access</option>
@@ -757,28 +1003,35 @@ export function ContactModal({
           </div>
 
           <div>
-            <label className="text-[11px] font-semibold block mb-1" style={{ color: "var(--onyx-text-primary)" }}>Message</label>
+            <label className="text-[11px] font-semibold text-neutral-300 block mb-1">Message</label>
             <textarea
               required
               rows={2}
               placeholder="Describe your inquiry or match issue..."
               value={message}
               onChange={(e) => setMessage(e.target.value)}
-              className="onyx-input w-full text-xs resize-none"
+              className="w-full px-3 py-2 text-xs rounded-xl text-white outline-none transition resize-none"
+              style={{
+                background: "rgba(8, 14, 22, 0.65)",
+                border: "1px solid rgba(255, 255, 255, 0.16)",
+                backdropFilter: "blur(16px)",
+                boxShadow: "inset 0 1.5px 2px rgba(0, 0, 0, 0.4)",
+              }}
             />
           </div>
 
           {formSubmitted && (
             <div
-              className="p-2.5 rounded-lg border-2 text-xs flex items-center gap-2"
+              className="p-3 rounded-xl border text-xs flex items-center gap-2"
               style={{
-                backgroundColor: "rgba(16, 185, 129, 0.15)",
-                borderColor: "rgba(16, 185, 129, 0.4)",
-                color: "var(--onyx-success)",
+                background: "linear-gradient(135deg, rgba(16, 185, 129, 0.22) 0%, rgba(16, 185, 129, 0.10) 100%)",
+                borderColor: "rgba(16, 185, 129, 0.50)",
+                color: "#34d399",
+                boxShadow: "0 4px 16px rgba(16, 185, 129, 0.2), inset 0 1px 1px rgba(255, 255, 255, 0.25)",
               }}
             >
-              <CheckCircle2 className="w-4 h-4 shrink-0" />
-              <span>
+              <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-400" />
+              <span className="text-white">
                 Inquiry dispatched to {OFFICIAL_PLATFORM_EMAIL}! An organizer will contact you via WhatsApp / email shortly.
               </span>
             </div>
@@ -788,7 +1041,12 @@ export function ContactModal({
             <button
               type="submit"
               disabled={formSubmitted}
-              className="onyx-btn-primary px-4 py-2 text-xs font-semibold disabled:opacity-50"
+              className="px-5 py-2 rounded-xl text-xs font-bold text-white transition-all duration-200 hover:scale-105 disabled:opacity-50"
+              style={{
+                background: "linear-gradient(135deg, #ff263f 0%, #d8142c 100%)",
+                borderColor: "rgba(255, 255, 255, 0.35)",
+                boxShadow: "0 4px 16px rgba(255, 38, 63, 0.45), inset 0 1.5px 1.5px rgba(255, 255, 255, 0.35)",
+              }}
             >
               Submit Inquiry
             </button>

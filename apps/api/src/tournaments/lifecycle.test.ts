@@ -1,11 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { validateGameScore } from "./scoring";
 import {
-  ALL_ORGANISATION_ROLES,
-  EVENT_MANAGEMENT_ROLES,
   MATCH_STAFF_ROLES,
   canManageEvents,
-  canAssignRole,
 } from "../auth/role-policy";
 
 describe("Day 7 End-to-End Tournament Lifecycle & Policy Verification", () => {

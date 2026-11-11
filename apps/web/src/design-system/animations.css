@@ -129,7 +129,11 @@
 .onyx-featured-banner,
 .onyx-tournament-card,
 .onyx-module-card,
-.onyx-action-tile {
+.onyx-action-tile,
+.onyx-floating-card,
+.onyx-contour-card,
+.onyx-dispute-card,
+.onyx-station-card {
   transition: transform 320ms cubic-bezier(0.16, 1, 0.3, 1),
               box-shadow 320ms cubic-bezier(0.16, 1, 0.3, 1),
               border-color 220ms ease;
@@ -142,25 +146,36 @@
 .onyx-featured-banner:hover,
 .onyx-tournament-card:hover,
 .onyx-module-card:hover,
-.onyx-action-tile:hover {
-  transform: translateY(-3.5px) scale(1.008);
-  box-shadow: var(--onyx-shadow-bulge);
+.onyx-action-tile:hover,
+.onyx-floating-card:hover,
+.onyx-contour-card:hover,
+.onyx-dispute-card:hover,
+.onyx-station-card:hover {
+  transform: translateY(-4px) scale(1.012);
+  box-shadow: var(--onyx-shadow-bulge), 0 0 28px var(--theme-glow, rgba(255, 38, 63, 0.22));
   border-color: var(--onyx-border-strong);
 }
 
 .onyx-living-bulge:active,
 .onyx-card:active,
 .onyx-stat-card-spatial:active,
-.onyx-action-tile:active {
-  transform: scale(0.98) translateY(1px);
+.onyx-action-tile:active,
+.onyx-floating-card:active,
+.onyx-contour-card:active,
+.onyx-dispute-card:active,
+.onyx-station-card:active {
+  transform: scale(0.982) translateY(1px);
   transition-duration: 120ms;
 }
 
 /* Button tactile press compression & spring rebound */
 .onyx-btn-primary,
 .onyx-btn-secondary,
+.onyx-btn-danger,
+.onyx-btn-danger-ghost,
 .onyx-btn-ghost,
-.onyx-icon-btn {
+.onyx-icon-btn,
+.onyx-tab {
   transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1),
               box-shadow 220ms cubic-bezier(0.16, 1, 0.3, 1),
               background 220ms ease,
@@ -185,6 +200,27 @@
 }
 
 .onyx-btn-secondary:active {
+  transform: scale(0.96) translateY(1px);
+  transition-duration: 100ms;
+}
+
+.onyx-btn-danger:hover {
+  transform: translateY(-2px) scale(1.02);
+  box-shadow: 0 8px 24px rgba(239, 68, 68, 0.55), 0 0 20px rgba(239, 68, 68, 0.35);
+}
+
+.onyx-btn-danger:active {
+  transform: scale(0.96) translateY(1px);
+  box-shadow: 0 2px 8px rgba(220, 38, 38, 0.35);
+  transition-duration: 100ms;
+}
+
+.onyx-btn-danger-ghost:hover {
+  transform: translateY(-2px) scale(1.02);
+  box-shadow: 0 6px 20px rgba(239, 68, 68, 0.45);
+}
+
+.onyx-btn-danger-ghost:active {
   transform: scale(0.96) translateY(1px);
   transition-duration: 100ms;
 }
@@ -270,5 +306,25 @@
   100% {
     opacity: 0.45;
     transform: scale(0.96);
+  }
+}
+
+/* --- Reduced Motion & Accessibility Preferences --- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .onyx-page-transition,
+  .animate-pulse,
+  .onyx-pulse-ring,
+  .onyx-glow-pulse,
+  .onyx-spin {
+    animation: none !important;
   }
 }

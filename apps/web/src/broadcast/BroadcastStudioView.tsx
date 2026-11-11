@@ -1,21 +1,11 @@
 import { useState, useEffect } from "react";
 import {
-  Radio,
-  Tv,
   Copy,
   Check,
   ExternalLink,
   Volume2,
   Sliders,
   Eye,
-  Video,
-  Monitor,
-  Maximize2,
-  Layers,
-  Sparkles,
-  Wifi,
-  RefreshCw,
-  Mic,
   VolumeX,
 } from "lucide-react";
 import { soundFX } from "../audio/soundFX";
@@ -27,32 +17,24 @@ interface BroadcastStudioViewProps {
 
 export function BroadcastStudioView({ organisationId }: BroadcastStudioViewProps) {
   // Live Scorebug States
-  const [teamAName, setTeamAName] = useState("DTU Phoenix");
-  const [teamBName, setTeamBName] = useState("Vortex Esports");
-  const [teamAScore, setTeamAScore] = useState(2);
-  const [teamBScore, setTeamBScore] = useState(1);
-  const [matchTitle, setMatchTitle] = useState("Grand Finals · Bo5");
-  const [gameTitle, setGameTitle] = useState("Valorant (Ascent)");
+  const [teamAName, setTeamAName] = useState("Team Alpha");
+  const [teamBName, setTeamBName] = useState("Team Bravo");
+  const [teamAScore, setTeamAScore] = useState(0);
+  const [teamBScore, setTeamBScore] = useState(0);
+  const [matchTitle, setMatchTitle] = useState("Match Fixture · Bo3");
+  const [gameTitle, setGameTitle] = useState("Live Match");
   const [tickerText, setTickerText] = useState(
-    "ONYX DTU CHAMPIONSHIP 2026 • PRIZE POOL ₹50,000 • WATCH LIVE ON CAMPUS STREAMS"
+    "ONYX DTU ESPORTS OPERATIONS • OFFICIAL LIVE CAMPUS BROADCAST • DTU ESPORTS ARENA"
   );
 
   // Broadcast Director Controls
   const [activeCam, setActiveCam] = useState<"game" | "caster" | "lan_arena" | "bracket">("game");
-  const [viewers, setViewers] = useState(1480);
+  const [viewers, setViewers] = useState(0);
   const [copiedUrl, setCopiedUrl] = useState(false);
   const [copiedChromaUrl, setCopiedChromaUrl] = useState(false);
   const [isAudioMuted, setIsAudioMuted] = useState(false);
   const [masterVolume, setMasterVolume] = useState(82);
-  const [obsConnected, setObsConnected] = useState(true);
-
-  // Simulated live viewers fluctuation
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setViewers((prev) => prev + Math.floor(Math.random() * 7 - 3));
-    }, 4000);
-    return () => clearInterval(timer);
-  }, []);
+  const [obsConnected, setObsConnected] = useState(false);
 
   const handleCopyOBS = (mode: "transparent" | "chroma") => {
     soundFX.playClick();
@@ -94,10 +76,18 @@ export function BroadcastStudioView({ organisationId }: BroadcastStudioViewProps
                 {viewers.toLocaleString()} Campus Spectators
               </span>
 
-              <span className="px-2.5 py-1 rounded-full bg-[var(--onyx-bg-elevated)] border border-[var(--onyx-border)] text-xs font-mono font-medium text-[var(--onyx-text-secondary)] flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  soundFX.playClick();
+                  setObsConnected((prev) => !prev);
+                }}
+                className="px-2.5 py-1 rounded-full bg-[var(--onyx-bg-elevated)] border border-[var(--onyx-border)] text-xs font-mono font-medium text-[var(--onyx-text-secondary)] flex items-center gap-1.5 cursor-pointer hover:border-[var(--onyx-accent)] transition-all"
+                title="Toggle OBS WebSocket status"
+              >
                 <span className={`w-2 h-2 rounded-full ${obsConnected ? "bg-[var(--onyx-success)]" : "bg-[var(--onyx-error)]"}`} />
                 OBS WebSocket: {obsConnected ? "Connected" : "Disconnected"}
-              </span>
+              </button>
             </div>
 
             <h1 className="text-2xl sm:text-3xl font-bold text-[var(--onyx-text-primary)] tracking-tight">

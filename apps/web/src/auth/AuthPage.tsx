@@ -1,11 +1,15 @@
 import { useState, type FormEvent } from "react";
 import { ArrowUpRight, Gamepad2, LoaderCircle, ShieldCheck } from "lucide-react";
 import { authClient } from "./auth-client";
+import { OnyxLogo } from "../components/OnyxLogo";
 
 type AuthMode = "sign-in" | "sign-up" | "forgot-password" | "reset-password";
 
 interface AuthPageProps {
   googleEnabled: boolean;
+  discordEnabled?: boolean;
+  onNavigateToTerms?: () => void;
+  onNavigateToPrivacy?: () => void;
 }
 
 function getFriendlyError(error: unknown): string {
@@ -13,10 +17,26 @@ function getFriendlyError(error: unknown): string {
   return "Something went wrong. Please try again.";
 }
 
-export function AuthPage({ googleEnabled }: AuthPageProps) {
-  const resetToken = new URLSearchParams(window.location.search).get("token");
+export function AuthPage({
+  googleEnabled,
+  discordEnabled = false,
+  onNavigateToTerms,
+  onNavigateToPrivacy,
+}: AuthPageProps) {
+  const queryToken = typeof window !== "undefined"
+    ? new URLSearchParams(window.location.search).get("token") ||
+      (window.location.hash.includes("token=")
+        ? new URLSearchParams(
+            window.location.hash.includes("?")
+              ? window.location.hash.substring(window.location.hash.indexOf("?"))
+              : window.location.hash.replace(/^#[^?]*\??/, "?"),
+          ).get("token")
+        : null)
+    : null;
+
+  const [resetToken, setResetToken] = useState<string | null>(queryToken);
   const [mode, setMode] = useState<AuthMode>(
-    window.location.pathname === "/reset-password" && resetToken
+    queryToken || (typeof window !== "undefined" && window.location.pathname === "/reset-password")
       ? "reset-password"
       : "sign-in",
   );
@@ -39,7 +59,7 @@ export function AuthPage({ googleEnabled }: AuthPageProps) {
     }
 
     if (mode === "reset-password" && !resetToken) {
-      setError("This password reset link is invalid or incomplete.");
+      setError("This password reset link is invalid or missing the token.");
       return;
     }
 
@@ -54,7 +74,7 @@ export function AuthPage({ googleEnabled }: AuthPageProps) {
           callbackURL: window.location.origin,
         });
         if (result.error) throw new Error(result.error.message ?? "Unable to create your account.");
-        setMessage("Account created. Check your inbox for the verification email before signing in.");
+        setMessage("Account created successfully! You can now sign in.");
         setMode("sign-in");
         setPassword("");
         setConfirmPassword("");
@@ -71,15 +91,16 @@ export function AuthPage({ googleEnabled }: AuthPageProps) {
           redirectTo: `${window.location.origin}/reset-password`,
         });
         if (result.error) throw new Error(result.error.message ?? "Unable to request a password reset.");
-        setMessage("If an account exists for that email, a password reset link will be sent.");
+        setMessage("If an account exists for that email, a password reset link has been dispatched.");
       } else {
         const result = await authClient.resetPassword({
           newPassword: password,
           token: resetToken!,
         });
         if (result.error) throw new Error(result.error.message ?? "Unable to reset your password.");
-        setMessage("Your password has been changed. You can now sign in.");
+        setMessage("Your password has been changed successfully. You can now sign in.");
         window.history.replaceState({}, "", "/");
+        setResetToken(null);
         setMode("sign-in");
         setPassword("");
         setConfirmPassword("");
@@ -106,6 +127,21 @@ export function AuthPage({ googleEnabled }: AuthPageProps) {
     }
   }
 
+  async function handleDiscordSignIn() {
+    setError("");
+    setBusy(true);
+    try {
+      const result = await authClient.signIn.social({
+        provider: "discord",
+        callbackURL: window.location.origin,
+      });
+      if (result.error) throw new Error(result.error.message ?? "Discord sign-in could not be started.");
+    } catch (submissionError) {
+      setError(getFriendlyError(submissionError));
+      setBusy(false);
+    }
+  }
+
   const isSignUp = mode === "sign-up";
   const isReset = mode === "reset-password";
   const isForgot = mode === "forgot-password";
@@ -120,20 +156,30 @@ export function AuthPage({ googleEnabled }: AuthPageProps) {
   return (
     <main className="auth-screen">
       <section className="auth-visual">
-        <div className="auth-brand"><img className="auth-brand-lockup" src="/onyx-lockup.svg" alt="ONYX Event Operations" /></div>
+        <div className="auth-brand" role="banner">
+          <OnyxLogo size="lg" theme="spatial" showText={true} />
+        </div>
         <div className="auth-visual-content">
           <div className="auth-eyebrow"><span /> THE COMPETITIVE PLAYGROUND</div>
           <h1>Every player.<br /><em>Every match.</em><br />One platform.</h1>
           <p>Manage your esports journey, compete in events and keep every result in one place.</p>
-          <div className="auth-visual-meta"><span><Gamepad2 size={16} /> BUILT FOR COMPETITION</span><span><ShieldCheck size={16} /> SECURE PLAYER ACCOUNTS</span></div>
+          <div className="auth-visual-meta">
+            <span><Gamepad2 size={16} /> BUILT FOR COMPETITION</span>
+            <span><ShieldCheck size={16} /> SECURE PLAYER ACCOUNTS</span>
+          </div>
         </div>
         <div className="auth-visual-footer">ONYX PLATFORM <span>·</span> COMPETE. CONNECT. CONQUER.</div>
       </section>
 
       <section className="auth-panel-wrap">
         <div className="auth-panel">
-          <div className="auth-mobile-brand"><div className="brand-mark"><img src="/onyx-mark.svg" alt="" /></div><strong>ONYX<span className="brand-dot">.</span></strong></div>
-          <div className="auth-panel-top"><span>PLAYER ACCESS</span><span>SECURE SIGN IN <ShieldCheck size={13} /></span></div>
+          <div className="auth-mobile-brand">
+            <OnyxLogo size="md" theme="spatial" showText={true} />
+          </div>
+          <div className="auth-panel-top">
+            <span>PLAYER ACCESS</span>
+            <span>SECURE SIGN IN <ShieldCheck size={13} /></span>
+          </div>
           <h2>{heading}<span>.</span></h2>
           <p className="auth-subtitle">
             {isSignUp
@@ -150,40 +196,207 @@ export function AuthPage({ googleEnabled }: AuthPageProps) {
 
           <form className="auth-form" onSubmit={handleSubmit}>
             {isSignUp && (
-              <label>FULL NAME<input autoComplete="name" value={name} onChange={(event) => setName(event.target.value)} placeholder="Your name" required maxLength={80} /></label>
+              <label>
+                FULL NAME
+                <input
+                  autoComplete="name"
+                  value={name}
+                  onChange={(event) => setName(event.target.value)}
+                  placeholder="Your name"
+                  required
+                  maxLength={80}
+                />
+              </label>
             )}
             {!isReset && (
-              <label>EMAIL ADDRESS<input type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" required /></label>
+              <label>
+                EMAIL ADDRESS
+                <input
+                  type="email"
+                  autoComplete="email"
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
+                  placeholder="you@example.com"
+                  required
+                />
+              </label>
+            )}
+            {isReset && !resetToken && (
+              <label>
+                RESET TOKEN
+                <input
+                  type="text"
+                  value={resetToken || ""}
+                  onChange={(event) => setResetToken(event.target.value.trim())}
+                  placeholder="Paste 24-character token"
+                  required
+                />
+              </label>
             )}
             {!isForgot && (
-              <label>PASSWORD<input type="password" autoComplete={isSignUp ? "new-password" : isReset ? "new-password" : "current-password"} value={password} onChange={(event) => setPassword(event.target.value)} placeholder="At least 8 characters" minLength={8} required /></label>
+              <label>
+                {isReset ? "NEW PASSWORD" : "PASSWORD"}
+                <input
+                  type="password"
+                  autoComplete={isSignUp ? "new-password" : isReset ? "new-password" : "current-password"}
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                  placeholder="At least 8 characters"
+                  minLength={8}
+                  required
+                />
+              </label>
             )}
             {(isSignUp || isReset) && (
-              <label>CONFIRM PASSWORD<input type="password" autoComplete="new-password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} placeholder="Enter password again" minLength={8} required /></label>
+              <label>
+                CONFIRM {isReset ? "NEW " : ""}PASSWORD
+                <input
+                  type="password"
+                  autoComplete="new-password"
+                  value={confirmPassword}
+                  onChange={(event) => setConfirmPassword(event.target.value)}
+                  placeholder="Enter password again"
+                  minLength={8}
+                  required
+                />
+              </label>
             )}
-            {mode === "sign-in" && <button type="button" className="auth-text-link" onClick={() => { setMode("forgot-password"); setError(""); setMessage(""); }}>Forgot password?</button>}
+            {mode === "sign-in" && (
+              <button
+                type="button"
+                className="auth-text-link"
+                onClick={() => {
+                  setMode("forgot-password");
+                  setError("");
+                  setMessage("");
+                }}
+              >
+                Forgot password?
+              </button>
+            )}
             <button className="auth-submit" type="submit" disabled={busy}>
               {busy ? <LoaderCircle size={17} className="auth-spinner" /> : null}
-              {busy ? "Please wait" : isSignUp ? "Create account" : isReset ? "Update password" : isForgot ? "Send reset link" : "Sign in"}
+              {busy
+                ? "Please wait"
+                : isSignUp
+                  ? "Create account"
+                  : isReset
+                    ? "Update password"
+                    : isForgot
+                      ? "Send reset link"
+                      : "Sign in"}
               {!busy && <ArrowUpRight size={16} />}
             </button>
           </form>
 
-          {mode === "sign-in" && googleEnabled && (
+          {(mode === "sign-in" || mode === "sign-up") && (googleEnabled || discordEnabled) && (
             <>
-              <div className="auth-divider"><span /> OR CONTINUE WITH <span /></div>
-              <button type="button" className="auth-google" onClick={handleGoogleSignIn} disabled={busy}>
-                <GoogleMark /> Continue with Google
-              </button>
+              <div className="auth-divider">
+                <span /> OR {isSignUp ? "SIGN UP" : "CONTINUE"} WITH <span />
+              </div>
+              <div className="auth-social-group">
+                {googleEnabled && (
+                  <button
+                    type="button"
+                    className="auth-google"
+                    onClick={handleGoogleSignIn}
+                    disabled={busy}
+                  >
+                    <GoogleMark /> {isSignUp ? "Sign up with Google" : "Continue with Google"}
+                  </button>
+                )}
+                {discordEnabled && (
+                  <button
+                    type="button"
+                    className="auth-discord"
+                    onClick={handleDiscordSignIn}
+                    disabled={busy}
+                  >
+                    <DiscordMark /> {isSignUp ? "Sign up with Discord" : "Continue with Discord"}
+                  </button>
+                )}
+              </div>
             </>
           )}
 
           <div className="auth-switch">
-            {isSignUp ? <>Already have an account? <button onClick={() => { setMode("sign-in"); setError(""); setMessage(""); }}>Sign in</button></>
-              : isForgot || isReset ? <>Remembered your password? <button onClick={() => { setMode("sign-in"); setError(""); setMessage(""); }}>Back to sign in</button></>
-                : <>New to ONYX? <button onClick={() => { setMode("sign-up"); setError(""); setMessage(""); }}>Create an account</button></>}
+            {isSignUp ? (
+              <>
+                Already have an account?{" "}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMode("sign-in");
+                    setError("");
+                    setMessage("");
+                  }}
+                >
+                  Sign in
+                </button>
+              </>
+            ) : isForgot || isReset ? (
+              <>
+                Remembered your password?{" "}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMode("sign-in");
+                    setError("");
+                    setMessage("");
+                  }}
+                >
+                  Back to sign in
+                </button>
+              </>
+            ) : (
+              <>
+                New to ONYX?{" "}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMode("sign-up");
+                    setError("");
+                    setMessage("");
+                  }}
+                >
+                  Create an account
+                </button>
+              </>
+            )}
           </div>
-          <p className="auth-legal">By continuing, you agree to use the platform responsibly and follow each event's rules.</p>
+          <p className="auth-legal text-center">
+            By continuing, you agree to the ONYX{" "}
+            <button
+              type="button"
+              onClick={() => {
+                if (onNavigateToTerms) onNavigateToTerms();
+                else window.location.hash = "#terms-of-service";
+              }}
+              className="text-white hover:underline font-semibold bg-transparent border-0 p-0 cursor-pointer inline"
+            >
+              Terms of Service
+            </button>{" "}
+            and{" "}
+            <button
+              type="button"
+              onClick={() => {
+                if (onNavigateToPrivacy) onNavigateToPrivacy();
+                else window.location.hash = "#privacy-policy";
+              }}
+              className="text-white hover:underline font-semibold bg-transparent border-0 p-0 cursor-pointer inline"
+            >
+              Privacy Policy
+            </button>.
+          </p>
+          <div className="flex items-center justify-center gap-2 pt-1 text-[11px] text-[var(--onyx-text-muted)] font-mono">
+            <span className="flex items-center gap-1">
+              <ShieldCheck size={12} className="text-[#FF263F]" /> Discord Verified
+            </span>
+            <span>·</span>
+            <span>DPDP Act 2023</span>
+            <span>·</span>
+            <span>DTU Directorate</span>
+          </div>
         </div>
       </section>
     </main>
@@ -197,6 +410,14 @@ function GoogleMark() {
       <path fill="#34A853" d="M10 20c2.7 0 4.97-.9 6.62-2.44l-3.23-2.47c-.9.6-2.05.96-3.39.96-2.6 0-4.8-1.76-5.59-4.13H1.08v2.55A10 10 0 0 0 10 20Z" />
       <path fill="#FBBC05" d="M4.41 11.92A6 6 0 0 1 4.1 10c0-.67.11-1.32.31-1.92V5.53H1.08A10 10 0 0 0 0 10c0 1.61.39 3.14 1.08 4.47l3.33-2.55Z" />
       <path fill="#EA4335" d="M10 3.95c1.47 0 2.79.5 3.83 1.52l2.87-2.87C14.96.99 12.7 0 10 0a10 10 0 0 0-8.92 5.53l3.33 2.55C5.2 5.71 7.4 3.95 10 3.95Z" />
+    </svg>
+  );
+}
+
+function DiscordMark() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" width="18" height="18" fill="currentColor">
+      <path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994.021-.041.001-.09-.041-.106a13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.929 1.793 8.18 1.793 12.061 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.894.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z" />
     </svg>
   );
 }

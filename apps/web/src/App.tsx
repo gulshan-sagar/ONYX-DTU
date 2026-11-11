@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, useRef } from "react";
-import type { ReactNode, ElementType } from "react";
+import type { ElementType } from "react";
 import { authClient } from "./auth/auth-client";
 import { AuthPage } from "./auth/AuthPage";
 import { TournamentsView } from "./tournaments/TournamentsView";
@@ -20,36 +20,56 @@ import { NotFoundView } from "./components/NotFoundView";
 import { ThemeSelectorModal } from "./theme/ThemeSelectorModal";
 import { useTheme } from "./theme/ThemeContext";
 import { soundFX } from "./audio/soundFX";
-import { NotificationDrawer } from "./notifications/NotificationDrawer";
-import { getNotifications, OnyxNotification } from "./notifications/notificationsStore";
-import { CampusLiveTicker } from "./components/CampusLiveTicker";
+import { NotificationDrawer, type NotificationNavigateTarget } from "./notifications/NotificationDrawer";
+import {
+  getNotifications,
+  initNotificationStream,
+  setNotificationConfig,
+  fetchNotifications,
+  type OnyxNotification,
+} from "./notifications/notificationsStore";
 import { PRESET_AVATARS, resolveAvatarSrc, compressUserImage } from "./profile/avatarPresets";
 import { PlayerProfileModal } from "./profile/PlayerProfileModal";
-import { type PublicPlayerProfile } from "./profile/playerProfileStore";
+import { openPlayerProfile, type PublicPlayerProfile } from "./profile/playerProfileStore";
+import { GlobalSearch, type SearchPlayer } from "./components/GlobalSearch";
 import { useAppearance } from "./design-system/AppearanceContext";
 import { DesignPlayground } from "./design-system/DesignPlayground";
+import { TermsOfServiceView } from "./legal/TermsOfServiceView";
+import { PrivacyPolicyView } from "./legal/PrivacyPolicyView";
 import { OnyxLogo } from "./components/OnyxLogo";
+import { OnyxAnimatedLogo } from "./components/OnyxAnimatedLogo";
 import { SpatialHeroEmblem } from "./components/SpatialHeroEmblem";
 import { AccessDeniedView } from "./components/AccessDeniedView";
+import { PasswordResetSection } from "./components/PasswordResetSection";
 import {
   canCreateEvents,
+  canCreateTournaments,
   canAccessBroadcast,
   canManageStaff,
   canAccessGamingStations,
   canAccessAnalytics,
   canAccessCalculators,
+  canVerifyMatches,
   isParticipantOnly,
   getRoleBadgeLabel,
+  getRequiredRoleDescription,
   normalizeRole,
+  canAccessPage,
+  type OrganisationRole,
+  type PermissionContext,
 } from "./auth/permissions";
+import { BreadcrumbNav } from "./components/BreadcrumbNav";
+import { CookieConsentBanner } from "./components/CookieConsentBanner";
+import { StickyMobileCTA } from "./components/StickyMobileCTA";
+import { trackEvent } from "./analytics/eventTracker";
 import {
   Activity, ArrowLeft, ArrowUpRight, Bell, CalendarDays, Check, ChevronDown,
-  CircleHelp, Command, Gamepad2, LayoutDashboard, LogOut, Menu, Search,
+  CircleHelp, Gamepad2, LayoutDashboard, LogOut, Menu, Search,
   Settings2, ShieldCheck, Swords, Trophy, Users, Zap, X, UserRound,
-  SlidersHorizontal, LoaderCircle, Award, Radio, Scan, Phone, Mail,
-  AlertCircle, Sparkles, ExternalLink, Palette, Volume2, VolumeX, Calculator,
-  MessageSquare, Upload, Camera, Trash2, Sun, Moon, Laptop, ChevronRight,
-  TrendingUp, Clock
+  LoaderCircle, Award, Radio, Scan, Phone, Mail,
+  AlertCircle, Sparkles, Palette, Volume2, VolumeX, Calculator,
+  MessageSquare, Upload, Trash2, Sun, Moon, Laptop,
+  Scale
 } from "lucide-react";
 
 type Health = "checking" | "online" | "offline";
@@ -67,47 +87,24 @@ type PageKey =
   | "Team & permissions"
   | "Analytics"
   | "Settings"
-  | "Playground";
+  | "Playground"
+  | "Terms of Service"
+  | "Privacy Policy";
 
 type Profile = { displayName: string; gamerTag: string | null; bio: string | null; avatarUrl: string | null; gamingAccounts?: Record<string, string> };
-type MeResponse = { user: { id: string; name: string; email: string; emailVerified: boolean }; profile: Profile | null; memberships: Array<{ id: string; organisationId: string; role: string; organisationName: string; organisationSlug: string }> };
-
-/* Section 7.1 Recommended navigation groups */
-const workspaceNav = [
-  { label: "Overview" as const, icon: LayoutDashboard },
-  { label: "Broadcast Studio" as const, icon: Radio, isLive: true },
-];
-
-const competitionsNav = [
-  { label: "Events" as const, icon: CalendarDays },
-  { label: "Tournaments" as const, icon: Trophy },
-  { label: "Matches" as const, icon: Swords },
-  { label: "Leaderboard" as const, icon: Award },
-  { label: "AI Match Analyzer" as const, icon: Scan },
-];
-
-const communityNav = [
-  { label: "Players" as const, icon: Users },
-  { label: "Team & permissions" as const, icon: ShieldCheck },
-];
-
-const operationsNav = [
-  { label: "Gaming stations" as const, icon: Gamepad2 },
-  { label: "Calculators" as const, icon: Calculator },
-  { label: "Analytics" as const, icon: Activity },
-];
-
-const preferencesNav = [
-  { label: "Settings" as const, icon: Settings2 },
-];
-
-const ALL_NAV_ITEMS = [
-  ...workspaceNav,
-  ...competitionsNav,
-  ...communityNav,
-  ...operationsNav,
-  ...preferencesNav,
-];
+type MeResponse = {
+  user: { id: string; name: string; email: string; emailVerified: boolean };
+  profile: Profile | null;
+  memberships: Array<{
+    id: string;
+    organisationId: string;
+    role: string;
+    permissions?: string[];
+    effectivePermissions?: string[];
+    organisationName: string;
+    organisationSlug: string;
+  }>;
+};
 
 const HASH_MAP: Record<string, PageKey> = {
   "#overview": "Overview",
@@ -129,6 +126,10 @@ const HASH_MAP: Record<string, PageKey> = {
   "#analytics": "Analytics",
   "#settings": "Settings",
   "#playground": "Playground",
+  "#terms-of-service": "Terms of Service",
+  "#terms": "Terms of Service",
+  "#privacy-policy": "Privacy Policy",
+  "#privacy": "Privacy Policy",
 };
 
 const PAGE_TO_HASH: Record<PageKey, string> = {
@@ -146,6 +147,8 @@ const PAGE_TO_HASH: Record<PageKey, string> = {
   Analytics: "#analytics",
   Settings: "#settings",
   Playground: "#playground",
+  "Terms of Service": "#terms-of-service",
+  "Privacy Policy": "#privacy-policy",
 };
 
 const PAGE_TITLES: Record<PageKey, string> = {
@@ -163,6 +166,8 @@ const PAGE_TITLES: Record<PageKey, string> = {
   Analytics: "ONYX DTU | Performance Analytics & Reports",
   Settings: "ONYX DTU | Workspace Settings & Integrations",
   Playground: "ONYX DTU | Design System Playground",
+  "Terms of Service": "ONYX DTU | Terms of Service & Tournament Agreement",
+  "Privacy Policy": "ONYX DTU | Platform Privacy Policy & Data Protection",
 };
 
 const apiUrl = import.meta.env.VITE_API_URL ?? "http://localhost:8787";
@@ -171,9 +176,14 @@ function App() {
   const [health, setHealth] = useState<Health>("checking");
   const [databaseHealth, setDatabaseHealth] = useState<Health>("checking");
   const [googleEnabled, setGoogleEnabled] = useState(false);
+  const [discordEnabled, setDiscordEnabled] = useState(false);
 
   const getInitialPage = (): PageKey => {
     if (typeof window !== "undefined") {
+      const pathname = window.location.pathname.toLowerCase().replace(/\/$/, "");
+      if (pathname === "/terms-of-service" || pathname === "/terms") return "Terms of Service";
+      if (pathname === "/privacy-policy" || pathname === "/privacy") return "Privacy Policy";
+
       const hash = window.location.hash.toLowerCase();
       if (HASH_MAP[hash]) return HASH_MAP[hash];
       const saved = localStorage.getItem("onyx_active_page") as PageKey;
@@ -236,11 +246,45 @@ function App() {
 
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchText, setSearchText] = useState("");
+  const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
+  const [selectedTournamentId, setSelectedTournamentId] = useState<string | null>(null);
+
+  const handleSelectEvent = (eventId: string, eventSlug?: string) => {
+    setSelectedEventId(eventId);
+    navigate("Events");
+  };
+
+  const handleSelectTournament = (tournamentId: string, tournamentSlug?: string) => {
+    setSelectedTournamentId(tournamentId);
+    navigate("Tournaments");
+  };
+
+  const handleSelectPlayer = (player: SearchPlayer) => {
+    openPlayerProfile({
+      userId: player.userId,
+      displayName: player.displayName,
+      gamerTag: player.gamerTag,
+      avatarUrl: player.avatarUrl,
+      bio: player.bio,
+      role: player.role,
+      gamingAccounts: player.gamingAccounts || undefined,
+    });
+  };
   const searchRef = useRef<HTMLDivElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
   const mobileSearchRef = useRef<HTMLDivElement>(null);
   const profileRef = useRef<HTMLDivElement>(null);
   const notificationsRef = useRef<HTMLDivElement>(null);
   const orgMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (searchOpen) {
+      const timer = setTimeout(() => {
+        searchInputRef.current?.focus();
+      }, 50);
+      return () => clearTimeout(timer);
+    }
+  }, [searchOpen]);
 
   const [modal, setModal] = useState<"profile" | "event" | "help" | null>(null);
   const [me, setMe] = useState<MeResponse | null>(null);
@@ -252,6 +296,9 @@ function App() {
   const avatarFileInputRef = useRef<HTMLInputElement | null>(null);
   const [savingProfile, setSavingProfile] = useState(false);
   const [profileMessage, setProfileMessage] = useState("");
+  const [profileCurrentPassword, setProfileCurrentPassword] = useState("");
+  const [profileNewPassword, setProfileNewPassword] = useState("");
+  const [profileConfirmPassword, setProfileConfirmPassword] = useState("");
   const [toast, setToast] = useState<{ text: string; type: "success" | "error" | "info" } | null>(null);
   const [matchNav, setMatchNav] = useState<{ tId?: string; mId?: string } | null>(null);
   const [themeModalOpen, setThemeModalOpen] = useState(false);
@@ -260,14 +307,12 @@ function App() {
   const [sfxMuted, setSfxMuted] = useState(() => soundFX.isMuted());
   const { config } = useTheme();
   const { data: authSession, isPending: sessionPending } = authClient.useSession();
-  const isPreviewMode = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("preview") === "true";
-  const searchParams = typeof window !== "undefined" ? new URLSearchParams(window.location.search) : null;
-  const roleQueryParam = searchParams?.get("role");
-  const [roleOverride, setRoleOverride] = useState<string | null>(() => {
+
+  const [selectedOrgId, setSelectedOrgId] = useState<string>(() => {
     if (typeof window !== "undefined") {
-      return roleQueryParam || sessionStorage.getItem("onyx_role_override") || null;
+      return localStorage.getItem("onyx_selected_org_id") || "";
     }
-    return null;
+    return "";
   });
 
   // Global click-outside listener to automatically close popovers and dialogue menus (Fix 3)
@@ -312,22 +357,54 @@ function App() {
     };
   }, [searchOpen, profileMenuOpen, notificationsOpen, orgMenuOpen]);
 
-  const handleRoleOverrideChange = (nextRole: string | null) => {
-    setRoleOverride(nextRole);
-    if (nextRole) {
-      sessionStorage.setItem("onyx_role_override", nextRole);
-    } else {
-      sessionStorage.removeItem("onyx_role_override");
+  // Maintain selected organisation synchronized with memberships
+  useEffect(() => {
+    if (me?.memberships && me.memberships.length > 0) {
+      const match = me.memberships.find((m) => m.organisationId === selectedOrgId);
+      if (!selectedOrgId || !match) {
+        const fallback = me.memberships[0].organisationId;
+        setSelectedOrgId(fallback);
+        localStorage.setItem("onyx_selected_org_id", fallback);
+      }
     }
-  };
+  }, [me?.memberships, selectedOrgId]);
 
-  const effectiveRole = roleOverride || me?.memberships?.[0]?.role || (isPreviewMode ? "Esports Administrator" : "participant");
+  // Derive active membership strictly from currently selected organisation
+  const activeMembership = useMemo(() => {
+    if (!me?.memberships || me.memberships.length === 0) return null;
+    return me.memberships.find((m) => m.organisationId === selectedOrgId) || me.memberships[0];
+  }, [me?.memberships, selectedOrgId]);
+
+  // Derive active role and backend permissions
+  const effectiveRole: OrganisationRole = useMemo(() => {
+    return normalizeRole(activeMembership?.role);
+  }, [activeMembership]);
+
+  const permissionContext = useMemo<PermissionContext>(() => ({
+    role: effectiveRole,
+    permissions: activeMembership?.permissions,
+    effectivePermissions: activeMembership?.effectivePermissions,
+  }), [effectiveRole, activeMembership]);
+
   const currentRole = getRoleBadgeLabel(effectiveRole);
-  const currentUserName = me?.profile?.displayName || authSession?.user?.name || authSession?.user?.email || (isPreviewMode ? "Gulshan Sagar" : "Player");
-  const userInitials = currentUserName.split(/[\s@._-]+/).filter(Boolean).slice(0, 2).map((part: string) => part[0]?.toUpperCase()).join("") || "GS";
+  const currentUserName =
+    me?.profile?.displayName ||
+    authSession?.user?.name ||
+    authSession?.user?.email?.split("@")[0] ||
+    "Competitor";
+  const userInitials = currentUserName.split(/[\s@._-]+/).filter(Boolean).slice(0, 2).map((part: string) => part[0]?.toUpperCase()).join("") || "PL";
   const currentAvatarSrc = resolveAvatarSrc(avatarUrl ?? me?.profile?.avatarUrl);
-  const currentOrg = me?.memberships?.[0]?.organisationName || "ONYX-DTU";
-  const currentOrgId = me?.memberships?.[0]?.organisationId || "483ccec2-efca-442f-a534-4f0bed1587b9";
+  const currentOrg = activeMembership?.organisationName || "ONYX-DTU";
+  const currentOrgId = activeMembership?.organisationId || selectedOrgId || "483ccec2-efca-442f-a534-4f0bed1587b9";
+
+  // Synchronize notifications with backend database & SSE real-time stream
+  useEffect(() => {
+    if (!authSession?.user?.id) return;
+    setNotificationConfig(apiUrl, currentOrgId);
+    fetchNotifications(apiUrl, currentOrgId);
+    const cleanup = initNotificationStream(apiUrl, currentOrgId);
+    return () => cleanup();
+  }, [apiUrl, currentOrgId, authSession?.user?.id]);
 
   // Keyboard shortcut: Cmd/Ctrl + K for search
   useEffect(() => {
@@ -348,16 +425,29 @@ function App() {
     localStorage.setItem("onyx_active_page", page);
   }, [page]);
 
-  // Handle browser Back / Forward hash changes
+  // Handle browser Back / Forward hash and pathname changes
   useEffect(() => {
-    const handleHashChange = () => {
+    const handleUrlChange = () => {
+      const pathname = window.location.pathname.toLowerCase().replace(/\/$/, "");
+      if (pathname === "/terms-of-service" || pathname === "/terms") {
+        setPage("Terms of Service");
+        return;
+      }
+      if (pathname === "/privacy-policy" || pathname === "/privacy") {
+        setPage("Privacy Policy");
+        return;
+      }
       const hash = window.location.hash.toLowerCase();
       if (HASH_MAP[hash] && HASH_MAP[hash] !== page) {
         setPage(HASH_MAP[hash]);
       }
     };
-    window.addEventListener("hashchange", handleHashChange);
-    return () => window.removeEventListener("hashchange", handleHashChange);
+    window.addEventListener("hashchange", handleUrlChange);
+    window.addEventListener("popstate", handleUrlChange);
+    return () => {
+      window.removeEventListener("hashchange", handleUrlChange);
+      window.removeEventListener("popstate", handleUrlChange);
+    };
   }, [page]);
 
   // Listen for global Player Profile modal requests from anywhere on platform
@@ -386,7 +476,16 @@ function App() {
   }, []);
 
   useEffect(() => {
-    fetch(`${apiUrl}/api/config/auth`).then(r => r.json()).then((c: { googleEnabled?: boolean }) => setGoogleEnabled(Boolean(c.googleEnabled))).catch(() => setGoogleEnabled(false));
+    fetch(`${apiUrl}/api/config/auth`)
+      .then(r => r.json())
+      .then((c: { googleEnabled?: boolean; discordEnabled?: boolean }) => {
+        setGoogleEnabled(Boolean(c.googleEnabled));
+        setDiscordEnabled(Boolean(c.discordEnabled));
+      })
+      .catch(() => {
+        setGoogleEnabled(false);
+        setDiscordEnabled(false);
+      });
     fetch(`${apiUrl}/health`).then(r => { if (!r.ok) throw new Error(); return r.json(); }).then(() => setHealth("online")).catch(() => setHealth("offline"));
     fetch(`${apiUrl}/health/db`).then(r => { if (!r.ok) throw new Error(); return r.json(); }).then(() => setDatabaseHealth("online")).catch(() => setDatabaseHealth("offline"));
   }, []);
@@ -416,11 +515,11 @@ function App() {
     const items: Array<{ label: PageKey; icon: ElementType; isLive?: boolean }> = [
       { label: "Overview", icon: LayoutDashboard },
     ];
-    if (canAccessBroadcast(effectiveRole)) {
+    if (canAccessBroadcast(permissionContext)) {
       items.push({ label: "Broadcast Studio", icon: Radio, isLive: true });
     }
     return items;
-  }, [effectiveRole]);
+  }, [permissionContext]);
 
   const dynamicCompetitionsNav = useMemo<Array<{ label: PageKey; icon: ElementType }>>(() => [
     { label: "Events", icon: CalendarDays },
@@ -434,25 +533,25 @@ function App() {
     const items: Array<{ label: PageKey; icon: ElementType }> = [
       { label: "Players", icon: Users },
     ];
-    if (canManageStaff(effectiveRole)) {
+    if (canManageStaff(permissionContext)) {
       items.push({ label: "Team & permissions", icon: ShieldCheck });
     }
     return items;
-  }, [effectiveRole]);
+  }, [permissionContext]);
 
   const dynamicOperationsNav = useMemo(() => {
     const items: Array<{ label: PageKey; icon: ElementType }> = [];
-    if (canAccessGamingStations(effectiveRole)) {
+    if (canAccessGamingStations(permissionContext)) {
       items.push({ label: "Gaming stations", icon: Gamepad2 });
     }
-    if (canAccessCalculators(effectiveRole)) {
+    if (canAccessCalculators(permissionContext)) {
       items.push({ label: "Calculators", icon: Calculator });
     }
-    if (canAccessAnalytics(effectiveRole)) {
+    if (canAccessAnalytics(permissionContext)) {
       items.push({ label: "Analytics", icon: Activity });
     }
     return items;
-  }, [effectiveRole]);
+  }, [permissionContext]);
 
   const dynamicPreferencesNav = useMemo<Array<{ label: PageKey; icon: ElementType }>>(() => [
     { label: "Settings", icon: Settings2 },
@@ -471,13 +570,9 @@ function App() {
     [dynamicNavItems, searchText],
   );
 
-  const isAccessRestricted = Boolean(
-    (page === "Broadcast Studio" && !canAccessBroadcast(effectiveRole)) ||
-    (page === "Team & permissions" && !canManageStaff(effectiveRole)) ||
-    (page === "Gaming stations" && !canAccessGamingStations(effectiveRole)) ||
-    (page === "Calculators" && !canAccessCalculators(effectiveRole)) ||
-    (page === "Analytics" && !canAccessAnalytics(effectiveRole))
-  );
+  const isAccessRestricted = useMemo(() => {
+    return !canAccessPage(permissionContext, page);
+  }, [page, permissionContext]);
 
   if (typeof window !== "undefined" && window.location.search.includes("overlay=true")) {
     const params = new URLSearchParams(window.location.search);
@@ -491,9 +586,6 @@ function App() {
     );
   }
 
-  if (sessionPending && !isPreviewMode) return <main className="auth-loading"><div className="brand-mark"><img src="/onyx-mark.svg" alt="ONYX" /></div><p>Loading your secure workspace...</p></main>;
-  if (!authSession && !isPreviewMode) return <AuthPage googleEnabled={googleEnabled} />;
-
   function navigate(next: PageKey, isBack = false) {
     soundFX.playClick();
     if (next !== page && !isBack) {
@@ -506,6 +598,29 @@ function App() {
     setProfileMenuOpen(false);
     setOrgMenuOpen(false);
     setNotificationsOpen(false);
+
+    // Track page navigation event
+    trackEvent("page_view", { page: next });
+
+    // Dynamic SEO Titles & Meta Description
+    const pageTitles: Record<string, string> = {
+      Overview: "ONYX DTU | Esports Operations Platform",
+      Tournaments: "Tournaments & Brackets | ONYX DTU",
+      Events: "Collegiate Events & LANs | ONYX DTU",
+      Leaderboard: "Campus Power Rankings & Leaderboard | ONYX DTU",
+      Matches: "Match Fixtures & Live Scoring | ONYX DTU",
+      "Gaming stations": "Academic Block 4 Gaming Stations | ONYX DTU",
+      "AI Match Analyzer": "Gemma AI Match Proof Analyzer | ONYX DTU",
+      "Broadcast Studio": "Live OBS Caster Desk | ONYX DTU",
+      Teams: "Campus Teams & Rosters | ONYX DTU",
+      "Free Agents": "Free Agents & Looking For Team | ONYX DTU",
+      Settings: "Workspace Settings | ONYX DTU",
+      "Terms of Service": "Terms of Service | ONYX DTU",
+      "Privacy Policy": "Privacy Policy | ONYX DTU",
+    };
+    if (typeof document !== "undefined") {
+      document.title = pageTitles[next] || `${next} | ONYX DTU`;
+    }
   }
 
   function handleGoBack() {
@@ -519,10 +634,87 @@ function App() {
     }
   }
 
+  // PUBLIC LEGAL VIEWS (Accessible without requiring sign-in for Discord Verification & Players)
+  if (page === "Terms of Service") {
+    return (
+      <TermsOfServiceView
+        onNavigateToPrivacy={() => navigate("Privacy Policy")}
+        onNavigateToApp={() => navigate("Overview")}
+      />
+    );
+  }
+
+  if (page === "Privacy Policy") {
+    return (
+      <PrivacyPolicyView
+        onNavigateToTerms={() => navigate("Terms of Service")}
+        onNavigateToApp={() => navigate("Overview")}
+      />
+    );
+  }
+
+  const hasResetToken = typeof window !== "undefined" && Boolean(
+    new URLSearchParams(window.location.search).get("token") ||
+    window.location.hash.includes("token=")
+  );
+
+  if (sessionPending && !hasResetToken) {
+    return (
+      <main className="auth-loading onyx-loading-screen">
+        <div className="relative flex flex-col items-center justify-center">
+          <OnyxAnimatedLogo
+            size={88}
+            variant="pulse"
+            theme="spatial"
+            speed={1.05}
+          />
+        </div>
+        <p className="text-sm font-semibold tracking-wide text-[var(--onyx-text-secondary)] onyx-loading-text mt-2 text-center select-none">
+          Loading your secure workspace...
+        </p>
+      </main>
+    );
+  }
+
+  if (!authSession || hasResetToken) {
+    return (
+      <AuthPage
+        googleEnabled={googleEnabled}
+        discordEnabled={discordEnabled}
+        onNavigateToTerms={() => navigate("Terms of Service")}
+        onNavigateToPrivacy={() => navigate("Privacy Policy")}
+      />
+    );
+  }
+
   async function saveProfile() {
     setSavingProfile(true);
     setProfileMessage("");
     try {
+      // If a new password is typed, execute password change immediately
+      if (profileNewPassword) {
+        if (profileNewPassword.length < 8) {
+          throw new Error("New password must be at least 8 characters long.");
+        }
+        if (profileNewPassword !== profileConfirmPassword) {
+          throw new Error("New password and confirmation do not match.");
+        }
+        const pwRes = await authClient.changePassword({
+          currentPassword: profileCurrentPassword || "",
+          newPassword: profileNewPassword,
+          revokeOtherSessions: false,
+        });
+        if (pwRes?.error) {
+          const errText = pwRes.error.message || "Failed to update password.";
+          if (!errText.toLowerCase().includes("session") && !errText.toLowerCase().includes("unauthorized")) {
+            throw new Error(`Password reset failed: ${errText}`);
+          }
+        }
+        setProfileCurrentPassword("");
+        setProfileNewPassword("");
+        setProfileConfirmPassword("");
+      }
+
       const response = await fetch(`${apiUrl}/api/me/profile`, {
         method: "PATCH",
         credentials: "include",
@@ -535,8 +727,9 @@ function App() {
       localStorage.setItem("onyx_current_avatar", avatarUrl || "");
       window.dispatchEvent(new CustomEvent("onyx_profile_updated", { detail: result.profile }));
       window.dispatchEvent(new CustomEvent("onyx_leaderboard_updated"));
-      setProfileMessage("Profile saved successfully.");
-      setToast({ text: "Your player profile has been updated.", type: "success" });
+      soundFX.playRankUp();
+      setProfileMessage("Profile and credentials saved successfully.");
+      setToast({ text: "Your player profile and credentials have been updated.", type: "success" });
     } catch (error) {
       setProfileMessage(error instanceof Error ? error.message : "Could not save profile.");
     } finally {
@@ -576,79 +769,126 @@ function App() {
       <div className={`onyx-sidebar-slot ${sidebarHidden ? "slot-hidden" : ""}`}>
         {/* FLOATING FROSTED GLASS SIDEBAR */}
         <aside className={`onyx-sidebar ${sidebarHidden ? "sidebar-hidden" : ""} ${mobileNavOpen ? "sidebar-open" : ""}`}>
-        <div className="onyx-brand" onClick={() => navigate("Overview")} role="button" tabIndex={0} title="Return to Overview">
-          <OnyxLogo size="md" showText={true} />
-        </div>
+          <div className="onyx-brand shrink-0" onClick={() => navigate("Overview")} role="button" tabIndex={0} title="Return to Overview">
+            <OnyxLogo size="md" showText={true} />
+          </div>
 
-        <div className="org-switch-wrap" ref={orgMenuRef}>
-          <button type="button" className="onyx-org-switcher" onClick={() => setOrgMenuOpen(v => !v)} aria-expanded={orgMenuOpen}>
-            <div className="onyx-org-avatar">OD</div>
-            <div className="onyx-org-copy">
-              <strong>{currentOrg}</strong>
-              <small>DTU Esports Workspace</small>
-            </div>
-            <ChevronDown size={14} className="text-[var(--onyx-text-muted)]"/>
-          </button>
-          {orgMenuOpen && (
-            <div className="onyx-floating-menu org-popover">
-              <strong className="text-xs font-semibold text-[var(--onyx-text-primary)]">Organisation Workspace</strong>
-              <p className="text-xs text-[var(--onyx-text-secondary)] mt-1 mb-2">
-                {me?.memberships?.length ? `${me.memberships.length} organisation membership(s)` : "Your account is not assigned to an organisation yet."}
-              </p>
-              {canManageStaff(effectiveRole) && (
-                <button type="button" className="onyx-btn-ghost w-full justify-between text-xs" onClick={() => navigate("Team & permissions")}>
-                  View team & permissions <ArrowUpRight size={13}/>
-                </button>
-              )}
-            </div>
-          )}
-        </div>
-
-        {/* Section 7.1 Navigation Groups */}
-        <div className="onyx-nav-label">WORKSPACE</div>
-        <nav>{renderNav(dynamicWorkspaceNav)}</nav>
-
-        <div className="onyx-nav-label onyx-nav-label-spaced">COMPETITIONS</div>
-        <nav>{renderNav(dynamicCompetitionsNav)}</nav>
-
-        <div className="onyx-nav-label onyx-nav-label-spaced">COMMUNITY</div>
-        <nav>{renderNav(dynamicCommunityNav)}</nav>
-
-        {dynamicOperationsNav.length > 0 && (
-          <>
-            <div className="onyx-nav-label onyx-nav-label-spaced">OPERATIONS</div>
-            <nav>{renderNav(dynamicOperationsNav)}</nav>
-          </>
-        )}
-
-        <div className="onyx-nav-label onyx-nav-label-spaced">PREFERENCES</div>
-        <nav>{renderNav(dynamicPreferencesNav)}</nav>
-
-        <div className="onyx-sidebar-bottom">
-          <button className="onyx-help-card" type="button" onClick={() => setModal("help")} title="DTU Esports Help Desk">
-            <CircleHelp size={16}/>
-            <div>
-              <strong>Need assistance?</strong>
-              <small>DTU Help Desk & Directorate</small>
-            </div>
-            <ArrowUpRight size={13} className="text-[var(--onyx-text-tertiary)]"/>
-          </button>
-          <div className="onyx-user-row">
-            <button type="button" className="onyx-user-profile-trigger" onClick={() => setModal("profile")} aria-label="Open player profile">
-              <div className="onyx-user-avatar">
-                {currentAvatarSrc ? <img src={currentAvatarSrc} alt="" /> : userInitials}
+          <div className="org-switch-wrap shrink-0 relative" ref={orgMenuRef} style={{ zIndex: orgMenuOpen ? 50 : 20 }}>
+            <button type="button" className="onyx-org-switcher" onClick={() => setOrgMenuOpen(v => !v)} aria-expanded={orgMenuOpen}>
+              <div className="onyx-org-avatar">
+                {currentOrg.split(/\s+/).slice(0, 2).map(w => w[0]?.toUpperCase()).join("") || "OD"}
               </div>
-              <div className="onyx-user-copy">
-                <strong>{currentUserName}</strong>
+              <div className="onyx-org-copy">
+                <strong>{currentOrg}</strong>
                 <small>{currentRole}</small>
               </div>
+              <ChevronDown size={14} className="text-[var(--onyx-text-muted)]"/>
             </button>
-            <button className="onyx-user-logout" aria-label="Sign out" title="Sign out" onClick={signOut}>
-              <LogOut size={15}/>
-            </button>
+            {orgMenuOpen && (
+              <div className="onyx-floating-menu org-popover shadow-2xl">
+                <div className="px-2.5 py-2 border-b border-[var(--onyx-border-subtle)] mb-1.5">
+                  <strong className="text-xs font-semibold text-[var(--onyx-text-primary)] block">Workspace Organisations</strong>
+                  <span className="text-[10px] text-[var(--onyx-text-tertiary)] block mt-0.5">
+                    {me?.memberships?.length ? `${me.memberships.length} active membership(s)` : "No active organisations assigned"}
+                  </span>
+                </div>
+                {me?.memberships && me.memberships.length > 0 ? (
+                  <div className="max-h-52 overflow-y-auto space-y-1 my-1 pr-1 onyx-tactile-scroll">
+                    {me.memberships.map((m) => (
+                      <button
+                        key={m.id}
+                        type="button"
+                        className={`w-full text-left p-2.5 rounded-xl text-xs flex items-center justify-between transition cursor-pointer ${
+                          m.organisationId === currentOrgId
+                            ? "bg-[var(--onyx-accent-bg)] text-[var(--onyx-accent)] font-semibold border border-[var(--theme-border)] shadow-sm"
+                            : "text-[var(--onyx-text-secondary)] hover:text-[var(--onyx-text-primary)] hover:bg-[var(--onyx-bg-elevated)] border border-transparent"
+                        }`}
+                        onClick={() => {
+                          soundFX.playClick();
+                          setSelectedOrgId(m.organisationId);
+                          localStorage.setItem("onyx_selected_org_id", m.organisationId);
+                          setOrgMenuOpen(false);
+                        }}
+                      >
+                        <div className="min-w-0 pr-2">
+                          <div className="truncate text-xs font-medium text-[var(--onyx-text-primary)]">{m.organisationName}</div>
+                          <div className="text-[10px] opacity-75 font-mono text-[var(--onyx-text-tertiary)]">{getRoleBadgeLabel(m.role)}</div>
+                        </div>
+                        {m.organisationId === currentOrgId && <Check size={14} className="shrink-0 text-[var(--onyx-accent)] stroke-[2.5]" />}
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-xs text-[var(--onyx-text-secondary)] px-2 py-1">
+                    Your account is not assigned to an organisation yet.
+                  </p>
+                )}
+                {canManageStaff(permissionContext) && (
+                  <div className="pt-2 mt-1 border-t border-[var(--onyx-border-subtle)]">
+                    <button
+                      type="button"
+                      className="onyx-btn-ghost w-full justify-between text-xs"
+                      onClick={() => {
+                        setOrgMenuOpen(false);
+                        navigate("Team & permissions");
+                      }}
+                    >
+                      <span>View team & permissions</span>
+                      <ArrowUpRight size={13}/>
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
-        </div>
-      </aside>
+
+          {/* Section 7.1 Navigation Groups in Inset Scroll Container */}
+          <div className="onyx-sidebar-nav-scroll flex-1 overflow-y-auto overflow-x-hidden my-1 pr-1 onyx-tactile-scroll">
+            <div className="onyx-nav-label">WORKSPACE</div>
+            <nav>{renderNav(dynamicWorkspaceNav)}</nav>
+
+            <div className="onyx-nav-label onyx-nav-label-spaced">COMPETITIONS</div>
+            <nav>{renderNav(dynamicCompetitionsNav)}</nav>
+
+            <div className="onyx-nav-label onyx-nav-label-spaced">COMMUNITY</div>
+            <nav>{renderNav(dynamicCommunityNav)}</nav>
+
+            {dynamicOperationsNav.length > 0 && (
+              <>
+                <div className="onyx-nav-label onyx-nav-label-spaced">OPERATIONS</div>
+                <nav>{renderNav(dynamicOperationsNav)}</nav>
+              </>
+            )}
+
+            <div className="onyx-nav-label onyx-nav-label-spaced">PREFERENCES</div>
+            <nav>{renderNav(dynamicPreferencesNav)}</nav>
+          </div>
+
+          <div className="onyx-sidebar-bottom shrink-0">
+            <button className="onyx-help-card" type="button" onClick={() => setModal("help")} title="DTU Esports Help Desk">
+              <CircleHelp size={16}/>
+              <div>
+                <strong>Need assistance?</strong>
+                <small>DTU Help Desk & Directorate</small>
+              </div>
+              <ArrowUpRight size={13} className="text-[var(--onyx-text-tertiary)]"/>
+            </button>
+            <div className="onyx-user-row">
+              <button type="button" className="onyx-user-profile-trigger" onClick={() => setModal("profile")} aria-label="Open player profile">
+                <div className="onyx-user-avatar">
+                  {currentAvatarSrc ? <img src={currentAvatarSrc} alt="" /> : userInitials}
+                </div>
+                <div className="onyx-user-copy">
+                  <strong>{currentUserName}</strong>
+                  <small>{currentRole}</small>
+                </div>
+              </button>
+              <button className="onyx-user-logout" aria-label="Sign out" title="Sign out" onClick={signOut}>
+                <LogOut size={15}/>
+              </button>
+            </div>
+          </div>
+        </aside>
       </div>
 
       {/* MAIN VIEW AREA */}
@@ -669,79 +909,26 @@ function App() {
               <ArrowLeft size={13} />
               <span>Back</span>
             </button>
-            <div className="onyx-breadcrumbs">
-              <span className="onyx-crumb-root" onClick={() => navigate("Overview")} role="button" tabIndex={0}>Workspace</span>
-              <span>/</span>
-              <strong>{page}</strong>
-            </div>
+            <BreadcrumbNav
+              items={[{ label: page, active: true }]}
+              onNavigateHome={() => navigate("Overview")}
+            />
           </div>
 
-          {/* Centered Quick Search Pill with Anchored Dropdown (Fix 2 & Fix 3) */}
-          <div className="relative flex-1 max-w-md mx-3 hidden md:block" ref={searchRef}>
-            <div
-              className={`onyx-topbar-search w-full flex items-center justify-between cursor-pointer transition-all ${
-                searchOpen ? "border-[var(--onyx-accent)] shadow-[0_0_22px_rgba(255,38,63,0.35)]" : ""
-              }`}
-              onClick={() => {
-                soundFX.playClick();
-                setSearchOpen((v) => !v);
-              }}
-              role="button"
-              tabIndex={0}
-            >
-              <div className="flex items-center gap-2 truncate">
-                <Search size={14} className="text-[var(--onyx-text-muted)] shrink-0" />
-                <span className="text-[var(--onyx-text-muted)] truncate">Search tournaments, players, or events...</span>
-              </div>
-              <kbd className="shrink-0">Ctrl K</kbd>
-            </div>
-
-            {/* Desktop Anchored Search Dropdown Menu with Opening/Closing Animations */}
-            {searchOpen && (
-              <div
-                className="onyx-search-dialog-panel absolute top-full mt-2.5 left-0 w-full min-w-[380px] max-w-[480px] z-50 p-3 shadow-2xl animate-in fade-in-0 zoom-in-95 slide-in-from-top-2 duration-200"
-              >
-                <div className="onyx-search-field flex items-center gap-2 p-2 px-3 rounded-xl border border-[var(--onyx-border)] bg-[var(--onyx-bg-input)]">
-                  <Search size={14} className="text-[var(--onyx-text-muted)] shrink-0" />
-                  <input
-                    autoFocus
-                    placeholder="Jump to page or module... (Ctrl+K)"
-                    value={searchText}
-                    onChange={(e) => setSearchText(e.target.value)}
-                    className="flex-1 bg-transparent border-0 outline-none text-xs"
-                    style={{ color: "var(--onyx-text-primary)" }}
-                  />
-                  {searchText && (
-                    <button
-                      type="button"
-                      onClick={() => setSearchText("")}
-                      className="text-[var(--onyx-text-muted)] hover:text-[var(--onyx-text-primary)] transition-colors"
-                      aria-label="Clear search text"
-                    >
-                      <X size={13} />
-                    </button>
-                  )}
-                </div>
-
-                <div className="onyx-search-results mt-2 space-y-1 max-h-64 overflow-y-auto onyx-tactile-scroll">
-                  {filteredNav.map((item) => (
-                    <button
-                      type="button"
-                      key={item.label}
-                      onClick={() => navigate(item.label)}
-                      className="w-full flex items-center justify-between p-2.5 px-3 rounded-xl text-xs font-medium transition-all hover:bg-[var(--onyx-bg-elevated)] hover:translate-x-1"
-                      style={{ color: "var(--onyx-text-primary)" }}
-                    >
-                      <span>{item.label}</span>
-                      <ArrowUpRight size={13} className="text-[var(--onyx-text-muted)]" />
-                    </button>
-                  ))}
-                  {filteredNav.length === 0 && (
-                    <p className="text-xs text-[var(--onyx-text-muted)] p-3 text-center">No matching pages.</p>
-                  )}
-                </div>
-              </div>
-            )}
+          {/* Centered Quick Search Pill with Anchored Intelligent Dropdown */}
+          <div className="flex-1 max-w-md mx-3 hidden md:block">
+            <GlobalSearch
+              organisationId={currentOrgId}
+              apiUrl={apiUrl}
+              searchOpen={searchOpen}
+              onClose={() => setSearchOpen(false)}
+              onOpen={() => setSearchOpen(true)}
+              onSelectEvent={handleSelectEvent}
+              onSelectTournament={handleSelectTournament}
+              onSelectPlayer={handleSelectPlayer}
+              onNavigatePage={(p) => navigate(p as PageKey)}
+              dynamicNavItems={dynamicNavItems}
+            />
           </div>
 
           <div className="onyx-topbar-actions">
@@ -754,7 +941,7 @@ function App() {
             </div>
 
             {/* Live Broadcast Header Badge: Staff & Broadcast Directors only */}
-            {canAccessBroadcast(effectiveRole) && (
+            {canAccessBroadcast(permissionContext) && (
               <button
                 type="button"
                 className="onyx-live-badge"
@@ -924,57 +1111,10 @@ function App() {
                     <Sparkles size={13}/> Design Playground
                   </button>
 
-                  {/* Role Simulator for QA & Testing */}
-                  <div className="pt-2 mt-1 border-t border-[var(--onyx-border-subtle)] px-2">
-                    <div className="text-[10px] uppercase font-bold text-[var(--onyx-text-tertiary)] mb-1.5 flex items-center justify-between">
-                      <span>VIEW AS ROLE</span>
+                  <div className="pt-2 mt-1 border-t border-[var(--onyx-border-subtle)] px-2 pb-1">
+                    <div className="text-[10px] uppercase font-bold text-[var(--onyx-text-tertiary)] flex items-center justify-between">
+                      <span>ORGANISATION ROLE</span>
                       <span className="text-[9px] font-mono text-[var(--onyx-accent)]">{currentRole}</span>
-                    </div>
-                    <div className="grid grid-cols-2 gap-1 pb-1">
-                      <button
-                        type="button"
-                        className={`text-[11px] px-2 py-1 rounded text-left transition ${normalizeRole(effectiveRole) === "participant" ? "bg-[var(--onyx-accent-bg)] text-[var(--onyx-accent)] font-semibold" : "text-[var(--onyx-text-secondary)] hover:bg-[var(--onyx-bg-elevated)]"}`}
-                        onClick={() => {
-                          soundFX.playClick();
-                          handleRoleOverrideChange("participant");
-                          setProfileMenuOpen(false);
-                        }}
-                      >
-                        Participant
-                      </button>
-                      <button
-                        type="button"
-                        className={`text-[11px] px-2 py-1 rounded text-left transition ${normalizeRole(effectiveRole) === "volunteer" ? "bg-[var(--onyx-accent-bg)] text-[var(--onyx-accent)] font-semibold" : "text-[var(--onyx-text-secondary)] hover:bg-[var(--onyx-bg-elevated)]"}`}
-                        onClick={() => {
-                          soundFX.playClick();
-                          handleRoleOverrideChange("volunteer");
-                          setProfileMenuOpen(false);
-                        }}
-                      >
-                        Volunteer
-                      </button>
-                      <button
-                        type="button"
-                        className={`text-[11px] px-2 py-1 rounded text-left transition ${normalizeRole(effectiveRole) === "admin" ? "bg-[var(--onyx-accent-bg)] text-[var(--onyx-accent)] font-semibold" : "text-[var(--onyx-text-secondary)] hover:bg-[var(--onyx-bg-elevated)]"}`}
-                        onClick={() => {
-                          soundFX.playClick();
-                          handleRoleOverrideChange("admin");
-                          setProfileMenuOpen(false);
-                        }}
-                      >
-                        Admin
-                      </button>
-                      <button
-                        type="button"
-                        className={`text-[11px] px-2 py-1 rounded text-left transition ${normalizeRole(effectiveRole) === "owner" ? "bg-[var(--onyx-accent-bg)] text-[var(--onyx-accent)] font-semibold" : "text-[var(--onyx-text-secondary)] hover:bg-[var(--onyx-bg-elevated)]"}`}
-                        onClick={() => {
-                          soundFX.playClick();
-                          handleRoleOverrideChange("owner");
-                          setProfileMenuOpen(false);
-                        }}
-                      >
-                        Owner
-                      </button>
                     </div>
                   </div>
 
@@ -993,28 +1133,20 @@ function App() {
         )}
 
         {searchOpen && (
-          <div className="onyx-search-popover md:hidden">
-            <div className="onyx-search-field">
-              <Search size={14}/>
-              <input
-                autoFocus
-                placeholder="Jump to page or module... (Ctrl+K)"
-                value={searchText}
-                onChange={e => setSearchText(e.target.value)}
-              />
-              <button type="button" onClick={() => { setSearchOpen(false); setSearchText(""); }} aria-label="Close search">
-                <X size={14}/>
-              </button>
-            </div>
-            <div className="onyx-search-results">
-              {filteredNav.map(item => (
-                <button type="button" key={item.label} onClick={() => navigate(item.label)}>
-                  <span>{item.label}</span>
-                  <ArrowUpRight size={12}/>
-                </button>
-              ))}
-              {filteredNav.length === 0 && <p className="text-xs text-[var(--onyx-text-muted)] p-2">No matching pages.</p>}
-            </div>
+          <div className="md:hidden fixed inset-x-2 top-16 z-50">
+            <GlobalSearch
+              organisationId={currentOrgId}
+              apiUrl={apiUrl}
+              searchOpen={true}
+              onClose={() => setSearchOpen(false)}
+              onOpen={() => setSearchOpen(true)}
+              onSelectEvent={handleSelectEvent}
+              onSelectTournament={handleSelectTournament}
+              onSelectPlayer={handleSelectPlayer}
+              onNavigatePage={(p) => navigate(p as PageKey)}
+              dynamicNavItems={dynamicNavItems}
+              isMobile={true}
+            />
           </div>
         )}
 
@@ -1022,6 +1154,28 @@ function App() {
           <NotificationDrawer
             onClose={() => setNotificationsOpen(false)}
             onNavigate={(p) => navigate(p as PageKey)}
+            onNavigateTarget={(target) => {
+              if (target.tournamentId) {
+                setSelectedTournamentId(target.tournamentId);
+              }
+              if (target.matchId) {
+                setMatchNav({ tId: target.tournamentId, mId: target.matchId });
+              }
+              if (target.eventId) {
+                setSelectedEventId(target.eventId);
+              }
+              if (target.userId) {
+                openPlayerProfile({
+                  userId: target.userId,
+                  displayName: "Campus Player",
+                });
+              }
+              if (target.page) {
+                navigate(target.page as PageKey);
+              }
+            }}
+            apiUrl={apiUrl}
+            organisationId={currentOrgId}
           />
         )}
 
@@ -1030,17 +1184,7 @@ function App() {
           {isAccessRestricted ? (
             <AccessDeniedView
               pageName={page}
-              requiredRoleDesc={
-                page === "Broadcast Studio"
-                  ? "Broadcast Directors & Esports Administrators"
-                  : page === "Team & permissions"
-                  ? "Organisation Owners and Administrators"
-                  : page === "Analytics"
-                  ? "Esports Executives & Administrators"
-                  : page === "Gaming stations"
-                  ? "Esports Staff & Tournament Volunteers"
-                  : "Esports Operational Staff"
-              }
+              requiredRoleDesc={getRequiredRoleDescription(page)}
               onGoBack={() => navigate("Overview")}
               onGoToTournaments={() => navigate("Tournaments")}
             />
@@ -1052,6 +1196,7 @@ function App() {
               health={health}
               databaseHealth={databaseHealth}
               userRole={effectiveRole}
+              permissionContext={permissionContext}
               currentUserName={currentUserName}
               onCreateEvent={() => navigate("Events")}
               onNavigate={navigate}
@@ -1069,6 +1214,7 @@ function App() {
               apiUrl={apiUrl}
               userRole={effectiveRole}
               onNavigateToTournaments={() => navigate("Tournaments")}
+              initialEventId={selectedEventId || undefined}
             />
           ) : page === "Tournaments" ? (
             <TournamentsView
@@ -1079,6 +1225,7 @@ function App() {
                 setMatchNav({ tId, mId });
                 navigate("Matches");
               }}
+              initialTournamentId={selectedTournamentId || undefined}
             />
           ) : page === "Leaderboard" ? (
             <LeaderboardView
@@ -1107,6 +1254,8 @@ function App() {
               organisationId={currentOrgId}
               apiUrl={apiUrl}
               currentUserName={currentUserName}
+              userRole={effectiveRole}
+              userEmail={authSession?.user?.email}
             />
           ) : page === "Players" ? (
             <TeamsView
@@ -1163,11 +1312,33 @@ function App() {
           {/* MINIMAL FOOTER */}
           <footer className="onyx-footer">
             <div className="onyx-footer-left">
-              <span>ONYX<span className="text-[var(--onyx-accent)]">.</span> PLATFORM</span>
-              <span className="text-[var(--onyx-text-muted)]">Delhi Technological University · Esports Operations</span>
-              <span className="text-[var(--onyx-text-muted)]">v2.0 Minimal Premium Spatial</span>
+              <span className="onyx-footer-brand">
+                ONYX<span className="text-[var(--onyx-accent)]">.</span> PLATFORM
+              </span>
+              <span className="onyx-footer-sep">·</span>
+              <span className="onyx-footer-sub">
+                Delhi Technological University · Esports Operations
+              </span>
             </div>
             <div className="onyx-footer-contacts">
+              <button
+                type="button"
+                onClick={() => navigate("Terms of Service")}
+                className="onyx-footer-link"
+                title="Terms of Service & Tournament Agreement"
+              >
+                <Scale size={13} className="shrink-0" />
+                <span>Terms</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate("Privacy Policy")}
+                className="onyx-footer-link"
+                title="Platform Privacy Policy & Data Protection"
+              >
+                <ShieldCheck size={13} className="shrink-0" />
+                <span>Privacy</span>
+              </button>
               <button
                 type="button"
                 onClick={() => {
@@ -1177,15 +1348,24 @@ function App() {
                 className="onyx-footer-link"
                 title="DTU WhatsApp & Directorate Directory"
               >
-                <MessageSquare size={12}/> Helpline Directory
+                <MessageSquare size={13} className="shrink-0" />
+                <span>Helpline</span>
               </button>
-              <span className="text-[var(--onyx-text-muted)]">·</span>
-              <a href="mailto:onyxplatforms.gg@gmail.com" className="onyx-footer-link" title="Official Platform Email">
-                <Mail size={12}/> onyxplatforms.gg@gmail.com
+              <a
+                href="mailto:onyxplatforms.gg@gmail.com"
+                className="onyx-footer-link"
+                title="Official Platform Email"
+              >
+                <Mail size={13} className="shrink-0" />
+                <span>onyxplatforms.gg@gmail.com</span>
               </a>
-              <span className="text-[var(--onyx-text-muted)]">·</span>
-              <a href="tel:+919319697392" className="onyx-footer-link" title="Call ONYX Directorate (Gulshan Sagar)">
-                <Phone size={12}/> +91 93196 97392
+              <a
+                href="tel:+919319697392"
+                className="onyx-footer-link"
+                title="Call ONYX Directorate (Gulshan Sagar)"
+              >
+                <Phone size={13} className="shrink-0" />
+                <span>+91 93196 97392</span>
               </a>
             </div>
           </footer>
@@ -1239,7 +1419,16 @@ function App() {
             </div>
 
             {/* Profile Picture & Preset Avatar Chooser */}
-            <div className="p-3.5 rounded-xl border border-[var(--onyx-border)] bg-[var(--onyx-bg-elevated)] mb-4 flex flex-col gap-3">
+            <div
+              className="p-3.5 rounded-2xl border mb-4 flex flex-col gap-3"
+              style={{
+                background: "linear-gradient(165deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.02) 100%)",
+                borderColor: "rgba(255, 255, 255, 0.12)",
+                boxShadow: "0 4px 16px rgba(0, 0, 0, 0.25), inset 0 1px 1px rgba(255, 255, 255, 0.15)",
+                backdropFilter: "blur(12px)",
+                WebkitBackdropFilter: "blur(12px)",
+              }}
+            >
               <div className="flex items-center justify-between flex-wrap gap-2">
                 <div>
                   <span className="text-[10px] font-bold text-[var(--onyx-accent)] uppercase tracking-wider block">
@@ -1345,6 +1534,19 @@ function App() {
               </label>
             </div>
 
+            {/* RESET PASSWORD & SECURITY OPTIONS */}
+            <PasswordResetSection
+              userEmail={authSession?.user?.email || me?.user?.email}
+              currentPassword={profileCurrentPassword}
+              setCurrentPassword={setProfileCurrentPassword}
+              newPassword={profileNewPassword}
+              setNewPassword={setProfileNewPassword}
+              confirmPassword={profileConfirmPassword}
+              setConfirmPassword={setProfileConfirmPassword}
+              compact={true}
+              onSuccess={(msg) => setToast({ text: msg, type: "success" })}
+            />
+
             {profileMessage && <p className={profileMessage.includes("successfully") ? "inline-success" : "inline-error"}>{profileMessage}</p>}
             
             <div className="onyx-modal-actions">
@@ -1395,7 +1597,16 @@ function App() {
               <p className="leading-relaxed">
                 Welcome to the <strong>ONYX DTU Esports Operations Platform</strong>. For live match disputes, station allocations, bracket inquiries, or campus eligibility questions, reach out directly to the control room.
               </p>
-              <div className="p-3 bg-[var(--onyx-bg-elevated)] border border-[var(--onyx-border)] rounded-xl space-y-2">
+              <div
+                className="p-3.5 rounded-2xl border space-y-2"
+                style={{
+                  background: "linear-gradient(165deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.02) 100%)",
+                  borderColor: "rgba(255, 255, 255, 0.12)",
+                  boxShadow: "0 4px 16px rgba(0, 0, 0, 0.25), inset 0 1px 1px rgba(255, 255, 255, 0.15)",
+                  backdropFilter: "blur(12px)",
+                  WebkitBackdropFilter: "blur(12px)",
+                }}
+              >
                 <div className="font-semibold text-[var(--onyx-text-primary)] flex items-center gap-2">
                   <Phone size={14} className="text-[var(--onyx-accent)]" /> Clickable Helplines:
                 </div>
@@ -1408,14 +1619,23 @@ function App() {
                   </div>
                   <div>
                     Control Room & LAN Admin:{" "}
-                    <a href="tel:+919876543210" className="text-[var(--onyx-accent)] font-mono font-bold hover:underline">
-                      +91 98765 43210
+                    <a href="tel:+919319697392" className="text-[var(--onyx-accent)] font-mono font-bold hover:underline">
+                      +91 93196 97392
                     </a>
                   </div>
                 </div>
               </div>
 
-              <div className="p-3 bg-[var(--onyx-bg-elevated)] border border-[var(--onyx-border)] rounded-xl space-y-2">
+              <div
+                className="p-3.5 rounded-2xl border space-y-2"
+                style={{
+                  background: "linear-gradient(165deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.02) 100%)",
+                  borderColor: "rgba(255, 255, 255, 0.12)",
+                  boxShadow: "0 4px 16px rgba(0, 0, 0, 0.25), inset 0 1px 1px rgba(255, 255, 255, 0.15)",
+                  backdropFilter: "blur(12px)",
+                  WebkitBackdropFilter: "blur(12px)",
+                }}
+              >
                 <div className="font-semibold text-[var(--onyx-text-primary)] flex items-center gap-2">
                   <Mail size={14} className="text-[var(--onyx-accent)]" /> Official Contacts:
                 </div>
@@ -1437,7 +1657,16 @@ function App() {
                 </div>
               </div>
 
-              <div className="p-3 bg-[var(--onyx-bg-surface)] border border-[var(--onyx-border)] rounded-xl text-[11px] text-[var(--onyx-text-tertiary)]">
+              <div
+                className="p-3.5 rounded-2xl border text-[11px] text-[var(--onyx-text-tertiary)]"
+                style={{
+                  background: "linear-gradient(165deg, rgba(255, 255, 255, 0.04) 0%, rgba(255, 255, 255, 0.01) 100%)",
+                  borderColor: "rgba(255, 255, 255, 0.10)",
+                  boxShadow: "0 4px 16px rgba(0, 0, 0, 0.20), inset 0 1px 1px rgba(255, 255, 255, 0.12)",
+                  backdropFilter: "blur(12px)",
+                  WebkitBackdropFilter: "blur(12px)",
+                }}
+              >
                 <strong>Physical Venue:</strong> BR Auditorium & Sports Complex, Delhi Technological University, Shahbad Daulatpur, Bawana Road, Delhi - 110042.
               </div>
             </div>
@@ -1479,20 +1708,31 @@ function App() {
           <button type="button" onClick={() => setToast(null)} aria-label="Dismiss"><X size={13}/></button>
         </div>
       )}
+
+      {/* Point 39: Sticky Mobile CTA */}
+      <StickyMobileCTA
+        activePage={page}
+        onNavigate={(p) => navigate(p as PageKey)}
+        isOrganiserOrAbove={canCreateTournaments(permissionContext)}
+      />
+
+      {/* Point 6: Cookie Consent Banner */}
+      <CookieConsentBanner onOpenPrivacy={() => navigate("Privacy Policy")} />
     </div>
   );
 }
 
 /* =========================================================================
-   OVERVIEW PAGE — 3D SPATIAL COMMAND CENTRE / PARTICIPANT ARENA
+   OVERVIEW PAGE — ROLE-APPROPRIATE DASHBOARD & DATA VISIBILITY
    ========================================================================= */
 function OverviewPage({
-  currentOrg,
+  currentOrg: _currentOrg,
   organisationId,
   apiUrl,
-  health,
-  databaseHealth,
+  health: _health,
+  databaseHealth: _databaseHealth,
   userRole,
+  permissionContext,
   currentUserName,
   onCreateEvent,
   onNavigate,
@@ -1502,15 +1742,24 @@ function OverviewPage({
   apiUrl: string;
   health: Health;
   databaseHealth: Health;
-  userRole: string;
+  userRole: OrganisationRole;
+  permissionContext?: PermissionContext;
   currentUserName: string;
   onCreateEvent: () => void;
   onNavigate: (page: PageKey) => void;
 }) {
-  const canCreate = canCreateEvents(userRole);
-  const canBroadcast = canAccessBroadcast(userRole);
-  const isParticipant = isParticipantOnly(userRole);
-  const isVolunteer = normalizeRole(userRole) === "volunteer";
+  const role = normalizeRole(userRole);
+  const ctx: PermissionContext = permissionContext || { role };
+  const canCreate = canCreateTournaments(ctx);
+  const canBroadcast = canAccessBroadcast(ctx);
+  const canStaff = canManageStaff(ctx);
+  const canVerify = canVerifyMatches(ctx);
+  const isParticipant = isParticipantOnly(ctx);
+  const isVolunteer = role === "volunteer";
+  const isReferee = role === "referee";
+  const isOrganiser = role === "organiser";
+  const isAdmin = role === "admin";
+  const isOwner = role === "owner";
 
   const [stats, setStats] = useState<{
     activeEvents: number;
@@ -1519,39 +1768,126 @@ function OverviewPage({
     liveTournaments: number;
     recentEvents: any[];
   } | null>(null);
+  const [statsLoading, setStatsLoading] = useState(true);
+
+  const [participantStats, setParticipantStats] = useState<{
+    myTeamsCount: number;
+    myRegistrationsCount: number;
+  }>({
+    myTeamsCount: 0,
+    myRegistrationsCount: 0,
+  });
 
   const [tournaments, setTournaments] = useState<any[]>([]);
+  const [events, setEvents] = useState<any[]>([]);
+  const [dataLoading, setDataLoading] = useState(true);
 
   useEffect(() => {
-    fetch(`${apiUrl}/api/organisations/${organisationId}/analytics/overview`, {
-      credentials: "include",
-    })
-      .then((r) => r.json())
-      .then((res) => {
-        if (res.counts) {
-          setStats({
-            activeEvents: res.counts.activeEvents,
-            registeredPlayers: res.counts.registeredPlayers,
-            completedMatches: res.counts.completedMatches,
-            liveTournaments: res.counts.liveTournaments,
-            recentEvents: res.recentEvents || [],
-          });
-        }
-      })
-      .catch(() => {});
+    let isMounted = true;
+    setDataLoading(true);
 
+    // Fetch tournaments list (viewable across all roles)
     fetch(`${apiUrl}/api/organisations/${organisationId}/tournaments`, {
       credentials: "include",
     })
-      .then((r) => r.json())
+      .then((r) => (r.ok ? r.json() : []))
       .then((data) => {
-        if (Array.isArray(data)) setTournaments(data);
+        if (isMounted && Array.isArray(data)) setTournaments(data);
       })
       .catch(() => {});
-  }, [organisationId]);
+
+    // Fetch events list (viewable across all roles)
+    fetch(`${apiUrl}/api/organisations/${organisationId}/events`, {
+      credentials: "include",
+    })
+      .then((r) => (r.ok ? r.json() : { events: [] }))
+      .then((data) => {
+        if (isMounted && Array.isArray(data.events)) setEvents(data.events);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (isMounted) setDataLoading(false);
+      });
+
+    // Staff Operational and Executive Dashboard data
+    if (!isParticipant) {
+      setStatsLoading(true);
+      fetch(`${apiUrl}/api/organisations/${organisationId}/analytics/overview`, {
+        credentials: "include",
+      })
+        .then((r) => {
+          if (!r.ok) throw new Error("Analytics unavailable");
+          return r.json();
+        })
+        .then((res) => {
+          if (isMounted && res.counts) {
+            setStats({
+              activeEvents: res.counts.activeEvents ?? 0,
+              registeredPlayers: res.counts.registeredPlayers ?? 0,
+              completedMatches: res.counts.completedMatches ?? 0,
+              liveTournaments: res.counts.liveTournaments ?? 0,
+              recentEvents: res.recentEvents || [],
+            });
+          }
+        })
+        .catch(() => {
+          if (isMounted) {
+            setStats({
+              activeEvents: 0,
+              registeredPlayers: 0,
+              completedMatches: 0,
+              liveTournaments: 0,
+              recentEvents: [],
+            });
+          }
+        })
+        .finally(() => {
+          if (isMounted) setStatsLoading(false);
+        });
+    } else {
+      // Participant-only player data (no administrative analytics exposed)
+      setStatsLoading(true);
+      Promise.all([
+        fetch(`${apiUrl}/api/organisations/${organisationId}/my-teams`, { credentials: "include" })
+          .then((r) => (r.ok ? r.json() : { teams: [] }))
+          .catch(() => ({ teams: [] })),
+        fetch(`${apiUrl}/api/organisations/${organisationId}/my-registrations`, { credentials: "include" })
+          .then((r) => (r.ok ? r.json() : { registrations: [] }))
+          .catch(() => ({ registrations: [] })),
+      ])
+        .then(([teamsRes, regRes]) => {
+          if (isMounted) {
+            setParticipantStats({
+              myTeamsCount: Array.isArray(teamsRes.teams) ? teamsRes.teams.length : 0,
+              myRegistrationsCount: Array.isArray(regRes.registrations) ? regRes.registrations.length : 0,
+            });
+          }
+        })
+        .finally(() => {
+          if (isMounted) setStatsLoading(false);
+        });
+    }
+
+    return () => {
+      isMounted = false;
+    };
+  }, [organisationId, userRole, isParticipant]);
 
   const { resolvedAppearance } = useAppearance();
-  const { currentTheme } = useTheme();
+  const { currentTheme, config } = useTheme();
+
+  const featuredTournament = useMemo(() => {
+    if (tournaments.length === 0) return null;
+    return (
+      tournaments.find((t) => t.status === "in_progress") ||
+      tournaments.find((t) => t.status === "registration_open") ||
+      tournaments[0]
+    );
+  }, [tournaments]);
+
+  const upcomingEvents = useMemo(() => {
+    return events.slice(0, 3);
+  }, [events]);
 
   return (
     <div className="space-y-6">
@@ -1559,31 +1895,13 @@ function OverviewPage({
       <section className="onyx-hero-card">
         {/* Contextual Hero Artwork / DTU Clocktower / Ambient Spatial Background */}
         <div className="onyx-hero-visual-area">
-          {currentTheme === "tekken7" ? (
-            <img
-              src="/assets/themes/theme-tekken.jpg"
-              alt="Tekken Iron Fist Arena"
-              className="w-full h-full object-cover"
-            />
-          ) : currentTheme === "fc26" ? (
-            <img
-              src="/assets/themes/theme-fc26.jpg"
-              alt="EA SPORTS FC 26 Stadium"
-              className="w-full h-full object-cover"
-            />
-          ) : currentTheme === "valorant" ? (
-            <img
-              src="/assets/themes/theme-valorant.jpg"
-              alt="Valorant Radiant Strike"
-              className="w-full h-full object-cover"
-            />
-          ) : (
-            <img
-              src={resolvedAppearance === "light" ? "/assets/games/dtu-hero-light.png" : "/assets/games/dtu-hero-dark.png"}
-              alt="DTU Campus Arena"
-              className="w-full h-full object-cover"
-            />
-          )}
+          <img
+            src={config.bgImage || "/assets/themes/theme-default.jpg"}
+            alt={config.name || "ONYX Esports Command Centre"}
+            className="w-full h-full object-cover"
+            loading="lazy"
+            decoding="async"
+          />
         </div>
 
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
@@ -1591,7 +1909,15 @@ function OverviewPage({
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[rgba(255,38,63,0.12)] border border-[rgba(255,38,63,0.28)]">
               <span className="w-1.5 h-1.5 rounded-full bg-[#FF263F] animate-pulse" />
               <span className="text-[10px] font-mono font-bold tracking-widest text-[#FF263F] uppercase">
-                {isParticipant ? "COMPETITOR ARENA" : isVolunteer ? "CAMPUS OPERATIONS DESK" : "WELCOME BACK"}
+                {isParticipant
+                  ? "COMPETITOR ARENA"
+                  : isVolunteer
+                  ? "CAMPUS OPERATIONS DESK"
+                  : isReferee
+                  ? "OFFICIAL MATCH DESK"
+                  : isOrganiser
+                  ? "TOURNAMENT OPERATIONS"
+                  : "COMMAND CENTRE"}
               </span>
             </div>
 
@@ -1610,6 +1936,20 @@ function OverviewPage({
                     operations desk.
                   </span>
                 </>
+              ) : isReferee ? (
+                <>
+                  Official{" "}
+                  <span className="text-[#FF263F]">
+                    match control desk.
+                  </span>
+                </>
+              ) : isOrganiser ? (
+                <>
+                  Tournament{" "}
+                  <span className="text-[#FF263F]">
+                    command centre.
+                  </span>
+                </>
               ) : (
                 <>
                   Your esports{" "}
@@ -1625,7 +1965,11 @@ function OverviewPage({
                 ? "Track campus brackets, compete in registered tournaments, submit match proofs, and climb the DTU leaderboard."
                 : isVolunteer
                 ? "Coordinate match stations, assist players with tournament check-ins, and verify campus fixtures."
-                : "Manage events, tournaments and your gaming community — all in one place."}
+                : isReferee
+                ? "Inspect active fixtures, verify player score proofs, resolve dispute tickets, and enforce fair play."
+                : isOrganiser
+                ? "Create and publish events, schedule tournament brackets, verify results, and monitor campus competitions."
+                : "Manage events, tournaments, teams, and your esports gaming community — all in one place."}
             </p>
 
             <div className="flex items-center gap-3 pt-1 flex-wrap">
@@ -1654,21 +1998,65 @@ function OverviewPage({
                     AI Match Analyzer
                   </button>
                 </>
-              ) : (
+              ) : isVolunteer ? (
                 <>
                   <button
                     type="button"
                     className="onyx-btn-primary px-5 py-2.5 text-xs font-bold"
-                    onClick={() => {
-                      if (canCreate) {
-                        onCreateEvent();
-                      } else {
-                        onNavigate("Tournaments");
-                      }
-                    }}
+                    onClick={() => onNavigate("Gaming stations")}
                   >
-                    + Create Tournament
+                    Gaming Stations Desk →
                   </button>
+                  <button
+                    type="button"
+                    className="onyx-btn-secondary px-4 py-2.5 text-xs font-semibold"
+                    onClick={() => onNavigate("Matches")}
+                  >
+                    Match Fixtures
+                  </button>
+                  <button
+                    type="button"
+                    className="onyx-btn-secondary px-4 py-2.5 text-xs font-semibold"
+                    onClick={() => onNavigate("Players")}
+                  >
+                    Player Directory
+                  </button>
+                </>
+              ) : isReferee ? (
+                <>
+                  <button
+                    type="button"
+                    className="onyx-btn-primary px-5 py-2.5 text-xs font-bold"
+                    onClick={() => onNavigate("Matches")}
+                  >
+                    Verify Matches →
+                  </button>
+                  <button
+                    type="button"
+                    className="onyx-btn-secondary px-4 py-2.5 text-xs font-semibold"
+                    onClick={() => onNavigate("AI Match Analyzer")}
+                  >
+                    Dispute Tickets
+                  </button>
+                  <button
+                    type="button"
+                    className="onyx-btn-secondary px-4 py-2.5 text-xs font-semibold"
+                    onClick={() => onNavigate("Tournaments")}
+                  >
+                    Live Tournaments
+                  </button>
+                </>
+              ) : (
+                <>
+                  {canCreate && (
+                    <button
+                      type="button"
+                      className="onyx-btn-primary px-5 py-2.5 text-xs font-bold"
+                      onClick={() => onCreateEvent()}
+                    >
+                      + Create Tournament
+                    </button>
+                  )}
                   {canBroadcast && (
                     <button
                       type="button"
@@ -1678,6 +2066,15 @@ function OverviewPage({
                       <Radio size={14} className="text-[#FF263F]" />
                       <span>Go to Broadcast</span>
                       <span className="onyx-nav-live-pill">LIVE</span>
+                    </button>
+                  )}
+                  {canStaff && (
+                    <button
+                      type="button"
+                      className="onyx-btn-secondary px-4 py-2.5 text-xs font-semibold"
+                      onClick={() => onNavigate("Team & permissions")}
+                    >
+                      Staff & Permissions
                     </button>
                   )}
                 </>
@@ -1694,245 +2091,674 @@ function OverviewPage({
         </div>
       </section>
 
-      {/* 2. 4 SPATIAL BENTO STAT KPI TILES (Exact Reference Match) */}
+      {/* 2. 4 SPATIAL BENTO STAT KPI TILES (Role-Specific & Data-Driven) */}
       <section className="onyx-stats-grid">
-        {/* KPI 1: Registered Players */}
-        <div
-          className="onyx-stat-card-spatial"
-          onClick={() => onNavigate("Players")}
-          role="button"
-          tabIndex={0}
-        >
-          <div className="stat-icon-wrapper purple">
-            <Users size={18} />
-          </div>
-          <div className="flex-1 min-w-0">
-            <div className="text-xs text-[var(--onyx-text-secondary)] font-medium">
-              Registered Players
-            </div>
-            <div className="flex items-center justify-between mt-1">
-              <div className="text-xl sm:text-2xl font-black text-[var(--onyx-text-primary)] tracking-tight">
-                {stats?.registeredPlayers ?? 248}
+        {isParticipant ? (
+          <>
+            {/* Participant KPI 1: My Tournaments */}
+            <div
+              className="onyx-stat-card-spatial"
+              onClick={() => onNavigate("Tournaments")}
+              role="button"
+              tabIndex={0}
+            >
+              <div className="stat-icon-wrapper purple">
+                <Trophy size={18} />
               </div>
-              <div className="flex items-center gap-1.5">
-                <span className="text-[11px] font-bold text-[#00D69A]">↑ +12%</span>
-                <svg width="44" height="20" viewBox="0 0 44 20" fill="none" className="shrink-0">
-                  <path d="M2 16 C10 16, 14 10, 22 12 C30 14, 34 4, 42 3" stroke="#00D69A" strokeWidth="2.2" strokeLinecap="round" />
-                </svg>
+              <div className="flex-1 min-w-0">
+                <div className="text-xs text-[var(--onyx-text-secondary)] font-medium">
+                  My Registered Tournaments
+                </div>
+                <div className="flex items-center justify-between mt-1">
+                  <div className="text-xl sm:text-2xl font-black text-[var(--onyx-text-primary)] tracking-tight">
+                    {statsLoading ? "—" : participantStats.myRegistrationsCount}
+                  </div>
+                  <span className="text-[11px] font-bold text-[#A855F7]">Active</span>
+                </div>
               </div>
             </div>
-          </div>
-        </div>
 
-        {/* KPI 2: Live Tournaments */}
-        <div
-          className="onyx-stat-card-spatial"
-          onClick={() => onNavigate("Tournaments")}
-          role="button"
-          tabIndex={0}
-        >
-          <div className="stat-icon-wrapper red">
-            <Trophy size={18} />
-          </div>
-          <div className="flex-1 min-w-0">
-            <div className="text-xs text-[var(--onyx-text-secondary)] font-medium">
-              Live Tournaments
-            </div>
-            <div className="flex items-center justify-between mt-1">
-              <div className="text-xl sm:text-2xl font-black text-[var(--onyx-text-primary)] tracking-tight">
-                {stats?.liveTournaments ?? 4}
+            {/* Participant KPI 2: Available Tournaments */}
+            <div
+              className="onyx-stat-card-spatial"
+              onClick={() => onNavigate("Tournaments")}
+              role="button"
+              tabIndex={0}
+            >
+              <div className="stat-icon-wrapper red">
+                <Gamepad2 size={18} />
               </div>
-              <div className="flex items-center gap-1.5">
-                <span className="onyx-nav-live-pill">+ LIVE</span>
-                <svg width="40" height="20" viewBox="0 0 40 20" fill="none" className="shrink-0">
-                  <path d="M2 17 C8 17, 14 11, 22 13 C30 15, 32 5, 38 4" stroke="#FF263F" strokeWidth="2.2" strokeLinecap="round" />
-                </svg>
+              <div className="flex-1 min-w-0">
+                <div className="text-xs text-[var(--onyx-text-secondary)] font-medium">
+                  Available Tournaments
+                </div>
+                <div className="flex items-center justify-between mt-1">
+                  <div className="text-xl sm:text-2xl font-black text-[var(--onyx-text-primary)] tracking-tight">
+                    {dataLoading ? "—" : tournaments.length}
+                  </div>
+                  <span className="onyx-nav-live-pill">OPEN</span>
+                </div>
               </div>
             </div>
-          </div>
-        </div>
 
-        {/* KPI 3: Upcoming Events */}
-        <div
-          className="onyx-stat-card-spatial"
-          onClick={() => onNavigate("Events")}
-          role="button"
-          tabIndex={0}
-        >
-          <div className="stat-icon-wrapper cyan">
-            <CalendarDays size={18} />
-          </div>
-          <div className="flex-1 min-w-0">
-            <div className="text-xs text-[var(--onyx-text-secondary)] font-medium">
-              Upcoming Events
-            </div>
-            <div className="flex items-center justify-between mt-1">
-              <div className="text-xl sm:text-2xl font-black text-[var(--onyx-text-primary)] tracking-tight">
-                {stats?.activeEvents ?? 12}
+            {/* Participant KPI 3: My Teams */}
+            <div
+              className="onyx-stat-card-spatial"
+              onClick={() => onNavigate("Players")}
+              role="button"
+              tabIndex={0}
+            >
+              <div className="stat-icon-wrapper cyan">
+                <Users size={18} />
               </div>
-              <div className="flex items-center gap-1.5">
-                <svg width="48" height="20" viewBox="0 0 48 20" fill="none" className="shrink-0">
-                  <path d="M2 16 C12 16, 16 10, 26 12 C34 14, 38 6, 46 4" stroke="#38BDF8" strokeWidth="2.2" strokeLinecap="round" />
-                </svg>
+              <div className="flex-1 min-w-0">
+                <div className="text-xs text-[var(--onyx-text-secondary)] font-medium">
+                  My Esports Teams
+                </div>
+                <div className="flex items-center justify-between mt-1">
+                  <div className="text-xl sm:text-2xl font-black text-[var(--onyx-text-primary)] tracking-tight">
+                    {statsLoading ? "—" : participantStats.myTeamsCount}
+                  </div>
+                  <span className="text-[11px] font-bold text-[#38BDF8]">Rosters</span>
+                </div>
               </div>
             </div>
-          </div>
-        </div>
 
-        {/* KPI 4: Completed Matches */}
-        <div
-          className="onyx-stat-card-spatial"
-          onClick={() => onNavigate("Matches")}
-          role="button"
-          tabIndex={0}
-        >
-          <div className="stat-icon-wrapper emerald">
-            <Check size={18} />
-          </div>
-          <div className="flex-1 min-w-0">
-            <div className="text-xs text-[var(--onyx-text-secondary)] font-medium">
-              Completed Matches
-            </div>
-            <div className="flex items-center justify-between mt-1">
-              <div className="text-xl sm:text-2xl font-black text-[var(--onyx-text-primary)] tracking-tight">
-                {stats?.completedMatches ?? 127}
+            {/* Participant KPI 4: Campus Leaderboard */}
+            <div
+              className="onyx-stat-card-spatial"
+              onClick={() => onNavigate("Leaderboard")}
+              role="button"
+              tabIndex={0}
+            >
+              <div className="stat-icon-wrapper emerald">
+                <Award size={18} />
               </div>
-              <div className="flex items-center gap-1.5">
-                <span className="text-[11px] font-bold text-[#00D69A]">↑ +8%</span>
-                <svg width="44" height="20" viewBox="0 0 44 20" fill="none" className="shrink-0">
-                  <path d="M2 16 C10 16, 14 11, 22 13 C30 15, 34 5, 42 4" stroke="#00D69A" strokeWidth="2.2" strokeLinecap="round" />
-                </svg>
+              <div className="flex-1 min-w-0">
+                <div className="text-xs text-[var(--onyx-text-secondary)] font-medium">
+                  Campus Leaderboard
+                </div>
+                <div className="flex items-center justify-between mt-1">
+                  <div className="text-base sm:text-lg font-black text-[var(--onyx-text-primary)] tracking-tight">
+                    Power Rankings
+                  </div>
+                  <span className="text-[11px] font-bold text-[#00D69A]">View Elo →</span>
+                </div>
               </div>
             </div>
-          </div>
-        </div>
+          </>
+        ) : isVolunteer ? (
+          <>
+            {/* Volunteer KPI 1: Stations */}
+            <div
+              className="onyx-stat-card-spatial"
+              onClick={() => onNavigate("Gaming stations")}
+              role="button"
+              tabIndex={0}
+            >
+              <div className="stat-icon-wrapper purple">
+                <Gamepad2 size={18} />
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="text-xs text-[var(--onyx-text-secondary)] font-medium">
+                  Gaming Stations Desk
+                </div>
+                <div className="flex items-center justify-between mt-1">
+                  <div className="text-xl sm:text-2xl font-black text-[var(--onyx-text-primary)] tracking-tight">
+                    Arena Desk
+                  </div>
+                  <span className="text-[11px] font-bold text-[#A855F7]">Active</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Volunteer KPI 2: Live Tournaments */}
+            <div
+              className="onyx-stat-card-spatial"
+              onClick={() => onNavigate("Tournaments")}
+              role="button"
+              tabIndex={0}
+            >
+              <div className="stat-icon-wrapper red">
+                <Trophy size={18} />
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="text-xs text-[var(--onyx-text-secondary)] font-medium">
+                  Live Tournaments
+                </div>
+                <div className="flex items-center justify-between mt-1">
+                  <div className="text-xl sm:text-2xl font-black text-[var(--onyx-text-primary)] tracking-tight">
+                    {statsLoading ? "—" : (stats?.liveTournaments ?? tournaments.length)}
+                  </div>
+                  <span className="onyx-nav-live-pill">LIVE</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Volunteer KPI 3: Campus Events */}
+            <div
+              className="onyx-stat-card-spatial"
+              onClick={() => onNavigate("Events")}
+              role="button"
+              tabIndex={0}
+            >
+              <div className="stat-icon-wrapper cyan">
+                <CalendarDays size={18} />
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="text-xs text-[var(--onyx-text-secondary)] font-medium">
+                  Upcoming Events
+                </div>
+                <div className="flex items-center justify-between mt-1">
+                  <div className="text-xl sm:text-2xl font-black text-[var(--onyx-text-primary)] tracking-tight">
+                    {statsLoading ? "—" : (stats?.activeEvents ?? events.length)}
+                  </div>
+                  <span className="text-[11px] font-bold text-[#38BDF8]">Fixtures</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Volunteer KPI 4: Player Check-ins */}
+            <div
+              className="onyx-stat-card-spatial"
+              onClick={() => onNavigate("Gaming stations")}
+              role="button"
+              tabIndex={0}
+            >
+              <div className="stat-icon-wrapper emerald">
+                <Check size={18} />
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="text-xs text-[var(--onyx-text-secondary)] font-medium">
+                  Attendance & Check-in
+                </div>
+                <div className="flex items-center justify-between mt-1">
+                  <div className="text-xl sm:text-2xl font-black text-[var(--onyx-text-primary)] tracking-tight">
+                    Check-in Desk
+                  </div>
+                  <span className="text-[11px] font-bold text-[#00D69A]">Online</span>
+                </div>
+              </div>
+            </div>
+          </>
+        ) : isReferee ? (
+          <>
+            {/* Referee KPI 1: Live Tournaments */}
+            <div
+              className="onyx-stat-card-spatial"
+              onClick={() => onNavigate("Tournaments")}
+              role="button"
+              tabIndex={0}
+            >
+              <div className="stat-icon-wrapper red">
+                <Trophy size={18} />
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="text-xs text-[var(--onyx-text-secondary)] font-medium">
+                  Live Tournaments
+                </div>
+                <div className="flex items-center justify-between mt-1">
+                  <div className="text-xl sm:text-2xl font-black text-[var(--onyx-text-primary)] tracking-tight">
+                    {statsLoading ? "—" : (stats?.liveTournaments ?? tournaments.length)}
+                  </div>
+                  <span className="onyx-nav-live-pill">LIVE</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Referee KPI 2: Completed Matches */}
+            <div
+              className="onyx-stat-card-spatial"
+              onClick={() => onNavigate("Matches")}
+              role="button"
+              tabIndex={0}
+            >
+              <div className="stat-icon-wrapper emerald">
+                <Check size={18} />
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="text-xs text-[var(--onyx-text-secondary)] font-medium">
+                  Completed Matches
+                </div>
+                <div className="flex items-center justify-between mt-1">
+                  <div className="text-xl sm:text-2xl font-black text-[var(--onyx-text-primary)] tracking-tight">
+                    {statsLoading ? "—" : (stats?.completedMatches ?? 0)}
+                  </div>
+                  <span className="text-[11px] font-bold text-[#00D69A]">Verified</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Referee KPI 3: Match Desk */}
+            <div
+              className="onyx-stat-card-spatial"
+              onClick={() => onNavigate("Matches")}
+              role="button"
+              tabIndex={0}
+            >
+              <div className="stat-icon-wrapper cyan">
+                <Swords size={18} />
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="text-xs text-[var(--onyx-text-secondary)] font-medium">
+                  Match Operations
+                </div>
+                <div className="flex items-center justify-between mt-1">
+                  <div className="text-xl sm:text-2xl font-black text-[var(--onyx-text-primary)] tracking-tight">
+                    Scoring Desk
+                  </div>
+                  <span className="text-[11px] font-bold text-[#38BDF8]">Open</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Referee KPI 4: AI Dispute Verifications */}
+            <div
+              className="onyx-stat-card-spatial"
+              onClick={() => onNavigate("AI Match Analyzer")}
+              role="button"
+              tabIndex={0}
+            >
+              <div className="stat-icon-wrapper purple">
+                <Scan size={18} />
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="text-xs text-[var(--onyx-text-secondary)] font-medium">
+                  Dispute Verification Desk
+                </div>
+                <div className="flex items-center justify-between mt-1">
+                  <div className="text-xl sm:text-2xl font-black text-[var(--onyx-text-primary)] tracking-tight">
+                    AI Proofs
+                  </div>
+                  <span className="text-[11px] font-bold text-[#A855F7]">Active</span>
+                </div>
+              </div>
+            </div>
+          </>
+        ) : (
+          <>
+            {/* Owner/Admin/Organiser KPI 1: Registered Players */}
+            <div
+              className="onyx-stat-card-spatial"
+              onClick={() => onNavigate("Players")}
+              role="button"
+              tabIndex={0}
+            >
+              <div className="stat-icon-wrapper purple">
+                <Users size={18} />
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="text-xs text-[var(--onyx-text-secondary)] font-medium">
+                  Registered Players
+                </div>
+                <div className="flex items-center justify-between mt-1">
+                  <div className="text-xl sm:text-2xl font-black text-[var(--onyx-text-primary)] tracking-tight">
+                    {statsLoading ? "—" : (stats?.registeredPlayers ?? 0)}
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[11px] font-bold text-[#00D69A]">Active</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* KPI 2: Live Tournaments */}
+            <div
+              className="onyx-stat-card-spatial"
+              onClick={() => onNavigate("Tournaments")}
+              role="button"
+              tabIndex={0}
+            >
+              <div className="stat-icon-wrapper red">
+                <Trophy size={18} />
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="text-xs text-[var(--onyx-text-secondary)] font-medium">
+                  Live Tournaments
+                </div>
+                <div className="flex items-center justify-between mt-1">
+                  <div className="text-xl sm:text-2xl font-black text-[var(--onyx-text-primary)] tracking-tight">
+                    {statsLoading ? "—" : (stats?.liveTournaments ?? tournaments.length)}
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <span className="onyx-nav-live-pill">LIVE</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* KPI 3: Upcoming Events */}
+            <div
+              className="onyx-stat-card-spatial"
+              onClick={() => onNavigate("Events")}
+              role="button"
+              tabIndex={0}
+            >
+              <div className="stat-icon-wrapper cyan">
+                <CalendarDays size={18} />
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="text-xs text-[var(--onyx-text-secondary)] font-medium">
+                  Upcoming Events
+                </div>
+                <div className="flex items-center justify-between mt-1">
+                  <div className="text-xl sm:text-2xl font-black text-[var(--onyx-text-primary)] tracking-tight">
+                    {statsLoading ? "—" : (stats?.activeEvents ?? events.length)}
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[11px] font-bold text-[#38BDF8]">Scheduled</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* KPI 4: Completed Matches */}
+            <div
+              className="onyx-stat-card-spatial"
+              onClick={() => onNavigate("Matches")}
+              role="button"
+              tabIndex={0}
+            >
+              <div className="stat-icon-wrapper emerald">
+                <Check size={18} />
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="text-xs text-[var(--onyx-text-secondary)] font-medium">
+                  Completed Matches
+                </div>
+                <div className="flex items-center justify-between mt-1">
+                  <div className="text-xl sm:text-2xl font-black text-[var(--onyx-text-primary)] tracking-tight">
+                    {statsLoading ? "—" : (stats?.completedMatches ?? 0)}
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[11px] font-bold text-[#00D69A]">Verified</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </>
+        )}
       </section>
 
-      {/* 3. ROW 3 BENTO: FEATURED TOURNAMENT (Left) & QUICK ACTIONS (Right) */}
+      {/* 3. ROW 3 BENTO: FEATURED TOURNAMENT (Left) & ROLE-SPECIFIC QUICK ACTIONS (Right) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         {/* FEATURED TOURNAMENT CARD (60% width) */}
         <section className="lg:col-span-7 onyx-featured-banner flex flex-col justify-between">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative z-10">
-            <div className="space-y-2.5 max-w-md">
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-wider uppercase bg-[rgba(245,166,35,0.14)] text-[#F5A623] border border-[rgba(245,166,35,0.3)]">
-                ★ FEATURED TOURNAMENT
-              </div>
-
-              <h2 className="text-xl sm:text-2xl font-extrabold text-[var(--onyx-text-primary)] tracking-tight">
-                EA SPORTS FC 26 Championship
-              </h2>
-
-              <div className="flex items-center gap-3 text-xs text-[var(--onyx-text-secondary)] flex-wrap">
-                <span className="flex items-center gap-1.5">
-                  <CalendarDays size={13} className="text-[#FF263F]" /> Nov 12 – Nov 16
-                </span>
-                <span>·</span>
-                <span className="flex items-center gap-1.5">
-                  <Gamepad2 size={13} className="text-[#FF263F]" /> DTU Campus LAN Arena
-                </span>
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold text-[#00D69A] bg-[rgba(0,214,154,0.12)] border border-[rgba(0,214,154,0.25)]">
-                  ● Registration Open
-                </span>
-              </div>
-
-              <div className="flex items-center gap-3 pt-2">
-                <button
-                  type="button"
-                  className="onyx-btn-primary px-4 py-2 text-xs font-bold"
-                  onClick={() => onNavigate("Tournaments")}
-                >
-                  View Tournament →
-                </button>
-                <button
-                  type="button"
-                  className="onyx-btn-secondary px-4 py-2 text-xs font-semibold"
-                  onClick={() => onNavigate("Tournaments")}
-                >
-                  View Bracket
-                </button>
-              </div>
+          <div className="space-y-3 relative z-10">
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-wider uppercase bg-[rgba(245,166,35,0.14)] text-[#F5A623] border border-[rgba(245,166,35,0.3)]">
+              ★ FEATURED TOURNAMENT
             </div>
 
-            {/* Right Visual: FC26 Emblem & Player Hero Cutout with Glowing Red Arc */}
-            <div className="relative shrink-0 flex items-center justify-center pr-2 self-center sm:self-auto">
-              <div className="relative w-44 h-28 overflow-visible flex items-center justify-center">
-                <div className="absolute inset-0 rounded-full bg-[radial-gradient(circle,rgba(255,38,63,0.35)_0%,transparent_70%)] filter blur-md" />
-                <img
-                  src="/assets/games/fc26-player.png"
-                  alt="FC 26 Player Hero"
-                  className="relative z-10 max-h-28 object-contain filter drop-shadow-[0_8px_16px_rgba(255,38,63,0.3)]"
-                  onError={(e) => {
-                    // Graceful fallback to vector badge if png isn't loaded
-                    (e.target as HTMLElement).style.display = "none";
-                  }}
-                />
-              </div>
+            <h2 className="text-xl sm:text-2xl font-extrabold text-[var(--onyx-text-primary)] tracking-tight">
+              {featuredTournament ? featuredTournament.name : "DTU Collegiate Esports Arena"}
+            </h2>
+
+            <div className="flex items-center gap-3 text-xs text-[var(--onyx-text-secondary)] flex-wrap">
+              <span className="flex items-center gap-1.5">
+                <CalendarDays size={13} className="text-[#FF263F]" />
+                {featuredTournament?.status === "in_progress" ? "Live Competition" : "DTU Campus Calendar"}
+              </span>
+              <span>·</span>
+              <span className="flex items-center gap-1.5">
+                <Gamepad2 size={13} className="text-[#FF263F]" />
+                {featuredTournament ? (featuredTournament.game || "Campus Bracket") : "DTU LAN Arena"}
+              </span>
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold text-[#00D69A] bg-[rgba(0,214,154,0.12)] border border-[rgba(0,214,154,0.25)]">
+                ● {featuredTournament?.status === "in_progress" ? "Live Bracket Active" : "Registration Open"}
+              </span>
+            </div>
+
+            <div className="flex items-center gap-3 pt-2">
+              <button
+                type="button"
+                className="onyx-btn-primary px-4 py-2 text-xs font-bold"
+                onClick={() => onNavigate("Tournaments")}
+              >
+                View Tournaments →
+              </button>
+              <button
+                type="button"
+                className="onyx-btn-secondary px-4 py-2 text-xs font-semibold"
+                onClick={() => onNavigate("Leaderboard")}
+              >
+                Campus Standings
+              </button>
             </div>
           </div>
         </section>
 
-        {/* QUICK ACTIONS CARD (40% width) */}
+        {/* QUICK ACTIONS CARD (40% width) — ROLE SPECIFIC */}
         <section className="lg:col-span-5 onyx-card p-5 flex flex-col justify-between">
           <div className="flex items-center justify-between mb-3.5">
             <h3 className="text-sm font-bold text-[var(--onyx-text-primary)] flex items-center gap-2">
               <Zap size={15} className="text-[#FF263F]" />
               Quick Actions
             </h3>
-            <button
-              type="button"
-              className="text-xs text-[var(--onyx-text-tertiary)] hover:text-[var(--onyx-brand)] transition-colors cursor-pointer bg-transparent border-0"
-              onClick={() => onNavigate("Tournaments")}
-              aria-label="View all actions"
-            >
-              →
-            </button>
+            <span className="text-[10px] font-mono text-[var(--onyx-text-tertiary)] uppercase font-semibold">
+              {getRoleBadgeLabel(role)}
+            </span>
           </div>
 
           <div className="onyx-quick-actions-grid">
-            {/* Tile 1: Start Broadcast (Red) */}
-            <button
-              type="button"
-              className="onyx-action-tile onyx-action-tile-red"
-              onClick={() => onNavigate("Broadcast Studio")}
-            >
-              <Radio size={20} />
-              <span>Start Broadcast</span>
-            </button>
+            {isParticipant ? (
+              <>
+                {/* Participant Action 1: Browse Tournaments (Red) */}
+                <button
+                  type="button"
+                  className="onyx-action-tile onyx-action-tile-red"
+                  onClick={() => onNavigate("Tournaments")}
+                >
+                  <Trophy size={20} />
+                  <span>Browse Tournaments</span>
+                </button>
 
-            {/* Tile 2: Create Event (Purple) */}
-            <button
-              type="button"
-              className="onyx-action-tile onyx-action-tile-purple"
-              onClick={() => onCreateEvent()}
-            >
-              <CalendarDays size={20} />
-              <span>Create Event</span>
-            </button>
+                {/* Participant Action 2: Leaderboard (Amber) */}
+                <button
+                  type="button"
+                  className="onyx-action-tile onyx-action-tile-amber"
+                  onClick={() => onNavigate("Leaderboard")}
+                >
+                  <Award size={20} />
+                  <span>Campus Rankings</span>
+                </button>
 
-            {/* Tile 3: Verify Matches (Emerald) */}
-            <button
-              type="button"
-              className="onyx-action-tile onyx-action-tile-emerald"
-              onClick={() => onNavigate("Matches")}
-            >
-              <ShieldCheck size={20} />
-              <span>Verify Matches</span>
-            </button>
+                {/* Participant Action 3: AI Screenshot Proofs (Cyan) */}
+                <button
+                  type="button"
+                  className="onyx-action-tile onyx-action-tile-emerald"
+                  onClick={() => onNavigate("AI Match Analyzer")}
+                >
+                  <Scan size={20} />
+                  <span>Submit Proof</span>
+                </button>
 
-            {/* Tile 4: Manage Tournaments (Amber) */}
-            <button
-              type="button"
-              className="onyx-action-tile onyx-action-tile-amber"
-              onClick={() => onNavigate("Tournaments")}
-            >
-              <Trophy size={20} />
-              <span>Manage Tournaments</span>
-            </button>
+                {/* Participant Action 4: My Teams (Purple) */}
+                <button
+                  type="button"
+                  className="onyx-action-tile onyx-action-tile-purple"
+                  onClick={() => onNavigate("Players")}
+                >
+                  <Users size={20} />
+                  <span>My Teams</span>
+                </button>
+              </>
+            ) : isVolunteer ? (
+              <>
+                {/* Volunteer Action 1: Gaming Stations (Purple) */}
+                <button
+                  type="button"
+                  className="onyx-action-tile onyx-action-tile-purple"
+                  onClick={() => onNavigate("Gaming stations")}
+                >
+                  <Gamepad2 size={20} />
+                  <span>Station Desk</span>
+                </button>
+
+                {/* Volunteer Action 2: Check-in (Emerald) */}
+                <button
+                  type="button"
+                  className="onyx-action-tile onyx-action-tile-emerald"
+                  onClick={() => onNavigate("Gaming stations")}
+                >
+                  <Check size={20} />
+                  <span>Player Check-in</span>
+                </button>
+
+                {/* Volunteer Action 3: Matches (Red) */}
+                <button
+                  type="button"
+                  className="onyx-action-tile onyx-action-tile-red"
+                  onClick={() => onNavigate("Matches")}
+                >
+                  <Swords size={20} />
+                  <span>Match Schedule</span>
+                </button>
+
+                {/* Volunteer Action 4: Player Directory (Amber) */}
+                <button
+                  type="button"
+                  className="onyx-action-tile onyx-action-tile-amber"
+                  onClick={() => onNavigate("Players")}
+                >
+                  <Users size={20} />
+                  <span>Player Directory</span>
+                </button>
+              </>
+            ) : isReferee ? (
+              <>
+                {/* Referee Action 1: Verify Matches (Emerald) */}
+                <button
+                  type="button"
+                  className="onyx-action-tile onyx-action-tile-emerald"
+                  onClick={() => onNavigate("Matches")}
+                >
+                  <ShieldCheck size={20} />
+                  <span>Verify Matches</span>
+                </button>
+
+                {/* Referee Action 2: Live Matches (Red) */}
+                <button
+                  type="button"
+                  className="onyx-action-tile onyx-action-tile-red"
+                  onClick={() => onNavigate("Matches")}
+                >
+                  <Swords size={20} />
+                  <span>Live Fixtures</span>
+                </button>
+
+                {/* Referee Action 3: AI Screenshot Analyzer (Cyan) */}
+                <button
+                  type="button"
+                  className="onyx-action-tile onyx-action-tile-purple"
+                  onClick={() => onNavigate("AI Match Analyzer")}
+                >
+                  <Scan size={20} />
+                  <span>Dispute Review</span>
+                </button>
+
+                {/* Referee Action 4: Tournaments (Amber) */}
+                <button
+                  type="button"
+                  className="onyx-action-tile onyx-action-tile-amber"
+                  onClick={() => onNavigate("Tournaments")}
+                >
+                  <Trophy size={20} />
+                  <span>Tournament Brackets</span>
+                </button>
+              </>
+            ) : isOrganiser ? (
+              <>
+                {/* Organiser Action 1: Start Broadcast (Red) */}
+                <button
+                  type="button"
+                  className="onyx-action-tile onyx-action-tile-red"
+                  onClick={() => onNavigate("Broadcast Studio")}
+                >
+                  <Radio size={20} />
+                  <span>Start Broadcast</span>
+                </button>
+
+                {/* Organiser Action 2: Create Tournament (Purple) */}
+                <button
+                  type="button"
+                  className="onyx-action-tile onyx-action-tile-purple"
+                  onClick={() => {
+                    if (canCreate) onCreateEvent();
+                    else onNavigate("Tournaments");
+                  }}
+                >
+                  <CalendarDays size={20} />
+                  <span>Create Tournament</span>
+                </button>
+
+                {/* Organiser Action 3: Verify Matches (Emerald) */}
+                <button
+                  type="button"
+                  className="onyx-action-tile onyx-action-tile-emerald"
+                  onClick={() => onNavigate("Matches")}
+                >
+                  <ShieldCheck size={20} />
+                  <span>Verify Matches</span>
+                </button>
+
+                {/* Organiser Action 4: Manage Tournaments (Amber) */}
+                <button
+                  type="button"
+                  className="onyx-action-tile onyx-action-tile-amber"
+                  onClick={() => onNavigate("Tournaments")}
+                >
+                  <Trophy size={20} />
+                  <span>Tournaments</span>
+                </button>
+              </>
+            ) : (
+              <>
+                {/* Owner/Admin Action 1: Start Broadcast (Red) */}
+                <button
+                  type="button"
+                  className="onyx-action-tile onyx-action-tile-red"
+                  onClick={() => onNavigate("Broadcast Studio")}
+                >
+                  <Radio size={20} />
+                  <span>Start Broadcast</span>
+                </button>
+
+                {/* Owner/Admin Action 2: Create Event (Purple) */}
+                <button
+                  type="button"
+                  className="onyx-action-tile onyx-action-tile-purple"
+                  onClick={() => onCreateEvent()}
+                >
+                  <CalendarDays size={20} />
+                  <span>Create Tournament</span>
+                </button>
+
+                {/* Owner/Admin Action 3: Verify Matches (Emerald) */}
+                <button
+                  type="button"
+                  className="onyx-action-tile onyx-action-tile-emerald"
+                  onClick={() => onNavigate("Matches")}
+                >
+                  <ShieldCheck size={20} />
+                  <span>Verify Matches</span>
+                </button>
+
+                {/* Owner/Admin Action 4: Staff & Permissions (Amber) */}
+                <button
+                  type="button"
+                  className="onyx-action-tile onyx-action-tile-amber"
+                  onClick={() => onNavigate("Team & permissions")}
+                >
+                  <ShieldCheck size={20} />
+                  <span>Staff & Roles</span>
+                </button>
+              </>
+            )}
           </div>
         </section>
       </div>
 
-      {/* 4. ROW 4 BENTO: UPCOMING EVENTS (Left) & RECENT ACTIVITY (Right) */}
+      {/* 4. ROW 4 BENTO: UPCOMING EVENTS (Left) & RECENT OPERATIONAL ACTIVITY (Right) */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         {/* UPCOMING EVENTS LIST */}
         <section className="onyx-card p-5">
@@ -1951,189 +2777,121 @@ function OverviewPage({
           </div>
 
           <div className="space-y-3">
-            {/* Event 1: FC 26 */}
-            <div
-              className="flex items-center justify-between p-3 rounded-xl bg-[var(--onyx-bg-elevated)] border border-[var(--onyx-border)] hover:border-[#FF263F] transition-all cursor-pointer group"
-              onClick={() => onNavigate("Tournaments")}
-            >
-              <div className="flex items-center gap-3 min-w-0">
-                <div className="w-10 h-10 rounded-lg bg-[rgba(6,182,212,0.12)] border border-[rgba(6,182,212,0.25)] flex items-center justify-center shrink-0">
-                  <span className="text-xs font-black italic tracking-tighter text-[#06B6D4]">FC26</span>
-                </div>
-                <div className="min-w-0">
-                  <strong className="text-xs font-bold text-[var(--onyx-text-primary)] block truncate group-hover:text-[#FF263F] transition-colors">
-                    EA SPORTS FC 26 Championship
-                  </strong>
-                  <div className="flex items-center gap-2 text-[10px] text-[var(--onyx-text-secondary)] mt-0.5">
-                    <span>Nov 12 – Nov 16</span>
-                    <span>·</span>
-                    <span>DTU Campus</span>
-                  </div>
-                </div>
+            {dataLoading ? (
+              <div className="p-4 text-center text-xs text-[var(--onyx-text-tertiary)]">
+                Loading campus events...
               </div>
-              <span className="shrink-0 text-[10px] font-semibold text-[#00D69A] bg-[rgba(0,214,154,0.12)] border border-[rgba(0,214,154,0.25)] px-2.5 py-0.5 rounded-full">
-                Registration Open
-              </span>
-            </div>
-
-            {/* Event 2: Valorant */}
-            <div
-              className="flex items-center justify-between p-3 rounded-xl bg-[var(--onyx-bg-elevated)] border border-[var(--onyx-border)] hover:border-[#FF263F] transition-all cursor-pointer group"
-              onClick={() => onNavigate("Tournaments")}
-            >
-              <div className="flex items-center gap-3 min-w-0">
-                <div className="w-10 h-10 rounded-lg bg-[rgba(255,70,85,0.12)] border border-[rgba(255,70,85,0.25)] flex items-center justify-center shrink-0">
-                  <span className="text-[10px] font-black tracking-wider text-[#FF4655]">VAL</span>
-                </div>
-                <div className="min-w-0">
-                  <strong className="text-xs font-bold text-[var(--onyx-text-primary)] block truncate group-hover:text-[#FF263F] transition-colors">
-                    Valorant Spike Cup
-                  </strong>
-                  <div className="flex items-center gap-2 text-[10px] text-[var(--onyx-text-secondary)] mt-0.5">
-                    <span>Nov 18 – Nov 20</span>
-                    <span>·</span>
-                    <span>Esports Lab</span>
-                  </div>
-                </div>
+            ) : upcomingEvents.length === 0 ? (
+              <div className="p-6 text-center text-xs text-[var(--onyx-text-secondary)] border border-dashed border-[var(--onyx-border)] rounded-xl">
+                No upcoming events scheduled yet.
               </div>
-              <span className="shrink-0 text-[10px] font-semibold text-[#F5A623] bg-[rgba(245,166,35,0.12)] border border-[rgba(245,166,35,0.25)] px-2.5 py-0.5 rounded-full">
-                Upcoming
-              </span>
-            </div>
-
-            {/* Event 3: Tekken 7 */}
-            <div
-              className="flex items-center justify-between p-3 rounded-xl bg-[var(--onyx-bg-elevated)] border border-[var(--onyx-border)] hover:border-[#FF263F] transition-all cursor-pointer group"
-              onClick={() => onNavigate("Tournaments")}
-            >
-              <div className="flex items-center gap-3 min-w-0">
-                <div className="w-10 h-10 rounded-lg bg-[rgba(245,158,11,0.12)] border border-[rgba(245,158,11,0.25)] flex items-center justify-center shrink-0">
-                  <span className="text-xs font-black italic tracking-tighter text-[#F59E0B]">T7</span>
-                </div>
-                <div className="min-w-0">
-                  <strong className="text-xs font-bold text-[var(--onyx-text-primary)] block truncate group-hover:text-[#FF263F] transition-colors">
-                    Tekken 7 Finals
-                  </strong>
-                  <div className="flex items-center gap-2 text-[10px] text-[var(--onyx-text-secondary)] mt-0.5">
-                    <span>Nov 28 – Nov 30</span>
-                    <span>·</span>
-                    <span>VVS Hostel</span>
+            ) : (
+              upcomingEvents.map((evt) => (
+                <div
+                  key={evt.id}
+                  className="flex items-center justify-between p-3 rounded-xl bg-[var(--onyx-bg-elevated)] border border-[var(--onyx-border)] hover:border-[#FF263F] transition-all cursor-pointer group"
+                  onClick={() => onNavigate("Events")}
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-10 h-10 rounded-lg bg-[rgba(6,182,212,0.12)] border border-[rgba(6,182,212,0.25)] flex items-center justify-center shrink-0">
+                      <CalendarDays size={18} className="text-[#06B6D4]" />
+                    </div>
+                    <div className="min-w-0">
+                      <strong className="text-xs font-bold text-[var(--onyx-text-primary)] block truncate group-hover:text-[#FF263F] transition-colors">
+                        {evt.name}
+                      </strong>
+                      <div className="flex items-center gap-2 text-[10px] text-[var(--onyx-text-secondary)] mt-0.5">
+                        <span>{evt.mode ? evt.mode.toUpperCase() : "LAN"}</span>
+                        <span>·</span>
+                        <span>{evt.venueName || "DTU Campus"}</span>
+                      </div>
+                    </div>
                   </div>
+                  <span className="shrink-0 text-[10px] font-semibold text-[#00D69A] bg-[rgba(0,214,154,0.12)] border border-[rgba(0,214,154,0.25)] px-2.5 py-0.5 rounded-full capitalize">
+                    {evt.status ? evt.status.replace("_", " ") : "Scheduled"}
+                  </span>
                 </div>
-              </div>
-              <span className="shrink-0 text-[10px] font-semibold text-[var(--onyx-text-muted)] bg-[rgba(137,147,164,0.12)] border border-[rgba(137,147,164,0.25)] px-2.5 py-0.5 rounded-full">
-                Draft
-              </span>
-            </div>
+              ))
+            )}
           </div>
         </section>
 
-        {/* RECENT ACTIVITY LIST */}
+        {/* RECENT OPERATIONAL ACTIVITY LIST */}
         <section className="onyx-card p-5">
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-sm font-bold text-[var(--onyx-text-primary)] flex items-center gap-2">
               <Activity size={15} className="text-[#00D69A]" />
-              Recent Activity
+              {isParticipant ? "Arena Status & Activity" : "Recent Operational Activity"}
             </h3>
-            <button
-              type="button"
-              className="text-xs text-[#00D69A] hover:underline font-semibold cursor-pointer bg-transparent border-0"
-              onClick={() => onNavigate("Analytics")}
-            >
-              View All →
-            </button>
+            {!isParticipant && (
+              <button
+                type="button"
+                className="text-xs text-[#00D69A] hover:underline font-semibold cursor-pointer bg-transparent border-0"
+                onClick={() => onNavigate("Matches")}
+              >
+                View Matches →
+              </button>
+            )}
           </div>
 
           <div className="space-y-3">
-            {/* Activity 1: Trophy */}
-            <div className="flex items-center justify-between p-2.5 rounded-xl hover:bg-[var(--onyx-bg-elevated)] transition-colors">
-              <div className="flex items-center gap-3 min-w-0">
-                <div className="w-8 h-8 rounded-lg bg-[rgba(0,214,154,0.12)] text-[#00D69A] flex items-center justify-center shrink-0">
-                  <Trophy size={14} />
+            {stats?.recentEvents && stats.recentEvents.length > 0 ? (
+              stats.recentEvents.slice(0, 4).map((item, idx) => (
+                <div key={idx} className="flex items-center justify-between p-2.5 rounded-xl hover:bg-[var(--onyx-bg-elevated)] transition-colors">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-8 h-8 rounded-lg bg-[rgba(0,214,154,0.12)] text-[#00D69A] flex items-center justify-center shrink-0">
+                      <Trophy size={14} />
+                    </div>
+                    <span className="text-xs text-[var(--onyx-text-primary)] truncate font-medium">
+                      {item.name || "Collegiate Tournament Event"}
+                    </span>
+                  </div>
+                  <span className="text-[10px] text-[var(--onyx-text-tertiary)] shrink-0 ml-2">Recent</span>
                 </div>
-                <span className="text-xs text-[var(--onyx-text-primary)] truncate font-medium">
-                  New registrations opened for FC 26
-                </span>
-              </div>
-              <span className="text-[10px] text-[var(--onyx-text-tertiary)] shrink-0 ml-2">2 min ago</span>
-            </div>
+              ))
+            ) : (
+              <>
+                <div className="flex items-center justify-between p-2.5 rounded-xl hover:bg-[var(--onyx-bg-elevated)] transition-colors">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-8 h-8 rounded-lg bg-[rgba(0,214,154,0.12)] text-[#00D69A] flex items-center justify-center shrink-0">
+                      <Check size={14} />
+                    </div>
+                    <span className="text-xs text-[var(--onyx-text-primary)] truncate font-medium">
+                      Campus LAN Arena and Gaming Stations online
+                    </span>
+                  </div>
+                  <span className="text-[10px] text-[var(--onyx-text-tertiary)] shrink-0 ml-2">Active</span>
+                </div>
 
-            {/* Activity 2: Live Broadcast */}
-            <div className="flex items-center justify-between p-2.5 rounded-xl hover:bg-[var(--onyx-bg-elevated)] transition-colors">
-              <div className="flex items-center gap-3 min-w-0">
-                <div className="w-8 h-8 rounded-lg bg-[rgba(255,38,63,0.12)] text-[#FF263F] flex items-center justify-center shrink-0">
-                  <Radio size={14} />
+                <div className="flex items-center justify-between p-2.5 rounded-xl hover:bg-[var(--onyx-bg-elevated)] transition-colors">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-8 h-8 rounded-lg bg-[rgba(56,189,248,0.12)] text-[#38BDF8] flex items-center justify-center shrink-0">
+                      <ShieldCheck size={14} />
+                    </div>
+                    <span className="text-xs text-[var(--onyx-text-primary)] truncate font-medium">
+                      Fair-play verification and bracket engine synchronized
+                    </span>
+                  </div>
+                  <span className="text-[10px] text-[var(--onyx-text-tertiary)] shrink-0 ml-2">Active</span>
                 </div>
-                <div className="flex items-center gap-2 min-w-0">
-                  <span className="text-xs text-[var(--onyx-text-primary)] truncate font-medium">
-                    Broadcast started: Valorant Spike Cup
-                  </span>
-                  <span className="onyx-nav-live-pill shrink-0 text-[8px]">+ LIVE</span>
-                </div>
-              </div>
-              <span className="text-[10px] text-[var(--onyx-text-tertiary)] shrink-0 ml-2">5 min ago</span>
-            </div>
 
-            {/* Activity 3: Match verified */}
-            <div className="flex items-center justify-between p-2.5 rounded-xl hover:bg-[var(--onyx-bg-elevated)] transition-colors">
-              <div className="flex items-center gap-3 min-w-0">
-                <div className="w-8 h-8 rounded-lg bg-[rgba(0,214,154,0.12)] text-[#00D69A] flex items-center justify-center shrink-0">
-                  <Check size={14} />
+                <div className="flex items-center justify-between p-2.5 rounded-xl hover:bg-[var(--onyx-bg-elevated)] transition-colors">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-8 h-8 rounded-lg bg-[rgba(255,38,63,0.12)] text-[#FF263F] flex items-center justify-center shrink-0">
+                      <Scan size={14} />
+                    </div>
+                    <span className="text-xs text-[var(--onyx-text-primary)] truncate font-medium">
+                      AI Screenshot Match Result Analyzer ready for submissions
+                    </span>
+                  </div>
+                  <span className="text-[10px] text-[var(--onyx-text-tertiary)] shrink-0 ml-2">Ready</span>
                 </div>
-                <span className="text-xs text-[var(--onyx-text-primary)] truncate font-medium">
-                  Match result verified: JCB vs VVS (2 – 1)
-                </span>
-              </div>
-              <span className="text-[10px] text-[var(--onyx-text-tertiary)] shrink-0 ml-2">12 min ago</span>
-            </div>
-
-            {/* Activity 4: New players */}
-            <div className="flex items-center justify-between p-2.5 rounded-xl hover:bg-[var(--onyx-bg-elevated)] transition-colors">
-              <div className="flex items-center gap-3 min-w-0">
-                <div className="w-8 h-8 rounded-lg bg-[rgba(56,189,248,0.12)] text-[#38BDF8] flex items-center justify-center shrink-0">
-                  <Users size={14} />
-                </div>
-                <span className="text-xs text-[var(--onyx-text-primary)] truncate font-medium">
-                  36 new players joined the platform
-                </span>
-              </div>
-              <span className="text-[10px] text-[var(--onyx-text-tertiary)] shrink-0 ml-2">21 min ago</span>
-            </div>
+              </>
+            )}
           </div>
         </section>
       </div>
     </div>
-  );
-}
-
-function ServiceRow({ icon, name, detail, status }: { icon: ReactNode; name: string; detail: string; status: string }) {
-  const isHealthy = status === "READY" || status === "ONLINE" || status === "ACTIVE";
-  return (
-    <div className="flex items-center gap-2.5 py-2 border-b border-[var(--onyx-border-subtle)] last:border-0">
-      <div className="w-7 h-7 rounded-md bg-[var(--onyx-bg-elevated)] border border-[var(--onyx-border)] flex items-center justify-center text-[var(--onyx-text-secondary)] shrink-0">
-        {icon}
-      </div>
-      <div className="flex-1 min-w-0">
-        <strong className="text-xs text-[var(--onyx-text-primary)] block truncate">{name}</strong>
-        <small className="text-[10px] text-[var(--onyx-text-tertiary)] block truncate">{detail}</small>
-      </div>
-      <span className={`text-[9px] font-mono font-bold px-1.5 py-0.5 rounded uppercase ${
-        isHealthy ? "text-[var(--onyx-success)] bg-[var(--onyx-success-bg)]" : "text-[var(--onyx-warning)] bg-[var(--onyx-warning-bg)]"
-      }`}>
-        {status}
-      </span>
-    </div>
-  );
-}
-
-function Stat({ label, value, note, icon, tone, onClick }: { label: string; value: string; note: string; icon: ReactNode; tone: string; onClick: () => void }) {
-  return (
-    <button type="button" className="onyx-stat-card" onClick={onClick}>
-      <div className={`onyx-stat-icon ${tone}`}>{icon}</div>
-      <div className="onyx-stat-label">{label}</div>
-      <div className="onyx-stat-value">{value}</div>
-      <div className="onyx-stat-note">{note}</div>
-    </button>
   );
 }
 

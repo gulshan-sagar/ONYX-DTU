@@ -1,10 +1,9 @@
-import React from "react";
+import { useId } from "react";
 import {
   OnyxMark,
   OnyxLogoTheme,
   ONYX_PATH_UPPER,
   ONYX_PATH_LOWER,
-  ONYX_PATH_COMBINED,
   ONYX_SLASH_AXIS,
 } from "./OnyxLogo";
 
@@ -52,7 +51,7 @@ export function OnyxAnimatedLogo({
   className = "",
   style = {},
 }: OnyxAnimatedLogoProps) {
-  const idPrefix = React.useId().replace(/:/g, "_");
+  const idPrefix = useId().replace(/:/g, "_");
 
   // Dynamic animation durations based on speed multiplier
   const floatDuration = (3.8 / speed).toFixed(2);
@@ -115,6 +114,94 @@ export function OnyxAnimatedLogo({
           }
         }
 
+        /* --- 2.5 HEARTBEAT / CARDIAC PULSE MOTION --- */
+        @keyframes onyxHeartbeatMotion_${idPrefix} {
+          0% {
+            transform: scale(1);
+            filter: drop-shadow(0 0 12px rgba(123, 97, 255, 0.35));
+          }
+          12% {
+            transform: scale(1.15);
+            filter: drop-shadow(0 0 28px rgba(123, 97, 255, 0.85)) drop-shadow(0 0 40px rgba(168, 85, 247, 0.55));
+          }
+          24% {
+            transform: scale(1.03);
+            filter: drop-shadow(0 0 16px rgba(123, 97, 255, 0.45));
+          }
+          38% {
+            transform: scale(1.22);
+            filter: drop-shadow(0 0 38px rgba(123, 97, 255, 1)) drop-shadow(0 0 54px rgba(168, 85, 247, 0.75));
+          }
+          65% {
+            transform: scale(1);
+            filter: drop-shadow(0 0 12px rgba(123, 97, 255, 0.35));
+          }
+          100% {
+            transform: scale(1);
+            filter: drop-shadow(0 0 12px rgba(123, 97, 255, 0.35));
+          }
+        }
+
+        @keyframes onyxHeartbeatAura_${idPrefix} {
+          0% {
+            transform: scale(0.85);
+            opacity: 0.25;
+          }
+          12% {
+            transform: scale(1.25);
+            opacity: 0.75;
+          }
+          24% {
+            transform: scale(0.98);
+            opacity: 0.35;
+          }
+          38% {
+            transform: scale(1.4);
+            opacity: 0.95;
+          }
+          65% {
+            transform: scale(0.85);
+            opacity: 0.25;
+          }
+          100% {
+            transform: scale(0.85);
+            opacity: 0.25;
+          }
+        }
+
+        @keyframes onyxHeartbeatRipple1_${idPrefix} {
+          0% {
+            transform: scale(0.7);
+            opacity: 0.95;
+            border-width: 2px;
+          }
+          45% {
+            opacity: 0.6;
+          }
+          100% {
+            transform: scale(2.5);
+            opacity: 0;
+            border-width: 0.5px;
+          }
+        }
+
+        @keyframes onyxHeartbeatRipple2_${idPrefix} {
+          0%, 22% {
+            transform: scale(0.7);
+            opacity: 0;
+          }
+          38% {
+            transform: scale(0.85);
+            opacity: 0.9;
+            border-width: 2px;
+          }
+          100% {
+            transform: scale(2.9);
+            opacity: 0;
+            border-width: 0.5px;
+          }
+        }
+
         @keyframes onyxPulseGlow_${idPrefix} {
           0%, 100% {
             opacity: 0.25;
@@ -169,6 +256,32 @@ export function OnyxAnimatedLogo({
           will-change: transform, opacity;
         }
 
+        .onyx-anim-heartbeat-${idPrefix} {
+          animation: onyxHeartbeatMotion_${idPrefix} ${pulseDuration}s cubic-bezier(0.21, 0.61, 0.35, 1) infinite;
+          transform-origin: center center;
+          will-change: transform, filter;
+        }
+
+        .onyx-heartbeat-aura-${idPrefix} {
+          animation: onyxHeartbeatAura_${idPrefix} ${pulseDuration}s cubic-bezier(0.21, 0.61, 0.35, 1) infinite;
+          transform-origin: center center;
+          will-change: transform, opacity;
+        }
+
+        .onyx-heartbeat-ripple1-${idPrefix} {
+          border-style: solid;
+          animation: onyxHeartbeatRipple1_${idPrefix} ${pulseDuration}s cubic-bezier(0.1, 0.8, 0.2, 1) infinite;
+          transform-origin: center center;
+          will-change: transform, opacity;
+        }
+
+        .onyx-heartbeat-ripple2-${idPrefix} {
+          border-style: solid;
+          animation: onyxHeartbeatRipple2_${idPrefix} ${pulseDuration}s cubic-bezier(0.1, 0.8, 0.2, 1) infinite;
+          transform-origin: center center;
+          will-change: transform, opacity;
+        }
+
         .onyx-laser-beam-${idPrefix} {
           stroke-dasharray: 80 80;
           animation: onyxLaserSlash_${idPrefix} ${laserDuration}s cubic-bezier(0.4, 0, 0.2, 1) infinite;
@@ -188,6 +301,10 @@ export function OnyxAnimatedLogo({
           .onyx-anim-floating-${idPrefix},
           .onyx-anim-spin-${idPrefix},
           .onyx-anim-pulse-${idPrefix},
+          .onyx-anim-heartbeat-${idPrefix},
+          .onyx-heartbeat-aura-${idPrefix},
+          .onyx-heartbeat-ripple1-${idPrefix},
+          .onyx-heartbeat-ripple2-${idPrefix},
           .onyx-laser-beam-${idPrefix},
           .onyx-anim-glitch-upper-${idPrefix},
           .onyx-anim-glitch-lower-${idPrefix} {
@@ -365,10 +482,53 @@ export function OnyxAnimatedLogo({
           </div>
         )}
 
-        {/* VARIANT: PULSE (Breathing Heartbeat) */}
+        {/* VARIANT: PULSE (Cardiac Heartbeat with Expanding Shockwave Rings) */}
         {variant === "pulse" && (
-          <div className={`onyx-anim-pulse-${idPrefix}`}>
-            <OnyxMark size={size} theme={theme} showAura={true} />
+          <div className="relative flex items-center justify-center">
+            {/* Concentric Heartbeat Shockwave Rings */}
+            <div
+              className={`absolute rounded-full pointer-events-none onyx-heartbeat-ripple1-${idPrefix}`}
+              style={{
+                width: `${size * 0.94}px`,
+                height: `${size * 0.94}px`,
+                borderColor: theme === "cyber" ? "#FF0033" : "#8C74FF",
+                boxShadow:
+                  theme === "cyber"
+                    ? "0 0 16px rgba(255, 0, 51, 0.45)"
+                    : "0 0 16px rgba(140, 116, 255, 0.4)",
+              }}
+            />
+            <div
+              className={`absolute rounded-full pointer-events-none onyx-heartbeat-ripple2-${idPrefix}`}
+              style={{
+                width: `${size * 0.94}px`,
+                height: `${size * 0.94}px`,
+                borderColor: theme === "cyber" ? "#FF263F" : "#C4B5FD",
+                boxShadow:
+                  theme === "cyber"
+                    ? "0 0 20px rgba(255, 38, 63, 0.35)"
+                    : "0 0 20px rgba(196, 181, 253, 0.35)",
+              }}
+            />
+
+            {/* Ambient Heartbeat Caustic Aura Glow */}
+            <div
+              className={`absolute rounded-full pointer-events-none onyx-heartbeat-aura-${idPrefix}`}
+              style={{
+                width: `${size * 1.45}px`,
+                height: `${size * 1.45}px`,
+                background:
+                  theme === "cyber"
+                    ? "radial-gradient(circle, rgba(255, 0, 51, 0.55) 0%, rgba(255, 38, 63, 0.2) 45%, transparent 70%)"
+                    : "radial-gradient(circle, rgba(123, 97, 255, 0.5) 0%, rgba(168, 85, 247, 0.25) 45%, transparent 70%)",
+                filter: "blur(18px)",
+              }}
+            />
+
+            {/* Heartbeat Slashed-Blade Vector Mark */}
+            <div className={`relative z-10 onyx-anim-heartbeat-${idPrefix}`}>
+              <OnyxMark size={size} theme={theme} showAura={true} />
+            </div>
           </div>
         )}
 

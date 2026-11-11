@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   MATCH_STAFF_ROLES,
   EVENT_MANAGEMENT_ROLES,
-  ALL_ORGANISATION_ROLES,
   canAssignRole,
 } from "../auth/role-policy";
 

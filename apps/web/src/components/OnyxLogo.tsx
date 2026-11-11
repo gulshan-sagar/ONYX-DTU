@@ -253,17 +253,20 @@ export function OnyxLogo({
   className = "",
   style = {},
 }: OnyxLogoProps) {
-  const markSize = size === "sm" ? 26 : size === "lg" ? 42 : size === "xl" ? 56 : 32;
+  const markSize = size === "sm" ? 26 : size === "lg" ? 44 : size === "xl" ? 58 : 32;
+  const titleSize = size === "sm" ? "text-sm" : size === "lg" ? "text-xl" : size === "xl" ? "text-2xl" : "text-base";
+  const subSize = size === "sm" ? "text-[8px]" : size === "lg" ? "text-[10px]" : size === "xl" ? "text-[12px]" : "text-[9px]";
+  const gapClass = size === "sm" ? "gap-2" : size === "lg" ? "gap-3.5" : size === "xl" ? "gap-4" : "gap-3";
 
   return (
-    <div className={`flex items-center gap-3 select-none ${className}`} style={style}>
+    <div className={`flex items-center ${gapClass} select-none ${className}`} style={style}>
       <OnyxMark size={markSize} theme={theme} />
 
       {showText && (
         <div className="flex flex-col leading-none">
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center">
             <span
-              className="text-base font-extrabold tracking-wider transition-colors duration-200"
+              className={`${titleSize} font-extrabold tracking-wider transition-colors duration-200`}
               style={{
                 color: "var(--onyx-text-primary, #FFFFFF)",
                 fontFamily: "var(--onyx-font-sans), sans-serif",
@@ -272,26 +275,11 @@ export function OnyxLogo({
             >
               ONYX
             </span>
-            <span
-              className="text-base font-bold transition-colors duration-200"
-              style={{
-                color:
-                  theme === "spatial"
-                    ? "#8C74FF"
-                    : theme === "cyber"
-                    ? "#FF0033"
-                    : "var(--onyx-accent, #78AAA4)",
-                fontFamily: "var(--onyx-font-sans), sans-serif",
-                letterSpacing: "0.02em",
-              }}
-            >
-              2.0
-            </span>
           </div>
 
           {subtitle && (
             <span
-              className="text-[9px] font-bold uppercase tracking-[0.24em] mt-1 transition-colors duration-200"
+              className={`${subSize} font-bold uppercase tracking-[0.24em] mt-1 transition-colors duration-200`}
               style={{
                 color: "var(--onyx-text-tertiary, #94A3B8)",
                 fontFamily: "var(--onyx-font-sans), sans-serif",

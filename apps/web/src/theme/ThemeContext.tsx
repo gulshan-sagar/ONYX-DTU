@@ -37,6 +37,7 @@ export interface ThemeConfig {
   gradient: string;
   description: string;
   bgImage: string;
+  bgOverlay?: string;
 }
 
 export const THEMES: Record<ThemeKey, ThemeConfig> = {
@@ -50,8 +51,10 @@ export const THEMES: Record<ThemeKey, ThemeConfig> = {
     bgAccent: "rgba(255, 38, 63, 0.14)",
     glow: "rgba(255, 38, 63, 0.35)",
     gradient: "linear-gradient(135deg, #FF263F 0%, #B91C1C 100%)",
-    description: "Official ONYX DTU esports signature crimson ring & deep graphite aura.",
+    description: "Official ONYX DTU esports signature crimson ring on dark satin background.",
     bgImage: "/assets/themes/theme-default.jpg",
+    bgOverlay:
+      "radial-gradient(ellipse 90% 55% at 55% 5%, rgba(255, 38, 63, 0.22) 0%, transparent 65%), linear-gradient(to bottom, rgba(11, 17, 24, 0.35) 0%, rgba(11, 17, 24, 0.58) 220px, rgba(11, 17, 24, 0.82) 480px, rgba(11, 17, 24, 0.96) 720px, #0B1118 960px, #0B1118 100%)",
   },
   tekken7: {
     id: "tekken7",
@@ -64,8 +67,10 @@ export const THEMES: Record<ThemeKey, ThemeConfig> = {
     bgAccent: "rgba(245, 158, 11, 0.14)",
     glow: "rgba(245, 158, 11, 0.38)",
     gradient: "linear-gradient(135deg, #f59e0b 0%, #b45309 100%)",
-    description: "Fiery volcanic ember, Mishima golden electric flame & dual laser split.",
+    description: "Heihachi & Kazuya Mishima split face with vertical red laser blade.",
     bgImage: "/assets/themes/theme-tekken.jpg",
+    bgOverlay:
+      "radial-gradient(ellipse 90% 55% at 55% 5%, rgba(245, 158, 11, 0.22) 0%, transparent 65%), linear-gradient(to bottom, rgba(11, 17, 24, 0.30) 0%, rgba(11, 17, 24, 0.55) 220px, rgba(11, 17, 24, 0.80) 480px, rgba(11, 17, 24, 0.96) 720px, #0B1118 960px, #0B1118 100%)",
   },
   fc26: {
     id: "fc26",
@@ -78,22 +83,10 @@ export const THEMES: Record<ThemeKey, ThemeConfig> = {
     bgAccent: "rgba(6, 182, 212, 0.14)",
     glow: "rgba(6, 182, 212, 0.38)",
     gradient: "linear-gradient(135deg, #06b6d4 0%, #0e7490 100%)",
-    description: "UEFA Champions League electric stadium cyan, fireworks & turf emerald.",
+    description: "EA SPORTS FC 26 grass pitch with stadium lights and atmospheric fog.",
     bgImage: "/assets/themes/theme-fc26.jpg",
-  },
-  mortal_kombat1: {
-    id: "mortal_kombat1",
-    name: "Mortal Kombat 1 · Dragon Blood",
-    gameTitle: "Mortal Kombat 1",
-    badge: "NETHERREALM",
-    primary: "#dc2626",
-    primaryHover: "#ef4444",
-    border: "#571616",
-    bgAccent: "#240909",
-    glow: "rgba(220, 38, 38, 0.42)",
-    gradient: "linear-gradient(135deg, #450a0a 0%, #290808 50%, #140404 100%)",
-    description: "NetherRealm bloodfire, obsidian dragon smoke & crimson steel.",
-    bgImage: "/assets/themes/theme-default.jpg",
+    bgOverlay:
+      "radial-gradient(ellipse 90% 55% at 55% 5%, rgba(6, 182, 212, 0.22) 0%, transparent 65%), linear-gradient(to bottom, rgba(11, 17, 24, 0.35) 0%, rgba(11, 17, 24, 0.58) 220px, rgba(11, 17, 24, 0.82) 480px, rgba(11, 17, 24, 0.96) 720px, #0B1118 960px, #0B1118 100%)",
   },
   valorant: {
     id: "valorant",
@@ -106,50 +99,42 @@ export const THEMES: Record<ThemeKey, ThemeConfig> = {
     bgAccent: "rgba(255, 70, 85, 0.14)",
     glow: "rgba(255, 70, 85, 0.40)",
     gradient: "linear-gradient(135deg, #ff4655 0%, #be123c 100%)",
-    description: "Riot Games Radiant strike squad, tactical combat red & gunmetal.",
-    bgImage: "/assets/themes/theme-valorant.jpg",
+    description: "Ascent aerial view with bold neon red VALORANT tactical typography.",
+    bgImage: "/assets/themes/theme-valorant.webp",
+    bgOverlay:
+      "radial-gradient(ellipse 90% 55% at 55% 5%, rgba(255, 70, 85, 0.22) 0%, transparent 65%), linear-gradient(to bottom, rgba(11, 17, 24, 0.35) 0%, rgba(11, 17, 24, 0.58) 220px, rgba(11, 17, 24, 0.82) 480px, rgba(11, 17, 24, 0.96) 720px, #0B1118 960px, #0B1118 100%)",
   },
   cs2: {
     id: "cs2",
-    name: "Counter Strike 2 · Tactical Gold",
+    name: "Counter-Strike 2 · Tactical Strike",
     gameTitle: "Counter Strike 2",
     badge: "TACTICAL CS2",
-    primary: "#eab308",
-    primaryHover: "#facc15",
-    border: "#584209",
-    bgAccent: "#261c04",
-    glow: "rgba(234, 179, 8, 0.38)",
-    gradient: "linear-gradient(135deg, #422006 0%, #261604 50%, #120b02 100%)",
-    description: "Valve Source 2 tactical amber, desert camo & carbon Kevlar.",
-    bgImage: "/assets/themes/theme-default.jpg",
+    primary: "#f97316",
+    primaryHover: "#fb923c",
+    border: "rgba(249, 115, 22, 0.35)",
+    bgAccent: "rgba(249, 115, 22, 0.14)",
+    glow: "rgba(249, 115, 22, 0.40)",
+    gradient: "linear-gradient(135deg, #f97316 0%, #c2410c 100%)",
+    description: "Valve Counter-Strike 2 tactical operators with glowing orange goggles.",
+    bgImage: "/assets/themes/theme-cs2.jpg",
+    bgOverlay:
+      "radial-gradient(ellipse 90% 55% at 55% 5%, rgba(249, 115, 22, 0.25) 0%, transparent 65%), linear-gradient(to bottom, rgba(11, 17, 24, 0.52) 0%, rgba(11, 17, 24, 0.70) 220px, rgba(11, 17, 24, 0.88) 480px, rgba(11, 17, 24, 0.98) 720px, #0B1118 960px, #0B1118 100%)",
   },
   bgmi: {
     id: "bgmi",
     name: "BGMI · Battlegrounds WWCD",
     gameTitle: "Battlegrounds Mobile India",
     badge: "CHICKEN DINNER",
-    primary: "#84cc16",
-    primaryHover: "#a3e635",
-    border: "#365314",
-    bgAccent: "#1a2e05",
-    glow: "rgba(132, 204, 22, 0.38)",
-    gradient: "linear-gradient(135deg, #1c3d0b 0%, #142807 50%, #0a1403 100%)",
-    description: "Erangel airdrop gold, combat camouflage & WWCD victor green.",
-    bgImage: "/assets/themes/theme-default.jpg",
-  },
-  f1_25: {
-    id: "f1_25",
-    name: "F1 25 · Scuderia Apex",
-    gameTitle: "Formula 1 2025/26",
-    badge: "FIA GRAND PRIX",
-    primary: "#e11d48",
-    primaryHover: "#f43f5e",
-    border: "#6b1426",
-    bgAccent: "#2b0910",
-    glow: "rgba(225, 29, 72, 0.42)",
-    gradient: "linear-gradient(135deg, #500717 0%, #2b080f 50%, #140306 100%)",
-    description: "Grand Prix pitlane carbon fiber, Pirelli red & turbo velocity.",
-    bgImage: "/assets/themes/theme-default.jpg",
+    primary: "#f59e0b",
+    primaryHover: "#fbbf24",
+    border: "rgba(245, 158, 11, 0.35)",
+    bgAccent: "rgba(245, 158, 11, 0.14)",
+    glow: "rgba(245, 158, 11, 0.38)",
+    gradient: "linear-gradient(135deg, #f59e0b 0%, #b45309 100%)",
+    description: "Iconic Level 3 Spetsnaz helmet character with parachute and combat ember.",
+    bgImage: "/assets/themes/theme-bgmi.jpg",
+    bgOverlay:
+      "radial-gradient(ellipse 90% 55% at 55% 5%, rgba(245, 158, 11, 0.22) 0%, transparent 65%), linear-gradient(to bottom, rgba(11, 17, 24, 0.38) 0%, rgba(11, 17, 24, 0.60) 220px, rgba(11, 17, 24, 0.84) 480px, rgba(11, 17, 24, 0.96) 720px, #0B1118 960px, #0B1118 100%)",
   },
   r6_siege: {
     id: "r6_siege",
@@ -158,12 +143,46 @@ export const THEMES: Record<ThemeKey, ThemeConfig> = {
     badge: "SIX SPECIAL OPS",
     primary: "#0284c7",
     primaryHover: "#38bdf8",
-    border: "#075985",
-    bgAccent: "#082f49",
+    border: "rgba(2, 132, 199, 0.35)",
+    bgAccent: "rgba(2, 132, 199, 0.14)",
     glow: "rgba(2, 132, 199, 0.38)",
-    gradient: "linear-gradient(135deg, #0c4a6e 0%, #082f49 50%, #031422 100%)",
-    description: "Tactical breach navy, defuser cyan & Six Siege orange.",
-    bgImage: "/assets/themes/theme-default.jpg",
+    gradient: "linear-gradient(135deg, #0284c7 0%, #0369a1 100%)",
+    description: "SAS operative in gas mask with shotgun under arena tactical spotlight.",
+    bgImage: "/assets/themes/theme-r6.jpg",
+    bgOverlay:
+      "radial-gradient(ellipse 90% 55% at 55% 5%, rgba(2, 132, 199, 0.22) 0%, transparent 65%), linear-gradient(to bottom, rgba(11, 17, 24, 0.35) 0%, rgba(11, 17, 24, 0.58) 220px, rgba(11, 17, 24, 0.82) 480px, rgba(11, 17, 24, 0.96) 720px, #0B1118 960px, #0B1118 100%)",
+  },
+  f1_25: {
+    id: "f1_25",
+    name: "F1 25 · Scuderia Apex",
+    gameTitle: "Formula 1 2025/26",
+    badge: "FIA GRAND PRIX",
+    primary: "#e11d48",
+    primaryHover: "#f43f5e",
+    border: "rgba(225, 29, 72, 0.35)",
+    bgAccent: "rgba(225, 29, 72, 0.14)",
+    glow: "rgba(225, 29, 72, 0.40)",
+    gradient: "linear-gradient(135deg, #e11d48 0%, #9f1239 100%)",
+    description: "Official EA SPORTS F1 25 emblem on high-octane engine carbon.",
+    bgImage: "/assets/themes/theme-f1.jpg",
+    bgOverlay:
+      "radial-gradient(ellipse 90% 55% at 55% 5%, rgba(225, 29, 72, 0.22) 0%, transparent 65%), linear-gradient(to bottom, rgba(11, 17, 24, 0.35) 0%, rgba(11, 17, 24, 0.58) 220px, rgba(11, 17, 24, 0.82) 480px, rgba(11, 17, 24, 0.96) 720px, #0B1118 960px, #0B1118 100%)",
+  },
+  mortal_kombat1: {
+    id: "mortal_kombat1",
+    name: "Mortal Kombat 1 · Fire God",
+    gameTitle: "Mortal Kombat 1",
+    badge: "NETHERREALM",
+    primary: "#d97706",
+    primaryHover: "#f59e0b",
+    border: "rgba(217, 119, 6, 0.38)",
+    bgAccent: "rgba(217, 119, 6, 0.14)",
+    glow: "rgba(217, 119, 6, 0.42)",
+    gradient: "linear-gradient(135deg, #d97706 0%, #9a3412 100%)",
+    description: "Fire God Liu Kang with flame in hand, golden dragon crest and fighters.",
+    bgImage: "/assets/themes/theme-mk1.jpg",
+    bgOverlay:
+      "radial-gradient(ellipse 90% 55% at 55% 5%, rgba(217, 119, 6, 0.22) 0%, transparent 65%), linear-gradient(to bottom, rgba(11, 17, 24, 0.45) 0%, rgba(11, 17, 24, 0.65) 220px, rgba(11, 17, 24, 0.86) 480px, rgba(11, 17, 24, 0.98) 720px, #0B1118 960px, #0B1118 100%)",
   },
   cyberpunk: {
     id: "cyberpunk",
@@ -193,11 +212,26 @@ export const THEMES: Record<ThemeKey, ThemeConfig> = {
   },
 };
 
+export function normalizeGameKey(rawGame?: string | null): GameThemeKey | null {
+  if (!rawGame) return null;
+  const g = rawGame.toLowerCase().trim().replace(/[\s\-_:]+/g, "");
+  if (g === "all" || g === "none" || g === "default" || g === "campus") return null;
+  if (g.includes("tekken")) return "tekken7";
+  if (g.includes("fc26") || g.includes("eafc") || g.includes("fifa") || g.includes("fc")) return "fc26";
+  if (g.includes("valorant") || g.includes("val")) return "valorant";
+  if (g.includes("cs2") || g.includes("csgo") || g.includes("counterstrike") || g.includes("counter")) return "cs2";
+  if (g.includes("bgmi") || g.includes("pubg") || g.includes("battleground")) return "bgmi";
+  if (g.includes("r6") || g.includes("siege") || g.includes("rainbow")) return "r6_siege";
+  if (g.includes("f1") || g.includes("formula")) return "f1_25";
+  if (g.includes("mk1") || g.includes("mortalkombat") || g.includes("kombat")) return "mortal_kombat1";
+  return null;
+}
+
 interface ThemeContextType {
   currentTheme: ThemeKey;
   config: ThemeConfig;
   setTheme: (theme: ThemeKey) => void;
-  setGameTheme: (game: GameThemeKey | null) => void;
+  setGameTheme: (game: GameThemeKey | string | null) => void;
   autoGameTheme: boolean;
   setAutoGameTheme: (enabled: boolean) => void;
 }
@@ -216,9 +250,9 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const [autoGameTheme, setAutoGameThemeState] = useState<boolean>(() => {
     if (typeof window !== "undefined") {
       const saved = localStorage.getItem("onyx_auto_game_theme");
-      return saved !== "false"; // Default true: game-based theme changes enabled!
+      return saved === "true"; // Default false: theme changes strictly only when explicitly selected by the user
     }
-    return true;
+    return false;
   });
 
   const applyTheme = (themeKey: ThemeKey) => {
@@ -243,6 +277,16 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     const bgUrl = config.bgImage || "/assets/themes/theme-default.jpg";
     root.style.setProperty("--onyx-theme-bg-image", `url('${bgUrl}')`);
 
+    // Dynamically adjust background overlay gradient according to image brightness and palette
+    const isLight = root.getAttribute("data-appearance") === "light";
+    if (isLight) {
+      root.style.removeProperty("--onyx-theme-bg-overlay");
+    } else if (config.bgOverlay) {
+      root.style.setProperty("--onyx-theme-bg-overlay", config.bgOverlay);
+    } else {
+      root.style.removeProperty("--onyx-theme-bg-overlay");
+    }
+
     // Apply data-theme attribute on root for specialized CSS targeting
     root.setAttribute("data-theme", themeKey);
   };
@@ -252,24 +296,39 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     localStorage.setItem("onyx_theme", currentTheme);
   }, [currentTheme]);
 
+  // Re-sync overlay when appearance toggles between light & dark
+  useEffect(() => {
+    const observer = new MutationObserver(() => {
+      applyTheme(currentTheme);
+    });
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-appearance"],
+    });
+    return () => observer.disconnect();
+  }, [currentTheme]);
+
   const setTheme = (theme: ThemeKey) => {
-    setCurrentThemeState(theme);
+    if (THEMES[theme]) {
+      setCurrentThemeState(theme);
+      if (typeof window !== "undefined") {
+        localStorage.setItem("onyx_theme", theme);
+      }
+    }
   };
 
   const setAutoGameTheme = (enabled: boolean) => {
     setAutoGameThemeState(enabled);
-    localStorage.setItem("onyx_auto_game_theme", String(enabled));
+    if (typeof window !== "undefined") {
+      localStorage.setItem("onyx_auto_game_theme", String(enabled));
+    }
   };
 
-  const setGameTheme = (game: GameThemeKey | null) => {
-    if (!autoGameTheme) return;
-    if (game && THEMES[game]) {
-      setCurrentThemeState(game);
-    } else {
-      // Revert to DTU crimson or saved user theme
-      const saved = (localStorage.getItem("onyx_theme") as ThemeKey) || "dtu-crimson";
-      setCurrentThemeState(saved);
-    }
+  const setGameTheme = (_game: GameThemeKey | string | null) => {
+    // Global Theme Persistence:
+    // Maintain one centralized global theme state across the entire platform.
+    // Persist the user's selected theme across navigation, page refreshes and login sessions.
+    // Never automatically override it with the default ONYX or FC26 theme. Change themes only when explicitly selected by the user.
   };
 
   return (

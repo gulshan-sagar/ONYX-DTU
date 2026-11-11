@@ -18,20 +18,13 @@ import {
   AlertTriangle,
   Check,
   X,
-  HelpCircle,
-  Award,
   Layers,
   Volume2,
   VolumeX,
-  Share2,
   Mic,
-  Tv,
-  Target,
-  Flame,
 } from "lucide-react";
 import { soundFX } from "../audio/soundFX";
-import { useTheme } from "../theme/ThemeContext";
-import { isUserOwner } from "../contact/organizersStore";
+import { canReviewDisputes } from "../auth/permissions";
 import { MatchCardModal } from "./MatchCardModal";
 import { addNotification } from "../notifications/notificationsStore";
 import {
@@ -88,8 +81,6 @@ export function ScreenshotAnalyzerView({
   userRole = "participant",
   onNavigateToLeaderboard,
 }: ScreenshotAnalyzerViewProps) {
-  const { setGameTheme } = useTheme();
-
   // Active Main Tab
   const [activeTab, setActiveTab] = useState<"analyzer" | "chat" | "disputes">("analyzer");
 
@@ -149,9 +140,7 @@ export function ScreenshotAnalyzerView({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const chatBottomRef = useRef<HTMLDivElement>(null);
 
-  const isAdmin =
-    isUserOwner(userRole, currentUserName) ||
-    ["admin", "owner", "organiser"].includes((userRole || "").toLowerCase());
+  const isAdmin = canReviewDisputes(userRole);
 
   // Listen for external dispute events
   useEffect(() => {
@@ -246,17 +235,6 @@ export function ScreenshotAnalyzerView({
       setIsScanning(false);
       setScanStep("");
       setAnalyzedData(result);
-
-      if (
-        result.game === "tekken7" ||
-        result.game === "fc26" ||
-        result.game === "mortal_kombat1" ||
-        result.game === "valorant" ||
-        result.game === "cs2" ||
-        result.game === "bgmi"
-      ) {
-        setGameTheme(result.game as any);
-      }
     } catch (err) {
       clearTimeout(t1);
       clearTimeout(t2);
@@ -277,7 +255,6 @@ export function ScreenshotAnalyzerView({
       updated.statsDetail = "Possession: 58% · Shots: 10 (7 on target) · Full Time Scoreline";
     }
     setAnalyzedData(updated);
-    setGameTheme(newGameKey as any);
   };
 
   // Admin Quick Action: Swap Victor (Admin/Owner arbitration directly inside result card)
@@ -593,17 +570,15 @@ export function ScreenshotAnalyzerView({
       </div>
 
       {/* Navigation Sub-Tabs: Analyzer, Ask Gemma, Dispute Desk */}
-      <div className="flex border-b border-[var(--onyx-border)] gap-2 overflow-x-auto pb-0.5 scrollbar-thin">
+      <div className="onyx-tabs backdrop-blur-[24px] p-1.5 rounded-2xl border border-[var(--onyx-border)] bg-[var(--onyx-bg-surface)] shadow-[var(--onyx-shadow-card)] onyx-floating-card flex gap-2 overflow-x-auto">
         <button
           type="button"
           onClick={() => {
             soundFX.playClick();
             setActiveTab("analyzer");
           }}
-          className={`px-4 py-2.5 text-xs font-semibold flex items-center gap-2 border-b-2 transition ${
-            activeTab === "analyzer"
-              ? "border-[var(--onyx-accent)] text-[var(--onyx-accent)] bg-[var(--onyx-accent-bg)]/40 rounded-t-lg"
-              : "border-transparent text-[var(--onyx-text-secondary)] hover:text-[var(--onyx-text-primary)] hover:bg-[var(--onyx-bg-hover)] rounded-t-lg"
+          className={`onyx-tab flex items-center gap-2 ${
+            activeTab === "analyzer" ? "active font-bold" : ""
           }`}
         >
           <Scan className="w-4 h-4" />
@@ -616,13 +591,11 @@ export function ScreenshotAnalyzerView({
             soundFX.playClick();
             setActiveTab("chat");
           }}
-          className={`px-4 py-2.5 text-xs font-semibold flex items-center gap-2 border-b-2 transition ${
-            activeTab === "chat"
-              ? "border-[var(--onyx-accent)] text-[var(--onyx-accent)] bg-[var(--onyx-accent-bg)]/40 rounded-t-lg"
-              : "border-transparent text-[var(--onyx-text-secondary)] hover:text-[var(--onyx-text-primary)] hover:bg-[var(--onyx-bg-hover)] rounded-t-lg"
+          className={`onyx-tab flex items-center gap-2 ${
+            activeTab === "chat" ? "active font-bold" : ""
           }`}
         >
-          <MessageSquare className="w-4 h-4 text-[var(--onyx-accent)]" />
+          <MessageSquare className="w-4 h-4" />
           <span>Ask Gemma (Platform Q&A)</span>
         </button>
 
@@ -632,10 +605,8 @@ export function ScreenshotAnalyzerView({
             soundFX.playClick();
             setActiveTab("disputes");
           }}
-          className={`px-4 py-2.5 text-xs font-semibold flex items-center gap-2 border-b-2 transition ${
-            activeTab === "disputes"
-              ? "border-[var(--onyx-accent)] text-[var(--onyx-accent)] bg-[var(--onyx-accent-bg)]/40 rounded-t-lg"
-              : "border-transparent text-[var(--onyx-text-secondary)] hover:text-[var(--onyx-text-primary)] hover:bg-[var(--onyx-bg-hover)] rounded-t-lg"
+          className={`onyx-tab flex items-center gap-2 ${
+            activeTab === "disputes" ? "active font-bold" : ""
           }`}
         >
           <ShieldCheck className="w-4 h-4 text-[var(--onyx-highlight)]" />
@@ -1358,10 +1329,10 @@ export function ScreenshotAnalyzerView({
       {/* ──────────────── TAB 3: DISPUTES & ADMIN RESOLUTION DESK ──────────────── */}
       {activeTab === "disputes" && (
         <div className="max-w-4xl mx-auto space-y-6">
-          <div className="p-5 rounded-2xl bg-[var(--onyx-bg-surface)] border border-[var(--onyx-border)] flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-[var(--onyx-shadow-card)]">
+          <div className="p-5 sm:p-6 rounded-2xl bg-[var(--onyx-bg-surface)] border border-[var(--onyx-border)] flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-[var(--onyx-shadow-card)] backdrop-blur-[24px] onyx-floating-card onyx-living-bulge">
             <div>
-              <div className="flex items-center gap-2 mb-1">
-                <span className="px-2.5 py-0.5 rounded-full bg-[var(--onyx-highlight-bg)] border border-[rgba(245,166,35,0.3)] text-[10px] font-bold text-[var(--onyx-highlight)] font-mono uppercase tracking-wider">
+              <div className="flex items-center gap-2 mb-1.5">
+                <span className="px-2.5 py-0.5 rounded-full bg-[var(--onyx-highlight-bg)] border border-[rgba(245,166,35,0.35)] text-[10px] font-bold text-[var(--onyx-highlight)] font-mono uppercase tracking-wider shadow-xs">
                   MATCH INTEGRITY DESK
                 </span>
               </div>
@@ -1369,20 +1340,20 @@ export function ScreenshotAnalyzerView({
                 <ShieldCheck className="w-5 h-5 text-[var(--onyx-highlight)]" />
                 Disputed Matches & Admin Verification
               </h3>
-              <p className="text-xs text-[var(--onyx-text-secondary)] mt-1">
+              <p className="text-xs text-[var(--onyx-text-secondary)] mt-1 leading-relaxed">
                 In cases where Gemma misidentified the winner or scoreline, participants submit claims here. Only DTU Tournament Administrators have the authority to certify the true victor and calibrate the leaderboard.
               </p>
             </div>
-            <span className="text-xs text-[var(--onyx-text-tertiary)] font-mono">
-              Total Claims: {allDisputes.length}
+            <span className="text-xs text-[var(--onyx-text-tertiary)] font-mono bg-[var(--onyx-bg-elevated)] px-3 py-1.5 rounded-xl border border-[var(--onyx-border)] shrink-0 self-start sm:self-center">
+              Total Claims: <strong className="text-[var(--onyx-text-primary)]">{allDisputes.length}</strong>
             </span>
           </div>
 
           {/* List of Disputes */}
           {allDisputes.length === 0 ? (
-            <div className="p-10 rounded-2xl border border-dashed border-[var(--onyx-border)] bg-[var(--onyx-bg-elevated)]/40 text-center text-[var(--onyx-text-secondary)] text-xs space-y-2">
-              <CheckCircle2 className="w-8 h-8 text-[var(--onyx-success)] mx-auto" />
-              <strong className="text-[var(--onyx-text-primary)] block text-sm">No Pending Disputes</strong>
+            <div className="p-12 rounded-2xl border border-dashed border-[var(--onyx-border)] bg-[var(--onyx-bg-elevated)]/40 backdrop-blur-[24px] text-center text-[var(--onyx-text-secondary)] text-xs space-y-2.5 onyx-floating-card">
+              <CheckCircle2 className="w-9 h-9 text-[var(--onyx-success)] mx-auto animate-pulse" />
+              <strong className="text-[var(--onyx-text-primary)] block text-sm font-bold">No Pending Disputes</strong>
               <p>All AI-analyzed match results have been verified and confirmed on the live leaderboard.</p>
             </div>
           ) : (
@@ -1390,19 +1361,23 @@ export function ScreenshotAnalyzerView({
               {allDisputes.map((dispute) => (
                 <div
                   key={dispute.id}
-                  className="p-5 rounded-2xl border border-[var(--onyx-border)] bg-[var(--onyx-bg-surface)] space-y-4 shadow-[var(--onyx-shadow-card)]"
+                  className="p-5 sm:p-6 rounded-2xl border border-[var(--onyx-border)] bg-[var(--onyx-bg-surface)] space-y-4 shadow-[var(--onyx-shadow-card)] backdrop-blur-[24px] onyx-floating-card onyx-living-bulge group relative overflow-hidden transition-all"
+                  style={{
+                    borderLeftWidth: "4px",
+                    borderLeftColor: dispute.status === "RESOLVED" ? "var(--onyx-success)" : "var(--onyx-highlight)",
+                  }}
                 >
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[var(--onyx-border)] pb-3">
                     <div>
-                      <span className="text-[10px] font-mono text-[var(--onyx-highlight)] font-bold uppercase">
+                      <span className="text-[10px] font-mono text-[var(--onyx-highlight)] font-bold uppercase tracking-wider">
                         CLAIM #{dispute.id.slice(-6)} · {dispute.gameTitle}
                       </span>
-                      <strong className="text-sm text-[var(--onyx-text-primary)] block mt-0.5">
+                      <strong className="text-sm font-bold text-[var(--onyx-text-primary)] block mt-0.5">
                         {dispute.playerUsername} vs {dispute.opponentUsername}
                       </strong>
                     </div>
                     <span
-                      className={`px-2.5 py-1 rounded-full text-[10px] font-bold font-mono uppercase w-fit ${
+                      className={`px-3 py-1 rounded-full text-[10px] font-bold font-mono uppercase w-fit shadow-xs ${
                         dispute.status === "RESOLVED"
                           ? "bg-[var(--onyx-success-bg)] text-[var(--onyx-success)] border border-[var(--onyx-success-border)]"
                           : "bg-[var(--onyx-warning-bg)] text-[var(--onyx-warning)] border border-[var(--onyx-warning-border)]"
@@ -1413,8 +1388,8 @@ export function ScreenshotAnalyzerView({
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-                    <div className="p-3.5 rounded-xl bg-[var(--onyx-bg-elevated)] border border-[var(--onyx-border)] space-y-1.5">
-                      <span className="text-[var(--onyx-text-tertiary)] font-semibold block text-[11px]">
+                    <div className="p-4 rounded-xl bg-[var(--onyx-bg-elevated)] border border-[var(--onyx-border)] space-y-1.5 onyx-floating-card backdrop-blur-[24px]">
+                      <span className="text-[var(--onyx-text-tertiary)] font-semibold block text-[11px] uppercase tracking-wider">
                         Gemma 4 AI Initial Verdict:
                       </span>
                       <div className="text-[var(--onyx-text-primary)]">
@@ -1425,16 +1400,16 @@ export function ScreenshotAnalyzerView({
                       </div>
                     </div>
 
-                    <div className="p-3.5 rounded-xl bg-[var(--onyx-bg-elevated)] border border-[var(--onyx-border)] space-y-1.5">
-                      <span className="text-[var(--onyx-text-tertiary)] font-semibold block text-[11px]">
+                    <div className="p-4 rounded-xl bg-[var(--onyx-bg-elevated)] border border-[var(--onyx-border)] space-y-1.5 onyx-floating-card backdrop-blur-[24px]">
+                      <span className="text-[var(--onyx-text-tertiary)] font-semibold block text-[11px] uppercase tracking-wider">
                         Participant Reason & Claim:
                       </span>
-                      <p className="text-[var(--onyx-text-secondary)] italic">"{dispute.playerReportReason}"</p>
+                      <p className="text-[var(--onyx-text-secondary)] italic leading-relaxed">"{dispute.playerReportReason}"</p>
                     </div>
                   </div>
 
                   {dispute.status === "RESOLVED" && (
-                    <div className="p-3.5 rounded-xl bg-[var(--onyx-success-bg)] border border-[var(--onyx-success-border)] text-xs space-y-1 text-[var(--onyx-success)]">
+                    <div className="p-4 rounded-xl bg-[var(--onyx-success-bg)] border border-[var(--onyx-success-border)] text-xs space-y-1 text-[var(--onyx-success)] shadow-sm backdrop-blur-[24px] onyx-floating-card">
                       <strong>Admin Resolution Certified:</strong> Winner set to{" "}
                       <strong>{dispute.resolvedWinner}</strong> ({dispute.resolvedScore}). Resolved by{" "}
                       <strong>{dispute.resolvedByAdmin}</strong>. Leaderboard calibrated.
@@ -1443,23 +1418,23 @@ export function ScreenshotAnalyzerView({
 
                   {/* ADMIN ONLY RESOLUTION CONTROLS */}
                   {isAdmin && dispute.status === "PENDING_ADMIN_REVIEW" && (
-                    <div className="p-4 rounded-xl bg-[var(--onyx-highlight-bg)] border border-[rgba(245,166,35,0.3)] space-y-3 pt-3">
+                    <div className="p-5 rounded-2xl bg-[var(--onyx-highlight-bg)] border border-[rgba(245,166,35,0.4)] space-y-3.5 backdrop-blur-[24px] shadow-[0_12px_32px_-6px_rgba(245,166,35,0.2)] onyx-floating-card">
                       <div className="flex items-center gap-2">
                         <Crown className="w-4 h-4 text-[var(--onyx-highlight)]" />
-                        <strong className="text-xs text-[var(--onyx-highlight)]">
+                        <strong className="text-xs text-[var(--onyx-highlight)] uppercase tracking-wider font-bold">
                           Administrator Override Authority
                         </strong>
                       </div>
 
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <div>
-                          <label className="text-[10px] text-[var(--onyx-text-secondary)] block mb-1 font-medium">
+                          <label className="text-[10px] text-[var(--onyx-text-secondary)] block mb-1 font-semibold uppercase tracking-wider">
                             Select True Winner:
                           </label>
                           <select
                             value={adminSelectedWinner || dispute.playerUsername}
                             onChange={(e) => setAdminSelectedWinner(e.target.value)}
-                            className="w-full px-3 py-1.5 text-xs bg-[var(--onyx-bg-surface)] border border-[var(--onyx-border-strong)] rounded-lg text-[var(--onyx-text-primary)] outline-none"
+                            className="w-full px-3 py-2 text-xs bg-[var(--onyx-bg-surface)] border border-[var(--onyx-border-strong)] rounded-xl text-[var(--onyx-text-primary)] outline-none font-semibold cursor-pointer shadow-xs"
                           >
                             <option value={dispute.playerUsername}>
                               {dispute.playerUsername} (Participant)
@@ -1471,26 +1446,26 @@ export function ScreenshotAnalyzerView({
                         </div>
 
                         <div>
-                          <label className="text-[10px] text-[var(--onyx-text-secondary)] block mb-1 font-medium">
+                          <label className="text-[10px] text-[var(--onyx-text-secondary)] block mb-1 font-semibold uppercase tracking-wider">
                             {dispute.playerUsername} Score:
                           </label>
                           <input
                             type="number"
                             value={adminScore1}
                             onChange={(e) => setAdminScore1(Number(e.target.value))}
-                            className="w-full px-3 py-1.5 text-xs bg-[var(--onyx-bg-surface)] border border-[var(--onyx-border-strong)] rounded-lg text-[var(--onyx-text-primary)] font-mono outline-none"
+                            className="w-full px-3 py-2 text-xs bg-[var(--onyx-bg-surface)] border border-[var(--onyx-border-strong)] rounded-xl text-[var(--onyx-text-primary)] font-mono outline-none shadow-xs"
                           />
                         </div>
 
                         <div>
-                          <label className="text-[10px] text-[var(--onyx-text-secondary)] block mb-1 font-medium">
+                          <label className="text-[10px] text-[var(--onyx-text-secondary)] block mb-1 font-semibold uppercase tracking-wider">
                             {dispute.opponentUsername} Score:
                           </label>
                           <input
                             type="number"
                             value={adminScore2}
                             onChange={(e) => setAdminScore2(Number(e.target.value))}
-                            className="w-full px-3 py-1.5 text-xs bg-[var(--onyx-bg-surface)] border border-[var(--onyx-border-strong)] rounded-lg text-[var(--onyx-text-primary)] font-mono outline-none"
+                            className="w-full px-3 py-2 text-xs bg-[var(--onyx-bg-surface)] border border-[var(--onyx-border-strong)] rounded-xl text-[var(--onyx-text-primary)] font-mono outline-none shadow-xs"
                           />
                         </div>
                       </div>
@@ -1499,7 +1474,7 @@ export function ScreenshotAnalyzerView({
                         <button
                           type="button"
                           onClick={() => handleAdminResolveDispute(dispute)}
-                          className="px-4 py-2 rounded-xl text-xs font-bold bg-[var(--onyx-highlight)] hover:bg-[var(--onyx-highlight-hover)] text-[var(--onyx-text-inverse)] transition shadow-md flex items-center gap-1.5"
+                          className="onyx-btn-primary text-xs py-2 px-5 font-bold shadow-lg flex items-center gap-1.5"
                         >
                           <Check size={14} /> Authorize Admin Override & Update Leaderboard
                         </button>
@@ -1508,7 +1483,7 @@ export function ScreenshotAnalyzerView({
                   )}
 
                   {!isAdmin && dispute.status === "PENDING_ADMIN_REVIEW" && (
-                    <div className="text-[11px] text-[var(--onyx-text-tertiary)] italic">
+                    <div className="text-[11px] text-[var(--onyx-text-tertiary)] italic bg-[var(--onyx-bg-elevated)] p-3 rounded-xl border border-[var(--onyx-border)]">
                       Awaiting Tournament Administrator review. Only administrators have the authority to override AI match verdicts.
                     </div>
                   )}
@@ -1531,7 +1506,15 @@ export function ScreenshotAnalyzerView({
       {/* DISPUTE SUBMISSION MODAL */}
       {disputeModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-[var(--onyx-blur-sm)] animate-in fade-in">
-          <div className="bg-[var(--onyx-bg-surface)] border border-[var(--onyx-border-strong)] rounded-2xl w-full max-w-md p-6 space-y-4 shadow-[var(--onyx-shadow-modal)] onyx-modal-panel">
+          <div
+            className="border border-white/15 rounded-3xl w-full max-w-md p-6 space-y-4 shadow-2xl onyx-modal-panel"
+            style={{
+              background: "linear-gradient(165deg, rgba(16, 25, 38, 0.52) 0%, rgba(10, 16, 25, 0.38) 100%)",
+              backdropFilter: "blur(24px) saturate(190%)",
+              WebkitBackdropFilter: "blur(24px) saturate(190%)",
+              boxShadow: "0 24px 64px -10px rgba(0, 0, 0, 0.70), 0 0 32px var(--theme-glow, rgba(255, 38, 63, 0.20)), inset 0 1.5px 1.5px rgba(255, 255, 255, 0.28), inset 0 -1.5px 2px rgba(0, 0, 0, 0.45)",
+            }}
+          >
             <div className="flex items-center justify-between pb-3 border-b border-[var(--onyx-border)]">
               <h3 className="text-sm font-bold text-[var(--onyx-text-primary)] flex items-center gap-2">
                 <AlertTriangle className="w-4 h-4 text-[var(--onyx-warning)]" />

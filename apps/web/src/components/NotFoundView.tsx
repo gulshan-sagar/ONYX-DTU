@@ -1,5 +1,4 @@
-import React from "react";
-import { Gamepad2, ArrowLeft, Trophy, Award, Home, Phone, Mail } from "lucide-react";
+import { Gamepad2, Trophy, Award, Home, Phone, Mail } from "lucide-react";
 
 interface NotFoundViewProps {
   onGoHome: () => void;

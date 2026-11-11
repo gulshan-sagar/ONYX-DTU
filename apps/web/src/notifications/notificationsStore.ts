@@ -1,12 +1,29 @@
 /**
- * ONYX DTU Esports - Interactive Notification Center Store
- * Manages live in-app notifications for match verifications,
- * rank promotions, dispute reviews, station bookings, and match calls.
+ * ONYX DTU Esports - Production Real-Time Notification Store
+ * Connects to Neon Postgres backend & SSE Real-Time stream.
+ * Automatically synchronizes match verifications, rank promotions,
+ * dispute updates, station bookings, match calls, and tournament announcements.
  */
+
+import { soundFX } from "../audio/soundFX";
 
 export interface OnyxNotification {
   id: string;
-  type: "match_verified" | "rank_promotion" | "dispute_update" | "station_booking" | "match_call" | "system";
+  organisationId?: string | null;
+  userId?: string | null;
+  targetRole?: string | null;
+  type:
+    | "match_verified"
+    | "rank_promotion"
+    | "dispute_update"
+    | "station_booking"
+    | "match_call"
+    | "match_assignment"
+    | "tournament_update"
+    | "registration"
+    | "announcement"
+    | "team_invite"
+    | "system";
   title: string;
   message: string;
   timestamp: string;
@@ -14,61 +31,66 @@ export interface OnyxNotification {
   read: boolean;
   actionPage?: string;
   actionLabel?: string;
+  actionPayload?: Record<string, unknown>;
 }
 
-const STORAGE_KEY = "onyx_notifications_v1";
+const STORAGE_KEY = "onyx_notifications_cache_v2";
+const REDUCED_NOTIFICATIONS_KEY = "onyx_reduced_notifications";
 
-const DEFAULT_NOTIFICATIONS: OnyxNotification[] = [
-  {
-    id: "notif-welcome",
-    type: "system",
-    title: "Welcome to ONYX DTU Esports",
-    message: "Official campus arena at Academic Block 4 is live. Upload match endscreens to calibrate your campus rating.",
-    timestamp: "Just now",
-    createdAt: Date.now() - 60000,
-    read: false,
-    actionPage: "AI Match Analyzer",
-    actionLabel: "Analyze Match",
-  },
-  {
-    id: "notif-president",
-    type: "system",
-    title: "Tournament Directorate Active",
-    message: "Lead Organizer Gulshan Sagar (+91 93196 97392 / onyxplatforms.gg@gmail.com) verified DTU Champions Cup rosters.",
-    timestamp: "10m ago",
-    createdAt: Date.now() - 600000,
-    read: false,
-    actionPage: "Tournaments",
-    actionLabel: "View Brackets",
-  },
-  {
-    id: "notif-station",
-    type: "station_booking",
-    title: "Esports Lab Stations Online",
-    message: "Stations 01-12 in Academic Block 4 Ground Floor are ready for practice scrims and tournament fixtures.",
-    timestamp: "1h ago",
-    createdAt: Date.now() - 3600000,
-    read: true,
-    actionPage: "Gaming stations",
-    actionLabel: "Book Station",
-  },
-];
-
-export function getNotifications(): OnyxNotification[] {
-  if (typeof window === "undefined") return DEFAULT_NOTIFICATIONS;
+export function isReducedNotificationsEnabled(): boolean {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(DEFAULT_NOTIFICATIONS));
-      return DEFAULT_NOTIFICATIONS;
-    }
-    return JSON.parse(raw);
+    if (typeof window === "undefined") return false;
+    const stored = localStorage.getItem(REDUCED_NOTIFICATIONS_KEY);
+    if (stored !== null) return stored === "true";
+    return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   } catch {
-    return DEFAULT_NOTIFICATIONS;
+    return false;
   }
 }
 
-export function saveNotifications(list: OnyxNotification[]) {
+export function setReducedNotifications(enabled: boolean): void {
+  try {
+    localStorage.setItem(REDUCED_NOTIFICATIONS_KEY, String(enabled));
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export function formatRelativeTime(dateInput: string | number | Date): string {
+  const d = new Date(dateInput);
+  const now = Date.now();
+  const diffSec = Math.max(0, Math.floor((now - d.getTime()) / 1000));
+
+  if (diffSec < 60) return "Just now";
+  const diffMin = Math.floor(diffSec / 60);
+  if (diffMin < 60) return `${diffMin}m ago`;
+  const diffHour = Math.floor(diffMin / 60);
+  if (diffHour < 24) return `${diffHour}h ago`;
+  const diffDays = Math.floor(diffHour / 24);
+  return `${diffDays}d ago`;
+}
+
+// In-memory cache
+let inMemoryNotifications: OnyxNotification[] = [];
+let configuredApiUrl: string = typeof window !== "undefined" && (window as any).__ONYX_API_URL__
+  ? (window as any).__ONYX_API_URL__
+  : import.meta.env.VITE_API_URL || "http://localhost:8787";
+let configuredOrgId: string | undefined = undefined;
+let eventSource: EventSource | null = null;
+let reconnectTimer: any = null;
+
+// Initial load from local storage
+if (typeof window !== "undefined") {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      inMemoryNotifications = JSON.parse(raw);
+    }
+  } catch {}
+}
+
+function persistCache(list: OnyxNotification[]) {
+  inMemoryNotifications = list;
   if (typeof window === "undefined") return;
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
@@ -76,10 +98,20 @@ export function saveNotifications(list: OnyxNotification[]) {
   } catch {}
 }
 
+export function getNotifications(): OnyxNotification[] {
+  return inMemoryNotifications;
+}
+
+export function getUnreadCount(): number {
+  return inMemoryNotifications.filter((n) => !n.read).length;
+}
+
+/**
+ * Add a notification (optimistically and persisted to backend)
+ */
 export function addNotification(
-  notif: Omit<OnyxNotification, "id" | "createdAt" | "read" | "timestamp"> & { timestamp?: string }
+  notif: Omit<OnyxNotification, "id" | "createdAt" | "read" | "timestamp"> & { timestamp?: string },
 ): OnyxNotification {
-  const current = getNotifications();
   const newNotif: OnyxNotification = {
     ...notif,
     id: `notif-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
@@ -87,23 +119,274 @@ export function addNotification(
     timestamp: notif.timestamp || "Just now",
     read: false,
   };
-  const updated = [newNotif, ...current].slice(0, 50); // keep recent 50
-  saveNotifications(updated);
+  const updated = [newNotif, ...inMemoryNotifications].slice(0, 50);
+  persistCache(updated);
+
+  // Persist to backend database asynchronously
+  if (configuredApiUrl) {
+    fetch(`${configuredApiUrl}/api/notifications/test-trigger`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        organisationId: configuredOrgId,
+        type: notif.type,
+        title: notif.title,
+        message: notif.message,
+        actionPage: notif.actionPage,
+        actionLabel: notif.actionLabel,
+        actionPayload: notif.actionPayload,
+      }),
+      credentials: "include",
+    }).catch(() => {});
+  }
+
   return newNotif;
 }
 
-export function markNotificationAsRead(id: string) {
-  const current = getNotifications();
-  const updated = current.map((n) => (n.id === id ? { ...n, read: true } : n));
-  saveNotifications(updated);
+/**
+ * Configure API parameters for notification requests
+ */
+export function setNotificationConfig(apiUrl: string, orgId?: string) {
+  configuredApiUrl = apiUrl;
+  configuredOrgId = orgId;
 }
 
-export function markAllNotificationsAsRead() {
-  const current = getNotifications();
-  const updated = current.map((n) => ({ ...n, read: true }));
-  saveNotifications(updated);
+/**
+ * Fetch notifications from the backend database
+ */
+export async function fetchNotifications(
+  apiUrl?: string,
+  orgId?: string,
+  filter?: "all" | "unread",
+): Promise<OnyxNotification[]> {
+  const targetUrl = apiUrl || configuredApiUrl;
+  const targetOrg = orgId || configuredOrgId;
+
+  try {
+    const params = new URLSearchParams();
+    if (targetOrg) params.set("organisationId", targetOrg);
+    if (filter) params.set("filter", filter);
+    params.set("limit", "50");
+
+    const res = await fetch(`${targetUrl}/api/notifications?${params.toString()}`, {
+      credentials: "include",
+    });
+
+    if (!res.ok) {
+      return inMemoryNotifications;
+    }
+
+    const data = await res.json();
+    if (Array.isArray(data.notifications)) {
+      const mapped: OnyxNotification[] = data.notifications.map((row: any) => ({
+        id: row.id,
+        organisationId: row.organisationId,
+        userId: row.userId,
+        targetRole: row.targetRole,
+        type: row.type,
+        title: row.title,
+        message: row.message,
+        read: Boolean(row.read),
+        actionPage: row.actionPage || undefined,
+        actionLabel: row.actionLabel || undefined,
+        actionPayload: row.actionPayload || {},
+        createdAt: new Date(row.createdAt).getTime(),
+        timestamp: formatRelativeTime(row.createdAt),
+      }));
+
+      persistCache(mapped);
+      return mapped;
+    }
+  } catch (err) {
+    console.warn("[ONYX Notifications] Failed to fetch from backend, using cache:", err);
+  }
+
+  return inMemoryNotifications;
 }
 
-export function clearAllNotifications() {
-  saveNotifications([]);
+/**
+ * Mark a single notification as read (persisted in DB)
+ */
+export async function markNotificationAsRead(id: string): Promise<void> {
+  const updated = inMemoryNotifications.map((n) => (n.id === id ? { ...n, read: true } : n));
+  persistCache(updated);
+
+  try {
+    await fetch(`${configuredApiUrl}/api/notifications/${id}/read`, {
+      method: "PATCH",
+      credentials: "include",
+    });
+  } catch (e) {
+    console.error("[ONYX Notifications] Failed to persist read state:", e);
+  }
+}
+
+/**
+ * Mark all notifications as read (persisted in DB)
+ */
+export async function markAllNotificationsAsRead(): Promise<void> {
+  const updated = inMemoryNotifications.map((n) => ({ ...n, read: true }));
+  persistCache(updated);
+
+  try {
+    await fetch(`${configuredApiUrl}/api/notifications/mark-all-read`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ organisationId: configuredOrgId }),
+      credentials: "include",
+    });
+  } catch (e) {
+    console.error("[ONYX Notifications] Failed to persist mark all as read:", e);
+  }
+}
+
+/**
+ * Delete a single notification (persisted in DB)
+ */
+export async function deleteNotification(id: string): Promise<void> {
+  const updated = inMemoryNotifications.filter((n) => n.id !== id);
+  persistCache(updated);
+
+  try {
+    await fetch(`${configuredApiUrl}/api/notifications/${id}`, {
+      method: "DELETE",
+      credentials: "include",
+    });
+  } catch (e) {
+    console.error("[ONYX Notifications] Failed to persist notification delete:", e);
+  }
+}
+
+/**
+ * Clear all notifications for the user (persisted in DB)
+ */
+export async function clearAllNotifications(): Promise<void> {
+  persistCache([]);
+
+  try {
+    await fetch(`${configuredApiUrl}/api/notifications/clear-all`, {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ organisationId: configuredOrgId }),
+      credentials: "include",
+    });
+  } catch (e) {
+    console.error("[ONYX Notifications] Failed to persist clear all:", e);
+  }
+}
+
+/**
+ * Real-time Server-Sent Events (SSE) Stream Manager
+ */
+export function initNotificationStream(apiUrl: string, orgId?: string): () => void {
+  configuredApiUrl = apiUrl;
+  configuredOrgId = orgId;
+
+  // Initial fetch from DB
+  fetchNotifications(apiUrl, orgId);
+
+  // Setup SSE
+  if (typeof window === "undefined" || !("EventSource" in window)) {
+    return () => {};
+  }
+
+  if (eventSource) {
+    eventSource.close();
+    eventSource = null;
+  }
+
+  try {
+    const sseUrl = `${apiUrl}/api/notifications/stream`;
+    eventSource = new EventSource(sseUrl, { withCredentials: true });
+
+    eventSource.addEventListener("connected", () => {
+      // Refresh notifications upon clean connection
+      fetchNotifications(apiUrl, orgId);
+    });
+
+    eventSource.addEventListener("notification", (evt: MessageEvent) => {
+      try {
+        const payload = JSON.parse(evt.data);
+
+        if (payload.action === "new" && payload.notification) {
+          const raw = payload.notification;
+          const mapped: OnyxNotification = {
+            id: raw.id,
+            organisationId: raw.organisationId,
+            userId: raw.userId,
+            targetRole: raw.targetRole,
+            type: raw.type,
+            title: raw.title,
+            message: raw.message,
+            read: Boolean(raw.read),
+            actionPage: raw.actionPage || undefined,
+            actionLabel: raw.actionLabel || undefined,
+            actionPayload: raw.actionPayload || {},
+            createdAt: new Date(raw.createdAt).getTime(),
+            timestamp: formatRelativeTime(raw.createdAt),
+          };
+
+          const filtered = inMemoryNotifications.filter((n) => n.id !== mapped.id);
+          persistCache([mapped, ...filtered]);
+          if (!isReducedNotificationsEnabled() || mapped.type === "match_call" || mapped.type === "dispute_update") {
+            soundFX.playNotification();
+          }
+        } else if (payload.action === "read" && payload.id) {
+          const updated = inMemoryNotifications.map((n) =>
+            n.id === payload.id ? { ...n, read: true } : n,
+          );
+          persistCache(updated);
+        } else if (payload.action === "read_all") {
+          const updated = inMemoryNotifications.map((n) => ({ ...n, read: true }));
+          persistCache(updated);
+        } else if (payload.action === "delete" && payload.id) {
+          const updated = inMemoryNotifications.filter((n) => n.id !== payload.id);
+          persistCache(updated);
+        } else if (payload.action === "clear_all") {
+          persistCache([]);
+        }
+      } catch (err) {
+        console.warn("[ONYX Notifications] Failed to process real-time event:", err);
+      }
+    });
+
+    eventSource.onerror = () => {
+      if (eventSource) {
+        eventSource.close();
+        eventSource = null;
+      }
+      // Reconnect after 5 seconds
+      clearTimeout(reconnectTimer);
+      reconnectTimer = setTimeout(() => {
+        initNotificationStream(apiUrl, orgId);
+      }, 5000);
+    };
+  } catch (err) {
+    console.warn("[ONYX Notifications] Failed to initialize SSE stream:", err);
+  }
+
+  // Handle visibility change (reconnect / fetch on foreground tab focus)
+  const handleVisibilityChange = () => {
+    if (document.visibilityState === "visible") {
+      fetchNotifications(apiUrl, orgId);
+    }
+  };
+  document.addEventListener("visibilitychange", handleVisibilityChange);
+
+  return () => {
+    document.removeEventListener("visibilitychange", handleVisibilityChange);
+    clearTimeout(reconnectTimer);
+    if (eventSource) {
+      eventSource.close();
+      eventSource = null;
+    }
+  };
+}
+
+export function destroyNotificationStream(): void {
+  if (eventSource) {
+    eventSource.close();
+    eventSource = null;
+  }
+  clearTimeout(reconnectTimer);
 }

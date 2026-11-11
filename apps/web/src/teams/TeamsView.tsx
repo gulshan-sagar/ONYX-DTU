@@ -13,7 +13,7 @@ import { FreeAgentsView } from "./FreeAgentsView";
 import { soundFX } from "../audio/soundFX";
 import { resolveAvatarSrc } from "../profile/avatarPresets";
 import { openPlayerProfile } from "../profile/playerProfileStore";
-import { canManageStaff } from "../auth/permissions";
+import { canManageStaff, normalizeRole } from "../auth/permissions";
 
 interface TeamMember {
   id: string;
@@ -74,13 +74,14 @@ export function TeamsView({
   initialTab = "teams",
 }: TeamsViewProps) {
   const canManage = canManageStaff(userRole);
+  const isOwner = normalizeRole(userRole) === "owner";
   const effectiveTab = initialTab === "permissions" && !canManage ? "players" : initialTab;
   const [activeTab, setActiveTab] = useState<"teams" | "players" | "permissions" | "free-agents">(effectiveTab);
   const [myTeams, setMyTeams] = useState<Team[]>([]);
   const [allTeams, setAllTeams] = useState<Team[]>([]);
   const [players, setPlayers] = useState<OrgPlayer[]>([]);
   const [staffMembers, setStaffMembers] = useState<OrgMemberStaff[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [_loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(false);
   const [message, setMessage] = useState<{ text: string; type: "success" | "error" } | null>(null);
 
@@ -240,8 +241,12 @@ export function TeamsView({
     }
   };
 
-  // Change Role in Organisation (Manage)
+  // Change Role in Organisation (Owner Exclusive)
   const handleChangeRole = async (membershipId: string, nextRole: string) => {
+    if (!isOwner) {
+      setMessage({ text: "Only organisation owners can change member roles.", type: "error" });
+      return;
+    }
     try {
       await api(`/members/${membershipId}/role`, {
         method: "PATCH",
@@ -708,7 +713,7 @@ export function TeamsView({
                           {new Date(m.joinedAt).toLocaleDateString()}
                         </td>
                         <td className="py-3 px-4 text-right">
-                          {m.role !== "owner" ? (
+                          {isOwner && m.role !== "owner" ? (
                             <select
                               value={m.role}
                               onChange={(e) => handleChangeRole(m.membershipId, e.target.value)}
@@ -720,8 +725,10 @@ export function TeamsView({
                               <option value="volunteer">volunteer</option>
                               <option value="participant">participant</option>
                             </select>
-                          ) : (
+                          ) : m.role === "owner" ? (
                             <span className="text-[10px] text-[var(--onyx-text-tertiary)] uppercase font-semibold">Protected</span>
+                          ) : (
+                            <span className="text-[10px] text-[var(--onyx-text-tertiary)] uppercase font-semibold">Owner only</span>
                           )}
                         </td>
                       </tr>
@@ -956,7 +963,11 @@ export function TeamsView({
                   <option value="referee">Referee (Match Control)</option>
                   <option value="organiser">Organiser (Tournaments &amp; Events)</option>
                   <option value="volunteer">Volunteer (Operations)</option>
-                  <option value="admin">Administrator</option>
+                  {isOwner ? (
+                    <option value="admin">Administrator</option>
+                  ) : (
+                    <option value="admin" disabled>Administrator (Owner only)</option>
+                  )}
                 </select>
               </div>
 

@@ -19,12 +19,12 @@ export interface ScoringValidationResult {
   normalisedScore: Record<string, unknown>;
 }
 
-interface FightingGameScore {
+export interface FightingGameScore {
   participant1Wins: number;
   participant2Wins: number;
 }
 
-interface FC26Score {
+export interface FC26Score {
   participant1Goals: number;
   participant2Goals: number;
   extraTime?: boolean;

@@ -1,15 +1,9 @@
 import { useState, useEffect } from "react";
 import {
   Trophy,
-  Swords,
-  Sparkles,
   CheckCircle2,
   X,
   Target,
-  Award,
-  Users,
-  Flame,
-  TrendingUp,
   Check,
 } from "lucide-react";
 import { soundFX } from "../audio/soundFX";
@@ -193,7 +187,7 @@ export function PickemChallengeModal({
               CAMPUS BRACKET PREDICTOR
             </span>
             <h2 id="pickem-modal-title" className="text-xl sm:text-2xl font-bold tracking-tight text-[var(--onyx-text-primary)] mt-1">
-              {tournamentName} · Pick'em Challenge<span className="text-[var(--onyx-accent)]">.</span>
+              {tournamentName} {gameTitle ? `(${gameTitle})` : ""} · Pick'em Challenge<span className="text-[var(--onyx-accent)]">.</span>
             </h2>
             <p className="text-xs text-[var(--onyx-text-secondary)] mt-1">
               Predict tournament match winners before brackets conclude. Climb the DTU Campus Analyst Leaderboard!

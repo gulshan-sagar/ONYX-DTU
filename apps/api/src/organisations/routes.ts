@@ -1,24 +1,43 @@
 import { Hono } from "hono";
-import { and, desc, eq, or, sql } from "drizzle-orm";
+import { and, desc, eq, ne, or } from "drizzle-orm";
 import { isValidSocialLinks } from "./social-links";
 import { sendDiscordNotification } from "../services/discord";
 import {
   db, events, organisationMemberships, organisations, playerProfiles, tournaments, user,
   type MembershipRole,
 } from "@onyx/db";
-import { requireOrganisationRole } from "../auth/permissions";
+import {
+  requireOrganisationPermission,
+  requireOwner,
+  validatePermissionOverrides,
+} from "../auth/permissions";
 import {
   ALL_ORGANISATION_ROLES,
-  MANAGEMENT_ROLES,
-  EVENT_MANAGEMENT_ROLES,
   canAssignRole,
+  canChangeMemberRole,
   canRemoveMember,
+  canManageAdmins,
+  canManageSecuritySettings,
 } from "../auth/role-policy";
 
 const routes = new Hono();
-const members = requireOrganisationRole(ALL_ORGANISATION_ROLES);
-const manage = requireOrganisationRole(MANAGEMENT_ROLES);
-const manageEvents = requireOrganisationRole(EVENT_MANAGEMENT_ROLES);
+
+// Shared middleware definitions
+const viewOrg = requireOrganisationPermission("org:view");
+const updateOrg = requireOrganisationPermission("org:update");
+const viewMembers = requireOrganisationPermission("members:view");
+const inviteMembers = requireOrganisationPermission("members:invite");
+const removeMembers = requireOrganisationPermission("members:remove");
+const manageRoles = requireOrganisationPermission("members:manage_roles");
+const managePermissions = requireOrganisationPermission("members:manage_permissions");
+const transferOwnership = requireOrganisationPermission("org:transfer_ownership");
+
+const viewEvents = requireOrganisationPermission("events:view");
+const createEvents = requireOrganisationPermission("events:create");
+const updateEvents = requireOrganisationPermission("events:update");
+const publishEvents = requireOrganisationPermission("events:publish");
+const deleteDraftEvents = requireOrganisationPermission("events:delete_draft");
+const manageIntegrations = requireOrganisationPermission("integrations:manage");
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
   Boolean(value) && typeof value === "object" && !Array.isArray(value);
@@ -33,17 +52,19 @@ function parseDate(value: unknown): Date | null | undefined {
   return Number.isNaN(date.getTime()) ? undefined : date;
 }
 
-// Organisation profile is visible only to active members.
-routes.get("/:organisationId", members, (c) => c.json({ organisation: c.get("organisation") }));
+// Organisation profile is visible to all active members.
+routes.get("/:organisationId", viewOrg, (c) => c.json({ organisation: c.get("organisation") }));
 
-// Branding updates are limited to owners and admins. Internal ID and slug are immutable.
-routes.patch("/:organisationId", manage, async (c) => {
+// Branding & settings updates. Security-critical settings require owner privilege.
+routes.patch("/:organisationId", updateOrg, async (c) => {
   let body: unknown;
   try { body = await c.req.json(); } catch { return c.json({ error: "Request body must be valid JSON." }, 400); }
   if (!isObject(body)) return c.json({ error: "Request body must be a JSON object." }, 400);
 
+  const actor = c.get("organisationMembership");
   const updates: Record<string, unknown> = { updatedAt: new Date() };
   const limits: Record<string, number> = { displayName: 120, shortName: 40, tagline: 180, contactEmail: 255 };
+
   for (const [field, max] of Object.entries(limits)) {
     if (!(field in body)) continue;
     const value = body[field];
@@ -52,6 +73,7 @@ routes.patch("/:organisationId", manage, async (c) => {
     }
     updates[field] = typeof value === "string" ? value.trim() : null;
   }
+
   for (const field of ["primaryColor", "secondaryColor"] as const) {
     if (!(field in body)) continue;
     if (typeof body[field] !== "string" || !/^#[0-9a-fA-F]{6}$/.test(body[field] as string)) {
@@ -59,6 +81,7 @@ routes.patch("/:organisationId", manage, async (c) => {
     }
     updates[field] = body[field];
   }
+
   for (const field of ["logoUrl", "websiteUrl"] as const) {
     if (!(field in body)) continue;
     const value = body[field];
@@ -69,45 +92,107 @@ routes.patch("/:organisationId", manage, async (c) => {
     }
     updates[field] = value;
   }
-if ("socialLinks" in body) {
-  if (!isValidSocialLinks(body.socialLinks)) {
-    return c.json({
-      error: "socialLinks must contain up to 10 valid HTTP or HTTPS URLs.",
-    }, 400);
+
+  if ("socialLinks" in body) {
+    if (!isValidSocialLinks(body.socialLinks)) {
+      return c.json({
+        error: "socialLinks must contain up to 10 valid HTTP or HTTPS URLs.",
+      }, 400);
+    }
+    updates.socialLinks = body.socialLinks;
   }
 
-updates.socialLinks = body.socialLinks;
-}
+  if ("settings" in body) {
+    if (!isObject(body.settings)) {
+      return c.json({
+        error: "settings must be a valid JSON object.",
+      }, 400);
+    }
 
-if ("settings" in body) {
-  if (!isObject(body.settings)) {
-    return c.json({
-      error: "settings must be a valid JSON object.",
-    }, 400);
+    const settingsKeys = Object.keys(body.settings);
+    const settingsSize = JSON.stringify(body.settings).length;
+
+    if (settingsKeys.length > 50 || settingsSize > 10000) {
+      return c.json({
+        error: "settings must contain at most 50 top-level keys and be no larger than 10 KB.",
+      }, 400);
+    }
+
+    // Critical security settings check: only owner can modify security settings
+    const criticalSecurityKeys = ["security", "securitySettings", "auth", "ownership", "allowedDomains", "ipAllowlist", "require2fa", "sso"];
+    const hasSecuritySettings = settingsKeys.some((k) => criticalSecurityKeys.includes(k));
+
+    if (hasSecuritySettings && !canManageSecuritySettings(actor.role)) {
+      return c.json({ error: "Only organisation owners can modify organisation security settings." }, 403);
+    }
+
+    updates.settings = body.settings;
   }
 
-  const settingsKeys = Object.keys(body.settings);
-  const settingsSize = JSON.stringify(body.settings).length;
-
-  if (settingsKeys.length > 50 || settingsSize > 10000) {
-    return c.json({
-      error: "settings must contain at most 50 top-level keys and be no larger than 10 KB.",
-    }, 400);
+  if (Object.keys(updates).length === 1) {
+    return c.json({ error: "Provide at least one supported field." }, 400);
   }
 
-  updates.settings = body.settings;
-}
-
-if (Object.keys(updates).length === 1) {
-  return c.json({ error: "Provide at least one supported field." }, 400);
-}
   const [organisation] = await db.update(organisations)
     .set(updates as never).where(eq(organisations.id, c.get("organisation").id)).returning();
   return c.json({ organisation });
 });
 
-// Manager-only directory; no email addresses or authentication secrets are exposed.
-routes.get("/:organisationId/members", manage, async (c) => {
+// Transfer ownership flow: strictly Owner-exclusive
+routes.post("/:organisationId/transfer-ownership", transferOwnership, async (c) => {
+  let body: unknown;
+  try { body = await c.req.json(); } catch { return c.json({ error: "Request body must be valid JSON." }, 400); }
+  if (!isObject(body) || typeof body.newOwnerUserId !== "string" || !body.newOwnerUserId.trim()) {
+    return c.json({ error: "newOwnerUserId is required." }, 400);
+  }
+
+  const actor = c.get("organisationMembership");
+  const newOwnerUserId = (body.newOwnerUserId as string).trim();
+
+  if (newOwnerUserId === actor.userId) {
+    return c.json({ error: "Cannot transfer ownership to yourself." }, 400);
+  }
+
+  const orgId = c.get("organisation").id;
+
+  const [targetMembership] = await db
+    .select()
+    .from(organisationMemberships)
+    .where(
+      and(
+        eq(organisationMemberships.organisationId, orgId),
+        eq(organisationMemberships.userId, newOwnerUserId),
+      ),
+    )
+    .limit(1);
+
+  if (!targetMembership) {
+    return c.json({ error: "Target user is not a member of this organisation." }, 404);
+  }
+
+  await db.transaction(async (tx) => {
+    // Elevate target to owner
+    await tx
+      .update(organisationMemberships)
+      .set({ role: "owner", permissions: [] })
+      .where(eq(organisationMemberships.id, targetMembership.id));
+
+    // Demote current owner to admin
+    await tx
+      .update(organisationMemberships)
+      .set({ role: "admin", permissions: [] })
+      .where(eq(organisationMemberships.id, actor.id));
+  });
+
+  return c.json({
+    success: true,
+    message: "Ownership successfully transferred.",
+    newOwnerUserId,
+  });
+});
+
+// Member directory with roles and custom permissions; passwords/secrets never exposed.
+routes.get("/:organisationId/members", viewMembers, async (c) => {
   const result = await db.select({
     membershipId: organisationMemberships.id,
     userId: organisationMemberships.userId,
@@ -125,7 +210,7 @@ routes.get("/:organisationId/members", manage, async (c) => {
 });
 
 // Safe player directory accessible to all organisation members
-routes.get("/:organisationId/players", members, async (c) => {
+routes.get("/:organisationId/players", viewOrg, async (c) => {
   const result = await db.select({
     userId: organisationMemberships.userId,
     role: organisationMemberships.role,
@@ -145,7 +230,7 @@ routes.get("/:organisationId/players", members, async (c) => {
 });
 
 // Add an existing user to this organisation with a specific role
-routes.post("/:organisationId/members", manage, async (c) => {
+routes.post("/:organisationId/members", inviteMembers, async (c) => {
   let body: unknown;
   try { body = await c.req.json(); } catch { return c.json({ error: "Request body must be valid JSON." }, 400); }
   if (!isObject(body)) return c.json({ error: "Invalid body" }, 400);
@@ -156,8 +241,29 @@ routes.post("/:organisationId/members", manage, async (c) => {
     : "participant";
 
   const actor = c.get("organisationMembership");
+
+  if (role === "owner") {
+    return c.json({ error: "Ownership cannot be assigned directly. Use ownership transfer." }, 403);
+  }
+
+  if (role === "admin" && !canManageAdmins(actor.role)) {
+    return c.json({ error: "Only organisation owners can appoint administrators." }, 403);
+  }
+
   if (!canAssignRole(actor.role, role)) {
     return c.json({ error: "You cannot assign this role." }, 403);
+  }
+
+  let customPermissions: string[] = [];
+  if ("permissions" in body && Array.isArray(body.permissions)) {
+    if (actor.role !== "owner") {
+      return c.json({ error: "Only organisation owners can configure custom permission overrides." }, 403);
+    }
+    const validation = validatePermissionOverrides(role, body.permissions);
+    if (!validation.valid) {
+      return c.json({ error: validation.error || "Invalid permission overrides." }, 400);
+    }
+    customPermissions = body.permissions;
   }
 
   // Look up user by email or user id
@@ -180,6 +286,7 @@ routes.post("/:organisationId/members", manage, async (c) => {
         organisationId: orgId,
         userId: foundUser.id,
         role,
+        permissions: customPermissions,
       })
       .returning();
 
@@ -192,8 +299,8 @@ routes.post("/:organisationId/members", manage, async (c) => {
   }
 });
 
-// Only owners can appoint admins. Ownership itself needs a separate transfer flow.
-routes.patch("/:organisationId/members/:membershipId/role", manage, async (c) => {
+// Changing member's role or designation: strictly Owner-exclusive
+routes.patch("/:organisationId/members/:membershipId/role", manageRoles, async (c) => {
   let body: unknown;
   try { body = await c.req.json(); } catch { return c.json({ error: "Request body must be valid JSON." }, 400); }
   if (!isObject(body) || typeof body.role !== "string" || !ALL_ORGANISATION_ROLES.includes(body.role as MembershipRole)) {
@@ -201,46 +308,119 @@ routes.patch("/:organisationId/members/:membershipId/role", manage, async (c) =>
   }
   const nextRole = body.role as MembershipRole;
   const actor = c.get("organisationMembership");
-  if (!canAssignRole(actor.role, nextRole)) {
-    return c.json({ error: "You cannot assign that membership role." }, 403);
+
+  if (actor.role !== "owner") {
+    return c.json({ error: "Only organisation owners can change member roles or designations." }, 403);
   }
+
+  if (nextRole === "owner") {
+    return c.json({ error: "Cannot assign owner role directly. Use ownership transfer." }, 403);
+  }
+
   const [target] = await db.select().from(organisationMemberships).where(and(
     eq(organisationMemberships.id, c.req.param("membershipId")),
     eq(organisationMemberships.organisationId, c.get("organisation").id),
   )).limit(1);
+
   if (!target) return c.json({ error: "Membership not found in this organisation." }, 404);
-  if (!canAssignRole(actor.role, target.role)) {
-    return c.json({ error: "You cannot modify this member's role." }, 403);
+
+  if (target.role === "owner") {
+    return c.json({ error: "Cannot modify owner's role directly. Use ownership transfer." }, 403);
   }
+
+  if (!canChangeMemberRole(actor.role, target.role, nextRole)) {
+    return c.json({ error: "You cannot change this member's role." }, 403);
+  }
+
   const [membership] = await db.update(organisationMemberships).set({ role: nextRole })
     .where(eq(organisationMemberships.id, target.id))
-    .returning({ id: organisationMemberships.id, role: organisationMemberships.role });
+    .returning({ id: organisationMemberships.id, role: organisationMemberships.role, permissions: organisationMemberships.permissions });
   return c.json({ membership });
 });
 
-routes.delete("/:organisationId/members/:membershipId", manage, async (c) => {
+// Owner-controlled individual permission overrides: strictly Owner-exclusive
+routes.patch("/:organisationId/members/:membershipId/permissions", managePermissions, async (c) => {
+  let body: unknown;
+  try { body = await c.req.json(); } catch { return c.json({ error: "Request body must be valid JSON." }, 400); }
+  if (!isObject(body) || !Array.isArray(body.permissions)) {
+    return c.json({ error: "permissions must be an array of permission strings." }, 400);
+  }
+
+  const actor = c.get("organisationMembership");
+  if (actor.role !== "owner") {
+    return c.json({ error: "Only organisation owners can manage permission overrides." }, 403);
+  }
+
+  const [target] = await db.select().from(organisationMemberships).where(and(
+    eq(organisationMemberships.id, c.req.param("membershipId")),
+    eq(organisationMemberships.organisationId, c.get("organisation").id),
+  )).limit(1);
+
+  if (!target) return c.json({ error: "Membership not found in this organisation." }, 404);
+
+  if (target.role === "owner") {
+    return c.json({ error: "Owner permissions cannot be overridden." }, 400);
+  }
+
+  const validation = validatePermissionOverrides(target.role, body.permissions);
+  if (!validation.valid) {
+    return c.json({ error: validation.error || "Invalid permission overrides." }, 400);
+  }
+
+  const [membership] = await db
+    .update(organisationMemberships)
+    .set({ permissions: body.permissions })
+    .where(eq(organisationMemberships.id, target.id))
+    .returning({ id: organisationMemberships.id, role: organisationMemberships.role, permissions: organisationMemberships.permissions });
+
+  return c.json({ membership });
+});
+
+// Remove a member. Owner can remove any non-owner. Admins cannot remove other admins.
+routes.delete("/:organisationId/members/:membershipId", removeMembers, async (c) => {
   const actor = c.get("organisationMembership");
   const [target] = await db.select().from(organisationMemberships).where(and(
     eq(organisationMemberships.id, c.req.param("membershipId")),
     eq(organisationMemberships.organisationId, c.get("organisation").id),
   )).limit(1);
+
   if (!target) return c.json({ error: "Membership not found in this organisation." }, 404);
+
+  if (target.role === "owner") {
+    return c.json({ error: "The organisation owner cannot be removed." }, 403);
+  }
+
+  if (target.role === "admin" && actor.role !== "owner") {
+    return c.json({ error: "Only organisation owners can remove administrators." }, 403);
+  }
+
   if (!canRemoveMember(actor.role, target.role)) {
     return c.json({ error: "You cannot remove this member." }, 403);
   }
+
   await db.delete(organisationMemberships).where(eq(organisationMemberships.id, target.id));
   return c.json({ success: true });
 });
 
-// Every event query is scoped by the organisation loaded from the membership guard.
-routes.get("/:organisationId/events", members, async (c) => {
+// Events routes scoped by organisation and permission-checked
+routes.get("/:organisationId/events", viewEvents, async (c) => {
+  const actor = c.get("organisationMembership");
+  const orgId = c.get("organisation").id;
+
+  // Non-management members (participants) can only view published events
+  const isManagement = ["owner", "admin", "organiser"].includes(actor.role);
+  const conditions = [eq(events.organisationId, orgId)];
+  if (!isManagement) {
+    conditions.push(ne(events.status, "draft"));
+  }
+
   const result = await db.select().from(events)
-    .where(eq(events.organisationId, c.get("organisation").id))
+    .where(and(...conditions))
     .orderBy(desc(events.createdAt));
   return c.json({ events: result });
 });
 
-routes.post("/:organisationId/events", manageEvents, async (c) => {
+routes.post("/:organisationId/events", createEvents, async (c) => {
   let body: unknown;
   try { body = await c.req.json(); } catch { return c.json({ error: "Request body must be valid JSON." }, 400); }
   if (!isObject(body) || typeof body.name !== "string" || body.name.trim().length < 2 || body.name.trim().length > 160) {
@@ -276,7 +456,7 @@ routes.post("/:organisationId/events", manageEvents, async (c) => {
   return c.json({ event }, 201);
 });
 
-routes.patch("/:organisationId/events/:eventId", manageEvents, async (c) => {
+routes.patch("/:organisationId/events/:eventId", updateEvents, async (c) => {
   const orgId = c.get("organisation").id;
   const [existing] = await db.select().from(events).where(and(
     eq(events.id, c.req.param("eventId")), eq(events.organisationId, orgId),
@@ -318,7 +498,7 @@ routes.patch("/:organisationId/events/:eventId", manageEvents, async (c) => {
   return c.json({ event });
 });
 
-routes.post("/:organisationId/events/:eventId/publish", manageEvents, async (c) => {
+routes.post("/:organisationId/events/:eventId/publish", publishEvents, async (c) => {
   const [existing] = await db.select().from(events).where(and(
     eq(events.id, c.req.param("eventId")), eq(events.organisationId, c.get("organisation").id),
   )).limit(1);
@@ -329,15 +509,21 @@ routes.post("/:organisationId/events/:eventId/publish", manageEvents, async (c) 
   return c.json({ event });
 });
 
-routes.get("/:organisationId/events/:eventId", members, async (c) => {
+routes.get("/:organisationId/events/:eventId", viewEvents, async (c) => {
   const orgId = c.get("organisation").id;
   const eventId = c.req.param("eventId");
+  const actor = c.get("organisationMembership");
 
   const [event] = await db.select().from(events).where(and(
     eq(events.id, eventId), eq(events.organisationId, orgId),
   )).limit(1);
 
   if (!event) return c.json({ error: "Event not found in this organisation." }, 404);
+
+  const isManagement = ["owner", "admin", "organiser"].includes(actor.role);
+  if (!isManagement && event.status === "draft") {
+    return c.json({ error: "Event not found in this organisation." }, 404);
+  }
 
   const eventTournaments = await db
     .select()
@@ -348,7 +534,7 @@ routes.get("/:organisationId/events/:eventId", members, async (c) => {
   return c.json({ event, tournaments: eventTournaments });
 });
 
-routes.delete("/:organisationId/events/:eventId", manage, async (c) => {
+routes.delete("/:organisationId/events/:eventId", deleteDraftEvents, async (c) => {
   const [existing] = await db.select().from(events).where(and(
     eq(events.id, c.req.param("eventId")), eq(events.organisationId, c.get("organisation").id),
   )).limit(1);
@@ -358,7 +544,7 @@ routes.delete("/:organisationId/events/:eventId", manage, async (c) => {
   return c.json({ success: true });
 });
 
-routes.post("/:organisationId/integrations/discord/test", manage, async (c) => {
+routes.post("/:organisationId/integrations/discord/test", manageIntegrations, async (c) => {
   const org = c.get("organisation");
   const res = await sendDiscordNotification(org.id, {
     title: "🔔 ONYX Test Ping",

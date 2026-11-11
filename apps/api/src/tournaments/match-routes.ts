@@ -38,6 +38,7 @@ import { isPlainObject } from "./validation";
 import { generateSingleEliminationFixtures } from "./fixture-engine-se";
 import { generateRoundRobinFixtures } from "./fixture-engine-rr";
 import { generateDoubleEliminationFixtures } from "./fixture-engine-de";
+import { createNotification } from "../services/notifications";
 import { validateGameScore } from "./scoring";
 import { advanceSingleEliminationWinner, computeRoundRobinStandings } from "./progression";
 
@@ -203,6 +204,17 @@ routes.post(
       } else {
         return c.json({ error: `Unsupported tournament format: ${tournament.format}` }, 400);
       }
+
+      createNotification({
+        organisationId: c.req.param("organisationId"),
+        targetRole: "all",
+        type: "tournament_update",
+        title: `Fixtures Generated: ${tournament.name}`,
+        message: `Tournament brackets and matches are now live. Check your schedule.`,
+        actionPage: "Tournaments",
+        actionLabel: "View Brackets",
+        actionPayload: { tournamentId },
+      }).catch(() => {});
 
       return c.json(
         {
@@ -771,6 +783,17 @@ routes.post(
         return c.json({ error: result.error }, result.status);
       }
 
+      createNotification({
+        organisationId,
+        targetRole: "referee",
+        type: "match_assignment",
+        title: "Match Score Submitted",
+        message: `Score submitted for Match. Verification review required.`,
+        actionPage: "Matches",
+        actionLabel: "Verify Score",
+        actionPayload: { tournamentId, matchId },
+      }).catch(() => {});
+
       return c.json({ result: result.result });
     } catch (error) {
       const message = error instanceof Error ? error.message : "Result submission failed.";
@@ -922,6 +945,17 @@ routes.post(
       if ("error" in outcome) {
         return c.json({ error: outcome.error }, outcome.status);
       }
+
+      createNotification({
+        organisationId: c.req.param("organisationId"),
+        targetRole: "all",
+        type: "match_verified",
+        title: "Match Result Verified",
+        message: "Match result confirmed by official tournament staff. Standings updated.",
+        actionPage: "Matches",
+        actionLabel: "View Results",
+        actionPayload: { tournamentId, matchId },
+      }).catch(() => {});
 
       return c.json({
         message: outcome.message,
@@ -1302,6 +1336,18 @@ routes.post(
       });
 
       if ("error" in outcome) return c.json({ error: outcome.error }, outcome.status);
+
+      createNotification({
+        organisationId,
+        targetRole: "referee",
+        type: "dispute_update",
+        title: "Match Dispute Flagged",
+        message: `Dispute flagged: ${disputeReason}. Staff investigation requested.`,
+        actionPage: "Matches",
+        actionLabel: "Review Dispute",
+        actionPayload: { tournamentId, matchId },
+      }).catch(() => {});
+
       return c.json({ message: outcome.message });
     } catch (error) {
       const message = error instanceof Error ? error.message : "Dispute recording failed.";
@@ -1334,7 +1380,6 @@ routes.post(
     }
 
     const resolutionNotes = body.resolution.trim();
-    const organisationId = c.get("organisation").id;
 
     try {
       const outcome = await db.transaction(async (tx) => {
@@ -1378,6 +1423,18 @@ routes.post(
       });
 
       if ("error" in outcome) return c.json({ error: outcome.error }, outcome.status);
+
+      createNotification({
+        organisationId: c.req.param("organisationId"),
+        targetRole: "all",
+        type: "dispute_update",
+        title: "Dispute Resolved",
+        message: `Dispute has been resolved: ${resolutionNotes}.`,
+        actionPage: "Matches",
+        actionLabel: "View Match",
+        actionPayload: { tournamentId, matchId },
+      }).catch(() => {});
+
       return c.json({ message: outcome.message });
     } catch (error) {
       const message = error instanceof Error ? error.message : "Dispute resolution failed.";

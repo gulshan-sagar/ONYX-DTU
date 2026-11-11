@@ -11,7 +11,6 @@ import {
   X,
   RefreshCw,
   Trophy,
-  Activity,
   Layers,
   ShieldCheck,
   Radio,
@@ -20,7 +19,6 @@ import {
 import { resolveAvatarSrc } from "../profile/avatarPresets";
 import { openPlayerProfile } from "../profile/playerProfileStore";
 import { soundFX } from "../audio/soundFX";
-import { useTheme } from "../theme/ThemeContext";
 import { canVerifyMatches } from "../auth/permissions";
 
 interface Participant {
@@ -90,7 +88,6 @@ export function MatchesView({
   initialMatchId,
 }: MatchesViewProps) {
   const canVerify = canVerifyMatches(userRole);
-  const { setGameTheme } = useTheme();
   const [tournaments, setTournaments] = useState<Tournament[]>([]);
   const [selectedTournamentId, setSelectedTournamentId] = useState<string>(initialTournamentId || "");
   const [matches, setMatches] = useState<Match[]>([]);
@@ -117,13 +114,6 @@ export function MatchesView({
   const [activeActionTab, setActiveActionTab] = useState<"score" | "schedule" | "walkover" | "dispute">("score");
 
   const currentTournament = tournaments.find((t) => t.id === selectedTournamentId);
-
-  // Sync game theme with selected tournament
-  useEffect(() => {
-    if (currentTournament?.game) {
-      setGameTheme(currentTournament.game as any);
-    }
-  }, [currentTournament?.id, currentTournament?.game, setGameTheme]);
 
   const api = async (path: string, options: RequestInit = {}) => {
     const res = await fetch(`${apiUrl}/api/organisations/${organisationId}${path}`, {
@@ -253,7 +243,7 @@ export function MatchesView({
 
   // Action handlers
   const handleSchedule = async () => {
-    if (!activeMatch) return;
+    if (!activeMatch || !canVerify) return;
     try {
       setActionLoading(true);
       await api(`/tournaments/${selectedTournamentId}/matches/${activeMatch.id}/schedule`, {
@@ -272,7 +262,7 @@ export function MatchesView({
   };
 
   const handleStartMatch = async () => {
-    if (!activeMatch) return;
+    if (!activeMatch || !canVerify) return;
     try {
       setActionLoading(true);
       await api(`/tournaments/${selectedTournamentId}/matches/${activeMatch.id}/start`, { method: "POST" });
@@ -326,7 +316,7 @@ export function MatchesView({
   };
 
   const handleVerifyResult = async () => {
-    if (!activeMatch) return;
+    if (!activeMatch || !canVerify) return;
     try {
       setActionLoading(true);
       const res = await api(`/tournaments/${selectedTournamentId}/matches/${activeMatch.id}/verify-result`, {
@@ -347,7 +337,7 @@ export function MatchesView({
   };
 
   const handleWalkover = async () => {
-    if (!activeMatch || !walkoverWinnerId) return;
+    if (!activeMatch || !walkoverWinnerId || !canVerify) return;
     try {
       setActionLoading(true);
       await api(`/tournaments/${selectedTournamentId}/matches/${activeMatch.id}/walkover`, {
@@ -923,7 +913,15 @@ export function MatchesView({
             }
           }}
         >
-          <div className="bg-[var(--onyx-bg-surface)] border border-[var(--onyx-border-strong)] rounded-2xl w-full max-w-xl max-h-[90vh] overflow-y-auto shadow-[var(--onyx-shadow-modal)] p-6 space-y-5 text-[var(--onyx-text-primary)] onyx-modal-panel">
+          <div
+            className="border border-white/15 rounded-3xl w-full max-w-xl max-h-[90vh] overflow-y-auto shadow-2xl p-6 space-y-5 text-[var(--onyx-text-primary)] onyx-modal-panel"
+            style={{
+              background: "linear-gradient(165deg, rgba(16, 25, 38, 0.52) 0%, rgba(10, 16, 25, 0.38) 100%)",
+              backdropFilter: "blur(24px) saturate(190%)",
+              WebkitBackdropFilter: "blur(24px) saturate(190%)",
+              boxShadow: "0 24px 64px -10px rgba(0, 0, 0, 0.70), 0 0 32px var(--theme-glow, rgba(255, 38, 63, 0.20)), inset 0 1.5px 1.5px rgba(255, 255, 255, 0.28), inset 0 -1.5px 2px rgba(0, 0, 0, 0.45)",
+            }}
+          >
             {/* Modal Header */}
             <div className="flex items-start justify-between pb-3.5 border-b border-[var(--onyx-border)]">
               <div>

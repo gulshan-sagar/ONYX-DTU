@@ -1,15 +1,11 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef } from "react";
 import {
   Download,
   Share2,
   Check,
   X,
   Sparkles,
-  Trophy,
-  Zap,
-  ShieldCheck,
   Copy,
-  ExternalLink,
 } from "lucide-react";
 import { MatchAnalysisResult } from "./gemmaAiService";
 import { soundFX } from "../audio/soundFX";
@@ -20,7 +16,7 @@ interface MatchCardModalProps {
   onClose: () => void;
 }
 
-export function MatchCardModal({ data, playerName, onClose }: MatchCardModalProps) {
+export function MatchCardModal({ data, playerName: _playerName, onClose }: MatchCardModalProps) {
   const [downloading, setDownloading] = useState(false);
   const [copied, setCopied] = useState(false);
   const cardRef = useRef<HTMLDivElement>(null);
@@ -234,7 +230,13 @@ export function MatchCardModal({ data, playerName, onClose }: MatchCardModalProp
       {/* Hidden offscreen canvas for crisp 1200x675 export */}
       <canvas ref={canvasRef} className="hidden" />
 
-      <div className="relative w-full max-w-2xl rounded-2xl border border-[var(--onyx-border-strong)] bg-[var(--onyx-bg-surface)] p-6 shadow-[var(--onyx-shadow-modal)] onyx-modal-panel space-y-5 overflow-hidden">
+      <div className="relative w-full max-w-2xl rounded-3xl border border-white/15 p-6 shadow-2xl onyx-modal-panel space-y-5 overflow-hidden"
+        style={{
+          background: "linear-gradient(165deg, rgba(16, 25, 38, 0.52) 0%, rgba(10, 16, 25, 0.38) 100%)",
+          backdropFilter: "blur(24px) saturate(190%)",
+          WebkitBackdropFilter: "blur(24px) saturate(190%)",
+          boxShadow: "0 24px 64px -10px rgba(0, 0, 0, 0.70), 0 0 32px var(--theme-glow, rgba(255, 38, 63, 0.20)), inset 0 1.5px 1.5px rgba(255, 255, 255, 0.28), inset 0 -1.5px 2px rgba(0, 0, 0, 0.45)",
+        }}>
         {/* Modal Top Bar */}
         <div className="flex items-center justify-between border-b border-[var(--onyx-border)] pb-3">
           <div className="flex items-center gap-2.5">

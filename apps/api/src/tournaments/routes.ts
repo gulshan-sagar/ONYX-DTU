@@ -9,6 +9,7 @@ import {
   teams,
   tournamentRegistrations,
   tournaments,
+  type Tournament,
 } from "@onyx/db";
 import { auth } from "../auth";
 import { requireOrganisationRole } from "../auth/permissions";
@@ -25,6 +26,7 @@ import {
   parseOptionalDate,
   slugifyTournamentName,
 } from "./validation";
+import { createNotification } from "../services/notifications";
 
 const routes = new Hono();
 const orgMembers = requireOrganisationRole(ALL_ORGANISATION_ROLES);
@@ -205,6 +207,17 @@ routes.post("/:organisationId/teams/:teamId/members", orgMembers, async (c) => {
         role: "member",
       })
       .returning();
+
+    createNotification({
+      userId: memberUserId,
+      organisationId,
+      type: "team_invite",
+      title: `Added to Team ${team.name}`,
+      message: `You were added to ${team.name} roster by team captain. Check your team status.`,
+      actionPage: "Players",
+      actionLabel: "View Team",
+      actionPayload: { teamId: team.id, tab: "players" },
+    }).catch(() => {});
 
     return c.json({ member }, 201);
   } catch (error) {
@@ -560,6 +573,19 @@ routes.post("/:organisationId/tournaments", organisers, async (c) => {
       })
       .returning();
 
+    if (tournament.status === "registration_open") {
+      createNotification({
+        organisationId: tournament.organisationId,
+        targetRole: "all",
+        type: "tournament_update",
+        title: `Tournament Open: ${tournament.name}`,
+        message: `Registrations are now live for ${tournament.name} (${tournament.game.toUpperCase()}). Secure your bracket spot!`,
+        actionPage: "Tournaments",
+        actionLabel: "View Brackets",
+        actionPayload: { tournamentId: tournament.id },
+      }).catch(() => {});
+    }
+
     return c.json({ tournament }, 201);
   } catch (error) {
     if (isUniqueViolation(error)) {
@@ -577,10 +603,17 @@ routes.post("/:organisationId/tournaments", organisers, async (c) => {
 
 // Organisation members can view tournaments belonging to their organisation.
 routes.get("/:organisationId/tournaments", orgMembers, async (c) => {
+  const actor = c.get("organisationMembership");
+  const isStaff = ["owner", "admin", "organiser"].includes(actor.role);
+  const conditions = [eq(tournaments.organisationId, c.get("organisation").id)];
+  if (!isStaff) {
+    conditions.push(ne(tournaments.status, "draft"));
+  }
+
   const result = await db
     .select()
     .from(tournaments)
-    .where(eq(tournaments.organisationId, c.get("organisation").id))
+    .where(and(...conditions))
     .orderBy(desc(tournaments.createdAt));
 
   return c.json({ tournaments: result });
@@ -649,6 +682,7 @@ routes.get(
 // Locking the tournament row serialises capacity checks for concurrent submissions.
 routes.post(
   "/:organisationId/tournaments/:tournamentId/register",
+  orgMembers,
   async (c) => {
     const session = await getSession(c.req.raw.headers);
     if (!session) {
@@ -855,6 +889,7 @@ routes.post(
 
         return {
           registration: created,
+          tournament,
           status: isFull ? (202 as const) : (201 as const),
         };
       });
@@ -862,6 +897,19 @@ routes.post(
       if ("error" in registration) {
         return c.json({ error: registration.error }, registration.status);
       }
+
+      const reg = registration.registration;
+      const targetTournament = registration.tournament;
+      createNotification({
+        userId: session.user.id,
+        organisationId: targetTournament.organisationId,
+        type: "registration",
+        title: `Registration ${reg.status === "confirmed" ? "Confirmed" : "Waitlisted"}`,
+        message: `You are registered for ${targetTournament.name}. Entry type: ${reg.entryType}. Status: ${reg.status}.`,
+        actionPage: "Tournaments",
+        actionLabel: "View Tournament",
+        actionPayload: { tournamentId: targetTournament.id, registrationId: reg.id },
+      }).catch(() => {});
 
       return c.json(
         { registration: registration.registration },

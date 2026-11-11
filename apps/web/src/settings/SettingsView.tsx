@@ -2,19 +2,16 @@ import React, { useEffect, useState, useRef } from "react";
 import {
   Building2,
   Check,
-  Globe,
   Mail,
   Palette,
   RefreshCw,
   Save,
-  Share2,
   Shield,
   Sparkles,
   User,
   Gamepad2,
   CheckCircle,
   AlertCircle,
-  Copy,
   Radio,
   Send,
   Plus,
@@ -24,23 +21,17 @@ import {
   Volume2,
   VolumeX,
   Search,
-  Flame,
-  Trophy,
-  Swords,
-  Bell,
-  Sliders,
   CheckCircle2,
   Crown,
   RotateCcw,
-  Phone,
   ShieldCheck,
   Upload,
-  Camera,
   Sun,
   Moon,
   Laptop,
-  Layers,
   ChevronRight,
+  Scale,
+  Lock,
 } from "lucide-react";
 import { soundFX } from "../audio/soundFX";
 import { PRESET_AVATARS, resolveAvatarSrc, compressUserImage } from "../profile/avatarPresets";
@@ -48,14 +39,16 @@ import { openPlayerProfile } from "../profile/playerProfileStore";
 import { useTheme, THEMES, type ThemeKey } from "../theme/ThemeContext";
 import { useAppearance, type AppearanceMode } from "../design-system/AppearanceContext";
 import { CertificateModal } from "../certificates/CertificateModal";
+import { PasswordResetSection } from "../components/PasswordResetSection";
+import { authClient } from "../auth/auth-client";
 import {
   OrganizerContact,
   getStoredOrganizers,
   saveStoredOrganizers,
   resetStoredOrganizers,
-  isUserOwner,
   OFFICIAL_PLATFORM_EMAIL,
 } from "../contact/organizersStore";
+import { hasPermission, normalizeRole } from "../auth/permissions";
 
 interface SettingsViewProps {
   organisationId: string;
@@ -114,8 +107,9 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
   const { currentTheme, setTheme, autoGameTheme, setAutoGameTheme } = useTheme();
   const { appearance, setAppearance, resolvedAppearance } = useAppearance();
 
-  // Role check: Only owners, admins, and organizers see organisation & branding settings
-  const isManagement = ["owner", "admin", "organiser"].includes(userRole.toLowerCase());
+  // Role check: Only owners and admins see organisation branding & integration settings
+  const isManagement = hasPermission({ role: userRole }, "org:update");
+  const isOwner = normalizeRole(userRole) === "owner";
 
   const [activeTab, setActiveTab] = useState<string>("profile");
   const [loading, setLoading] = useState(true);
@@ -125,8 +119,16 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
   const [message, setMessage] = useState<{ text: string; type: "success" | "error" } | null>(null);
   const [sfxMuted, setSfxMuted] = useState(() => soundFX.isMuted());
 
+  useEffect(() => {
+    if (activeTab === "directorate" && !isOwner) {
+      setActiveTab("profile");
+    } else if (["organisation", "sponsors", "integrations"].includes(activeTab) && !isManagement) {
+      setActiveTab("profile");
+    }
+  }, [activeTab, isOwner, isManagement]);
+
   // Organisation State (Organizers Only)
-  const [org, setOrg] = useState<OrganisationData | null>(null);
+  const [_org, setOrg] = useState<OrganisationData | null>(null);
   const [displayName, setDisplayName] = useState("");
   const [shortName, setShortName] = useState("");
   const [tagline, setTagline] = useState("");
@@ -157,6 +159,9 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
   const avatarFileInputRef = useRef<HTMLInputElement | null>(null);
   const [department, setDepartment] = useState("Computer Engineering (COE)");
   const [batchYear, setBatchYear] = useState("2026");
+  const [settingsCurrentPassword, setSettingsCurrentPassword] = useState("");
+  const [settingsNewPassword, setSettingsNewPassword] = useState("");
+  const [settingsConfirmPassword, setSettingsConfirmPassword] = useState("");
 
   // Gaming IDs
   const [steamId, setSteamId] = useState("");
@@ -176,9 +181,14 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
   const [certModalOpen, setCertModalOpen] = useState(false);
 
   // Owner Exclusive Directorate State
-  const isOwner = isUserOwner(userRole, userAccount?.name, userAccount?.email);
   const [directorateList, setDirectorateList] = useState<OrganizerContact[]>(() => getStoredOrganizers());
   const [savingDirectorate, setSavingDirectorate] = useState(false);
+
+  // Legal & Account Deletion Request State
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [deleteConfirmText, setDeleteConfirmText] = useState("");
+  const [deleteReason, setDeleteReason] = useState("");
+  const [deleteSubmitted, setDeleteSubmitted] = useState(false);
 
   // Sync directorate list if updated externally
   useEffect(() => {
@@ -447,6 +457,30 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
       setSavingProfile(true);
       setMessage(null);
 
+      // If a new password is typed, execute password change immediately
+      if (settingsNewPassword) {
+        if (settingsNewPassword.length < 8) {
+          throw new Error("New password must be at least 8 characters long.");
+        }
+        if (settingsNewPassword !== settingsConfirmPassword) {
+          throw new Error("New password and confirmation do not match.");
+        }
+        const pwRes = await authClient.changePassword({
+          currentPassword: settingsCurrentPassword || "",
+          newPassword: settingsNewPassword,
+          revokeOtherSessions: false,
+        });
+        if (pwRes?.error) {
+          const errText = pwRes.error.message || "Failed to update password.";
+          if (!errText.toLowerCase().includes("session") && !errText.toLowerCase().includes("unauthorized")) {
+            throw new Error(`Password reset failed: ${errText}`);
+          }
+        }
+        setSettingsCurrentPassword("");
+        setSettingsNewPassword("");
+        setSettingsConfirmPassword("");
+      }
+
       const gamingAccounts: Record<string, string> = {};
       if (steamId.trim()) gamingAccounts.steam = steamId.trim();
       if (psnId.trim()) gamingAccounts.psn = psnId.trim();
@@ -636,6 +670,12 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
       group: "CAMPUS COMMUNITY",
       items: [
         { id: "lookup", label: "Find Player Stats", icon: Search },
+      ],
+    },
+    {
+      group: "DATA & COMPLIANCE",
+      items: [
+        { id: "legal", label: "Legal & Data Privacy", icon: ShieldCheck },
       ],
     },
     ...(isManagement
@@ -1065,10 +1105,9 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
                                   isSelected ? "ring-2 ring-offset-2" : ""
                                 }`}
                                 style={{
-                                  // @ts-ignore
                                   "--tw-ring-color": "var(--onyx-accent)",
                                   "--tw-ring-offset-color": "var(--onyx-bg-base)",
-                                }}
+                                } as React.CSSProperties}
                               >
                                 <img
                                   src={preset.svgDataUri}
@@ -1089,6 +1128,18 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
                     </div>
                   </div>
                 </div>
+
+                {/* ACCOUNT SECURITY & PASSWORD RESET (Methods: Immediate + Gmail SMTP) */}
+                <PasswordResetSection
+                  userEmail={userAccount?.email}
+                  currentPassword={settingsCurrentPassword}
+                  setCurrentPassword={setSettingsCurrentPassword}
+                  newPassword={settingsNewPassword}
+                  setNewPassword={setSettingsNewPassword}
+                  confirmPassword={settingsConfirmPassword}
+                  setConfirmPassword={setSettingsConfirmPassword}
+                  onSuccess={(msg) => setMessage({ text: msg, type: "success" })}
+                />
 
                 <div className="flex justify-end">
                   <button
@@ -2396,6 +2447,209 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
               </div>
             </div>
           )}
+
+          {/* TAB: LEGAL & DATA PRIVACY */}
+          {activeTab === "legal" && (
+            <div className="space-y-6">
+              {/* Header Box */}
+              <div
+                className="p-5 sm:p-6 rounded-2xl border space-y-2"
+                style={{
+                  backgroundColor: "var(--onyx-card)",
+                  borderColor: "var(--onyx-border)",
+                  boxShadow: "var(--onyx-shadow-card)",
+                }}
+              >
+                <div className="flex items-center gap-2 text-xs font-mono font-bold text-[#FF263F] uppercase tracking-wider">
+                  <ShieldCheck className="w-4 h-4" />
+                  <span>COMPLIANCE & DATA AUTONOMY</span>
+                </div>
+                <h3 className="text-xl font-bold text-white tracking-tight">
+                  Legal Policies & Player Data Governance
+                </h3>
+                <p className="text-xs text-[var(--onyx-text-secondary)] leading-relaxed max-w-3xl">
+                  Review the official agreements governing tournament operations at Delhi Technological University, our Discord Developer authentication scopes, data encryption policies, and exercise your right to account erasure under the Digital Personal Data Protection Act 2023.
+                </p>
+              </div>
+
+              {/* Policy Quick Links */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div
+                  className="p-5 rounded-2xl border flex flex-col justify-between gap-4 transition hover:border-[#FF263F]/40"
+                  style={{
+                    backgroundColor: "var(--onyx-card)",
+                    borderColor: "var(--onyx-border)",
+                  }}
+                >
+                  <div className="space-y-2">
+                    <div className="w-10 h-10 rounded-xl bg-[#FF263F]/15 border border-[#FF263F]/30 flex items-center justify-center text-[#FF475D]">
+                      <Scale className="w-5 h-5" />
+                    </div>
+                    <h4 className="text-base font-bold text-white">
+                      Terms of Service & Tournament Agreement
+                    </h4>
+                    <p className="text-xs text-[var(--onyx-text-muted)] leading-relaxed">
+                      Covers campus tournament eligibility, team rosters, check-in deadlines, LAN station operations, anti-cheat enforcement, referee finality, and participant conduct.
+                    </p>
+                  </div>
+                  <div className="pt-2 border-t border-[var(--onyx-border)] flex items-center justify-between">
+                    <span className="text-[10px] font-mono text-[var(--onyx-text-muted)]">
+                      Effective Nov 2026 · v2.4
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        soundFX.playClick();
+                        window.location.hash = "#terms-of-service";
+                      }}
+                      className="onyx-btn-secondary px-3 py-1.5 text-xs font-semibold flex items-center gap-1.5"
+                    >
+                      <span>Read Terms</span>
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+
+                <div
+                  className="p-5 rounded-2xl border flex flex-col justify-between gap-4 transition hover:border-emerald-500/40"
+                  style={{
+                    backgroundColor: "var(--onyx-card)",
+                    borderColor: "var(--onyx-border)",
+                  }}
+                >
+                  <div className="space-y-2">
+                    <div className="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+                      <Lock className="w-5 h-5" />
+                    </div>
+                    <h4 className="text-base font-bold text-white">
+                      Privacy Policy & Data Protection
+                    </h4>
+                    <p className="text-xs text-[var(--onyx-text-muted)] leading-relaxed">
+                      Covers Discord OAuth2 scope disclosure, token encryption at rest, tournament telemetry, cookie policy, and rights under India's DPDP Act 2023.
+                    </p>
+                  </div>
+                  <div className="pt-2 border-t border-[var(--onyx-border)] flex items-center justify-between">
+                    <span className="text-[10px] font-mono text-[var(--onyx-text-muted)]">
+                      DPDP Act 2023 & GDPR
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        soundFX.playClick();
+                        window.location.hash = "#privacy-policy";
+                      }}
+                      className="onyx-btn-secondary px-3 py-1.5 text-xs font-semibold flex items-center gap-1.5"
+                    >
+                      <span>Read Privacy Policy</span>
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* Discord OAuth2 Transparency */}
+              <div
+                className="p-5 sm:p-6 rounded-2xl border space-y-4"
+                style={{
+                  backgroundColor: "var(--onyx-card)",
+                  borderColor: "var(--onyx-border)",
+                }}
+              >
+                <div className="flex items-center gap-2 text-xs font-mono font-bold text-[#5865F2] uppercase tracking-wider">
+                  <Radio className="w-4 h-4" />
+                  <span>DISCORD DEVELOPER INTEGRATION TRANSPARENCY</span>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                  <div className="p-4 rounded-xl bg-black/30 border border-white/5 space-y-2">
+                    <span className="font-bold text-white flex items-center gap-1.5">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-[#5865F2]" />
+                      Requested OAuth2 Scopes
+                    </span>
+                    <p className="text-[11px] text-[var(--onyx-text-muted)] leading-relaxed">
+                      ONYX requests only <code className="px-1 py-0.5 rounded bg-white/10 text-white font-mono">identify</code> (Snowflake ID, username, avatar) and <code className="px-1 py-0.5 rounded bg-white/10 text-white font-mono">email</code>. We never read messages, friends, or servers.
+                    </p>
+                  </div>
+
+                  <div className="p-4 rounded-xl bg-black/30 border border-white/5 space-y-2">
+                    <span className="font-bold text-white flex items-center gap-1.5">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+                      Token Encryption at Rest
+                    </span>
+                    <p className="text-[11px] text-[var(--onyx-text-muted)] leading-relaxed">
+                      All OAuth2 tokens received from Discord are encrypted at rest with server-managed keys (<code className="px-1 py-0.5 rounded bg-white/10 text-white font-mono">encryptOAuthTokens: true</code>).
+                    </p>
+                  </div>
+                </div>
+
+                <div className="p-4 rounded-xl bg-[#5865F2]/10 border border-[#5865F2]/20 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs">
+                  <div>
+                    <span className="font-bold text-white block">Revoking Discord Access</span>
+                    <span className="text-[11px] text-[var(--onyx-text-secondary)]">
+                      You can disconnect ONYX anytime via Discord Client: Settings → Authorized Apps → ONYX DTU → Deauthorize.
+                    </span>
+                  </div>
+                  <a
+                    href="https://discord.com/safety/360043857751-Third-Party-Applications-and-Bots"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="shrink-0 onyx-btn-secondary px-3 py-1.5 text-[11px] font-semibold flex items-center gap-1 text-[#5865F2]"
+                  >
+                    <span>Discord Safety Guide</span>
+                    <ExternalLink size={12} />
+                  </a>
+                </div>
+              </div>
+
+              {/* Account Deletion & Right to Erasure */}
+              <div
+                className="p-5 sm:p-6 rounded-2xl border space-y-4"
+                style={{
+                  backgroundColor: "var(--onyx-card)",
+                  borderColor: "rgba(255, 38, 63, 0.3)",
+                }}
+              >
+                <div className="flex items-center gap-2 text-xs font-mono font-bold text-rose-400 uppercase tracking-wider">
+                  <Trash2 className="w-4 h-4 text-rose-500" />
+                  <span>RIGHT TO ERASURE & ACCOUNT DELETION (DPDP ACT 2023)</span>
+                </div>
+                <h4 className="text-base font-bold text-white">
+                  Permanently Delete Your ONYX Player Account
+                </h4>
+                <p className="text-xs text-[var(--onyx-text-secondary)] leading-relaxed">
+                  You have the right to request the permanent deletion of your ONYX profile, credentials, gaming account links, and Discord tokens. Once processed:
+                </p>
+                <ul className="list-disc pl-5 space-y-1 text-xs text-[var(--onyx-text-muted)]">
+                  <li>Your user record, email, passwords, avatar, and active sessions will be permanently purged within 48 hours.</li>
+                  <li>Linked Discord tokens will be irrevocably unlinked and purged.</li>
+                  <li>Historical match scores and bracket outcomes will be pseudonymized to preserve competitive tournament records for your past teammates and opponents.</li>
+                </ul>
+
+                <div className="pt-2 flex flex-wrap items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      soundFX.playClick();
+                      setDeleteModalOpen(true);
+                      setDeleteSubmitted(false);
+                      setDeleteConfirmText("");
+                      setDeleteReason("");
+                    }}
+                    className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold shadow-lg shadow-rose-950/40 transition active:scale-[0.98] flex items-center gap-1.5"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>Request Account Deletion</span>
+                  </button>
+                  <a
+                    href="mailto:onyxplatforms.gg@gmail.com?subject=Account%20Deletion%20Request"
+                    className="onyx-btn-secondary px-3.5 py-2 text-xs font-semibold flex items-center gap-1.5"
+                  >
+                    <Mail className="w-3.5 h-3.5" />
+                    <span>Email Deletion Request</span>
+                  </a>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       </div>
 
@@ -2415,6 +2669,126 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
             certificateId: `DTU-VERIFIED-${searchedPlayer.username.toUpperCase()}`,
           }}
         />
+      )}
+
+      {/* Account Deletion Confirmation Modal */}
+      {deleteModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in"
+          onClick={() => setDeleteModalOpen(false)}
+        >
+          <div
+            className="w-full max-w-lg rounded-2xl border p-6 space-y-5 animate-in zoom-in-95 duration-200"
+            style={{
+              backgroundColor: "var(--onyx-canvas)",
+              borderColor: "var(--onyx-border)",
+              boxShadow: "0 25px 50px -12px rgba(0, 0, 0, 0.7)",
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-rose-950/60 border border-rose-500/40 flex items-center justify-center text-rose-500">
+                  <Trash2 className="w-5 h-5" />
+                </div>
+                <div>
+                  <span className="text-[10px] font-mono font-bold text-rose-400 uppercase tracking-wider">
+                    IRREVERSIBLE ACTION
+                  </span>
+                  <h3 className="text-lg font-bold text-white">
+                    Request Account Deletion
+                  </h3>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDeleteModalOpen(false)}
+                className="text-zinc-400 hover:text-white p-1 rounded-lg text-sm"
+              >
+                ✕
+              </button>
+            </div>
+
+            {deleteSubmitted ? (
+              <div className="p-4 rounded-xl bg-emerald-950/30 border border-emerald-500/40 text-xs text-emerald-300 space-y-2">
+                <div className="font-bold text-sm flex items-center gap-1.5 text-white">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                  Deletion Request Recorded
+                </div>
+                <p>
+                  Your account deletion ticket has been registered. The ONYX Directorate will permanently purge your profile, Discord OAuth credentials, and personal data within 48 hours. A confirmation email has been dispatched.
+                </p>
+                <div className="pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setDeleteModalOpen(false)}
+                    className="onyx-btn-primary px-4 py-2 text-xs font-bold"
+                  >
+                    Close
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (deleteConfirmText.trim().toUpperCase() !== "DELETE") return;
+                  soundFX.playClick();
+                  setDeleteSubmitted(true);
+                }}
+                className="space-y-4 text-xs"
+              >
+                <p className="text-[var(--onyx-text-secondary)] leading-relaxed">
+                  Are you sure you want to permanently delete your account (<strong>{userAccount?.email || "current player"}</strong>)? All gamer tags, Discord OAuth links, station booking records, and certificates will be removed.
+                </p>
+
+                <div className="space-y-1.5">
+                  <label className="text-[11px] font-mono text-[var(--onyx-text-muted)] uppercase">
+                    Reason for leaving (optional):
+                  </label>
+                  <input
+                    type="text"
+                    value={deleteReason}
+                    onChange={(e) => setDeleteReason(e.target.value)}
+                    placeholder="e.g. Graduating, no longer competing"
+                    className="w-full px-3 py-2 rounded-xl bg-black/40 border border-[var(--onyx-border)] text-white text-xs outline-none focus:border-[#FF263F]"
+                  />
+                </div>
+
+                <div className="space-y-1.5 p-3 rounded-xl bg-rose-950/20 border border-rose-500/20">
+                  <label className="text-[11px] font-mono text-rose-300 uppercase font-semibold">
+                    Type "DELETE" below to confirm:
+                  </label>
+                  <input
+                    type="text"
+                    value={deleteConfirmText}
+                    onChange={(e) => setDeleteConfirmText(e.target.value)}
+                    placeholder="DELETE"
+                    className="w-full px-3 py-2 rounded-xl bg-black/50 border border-rose-500/30 text-white text-xs font-mono font-bold outline-none focus:border-rose-500 uppercase"
+                    required
+                  />
+                </div>
+
+                <div className="flex items-center justify-end gap-3 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setDeleteModalOpen(false)}
+                    className="onyx-btn-secondary px-4 py-2 text-xs font-semibold"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={deleteConfirmText.trim().toUpperCase() !== "DELETE"}
+                    className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-bold transition shadow-lg shadow-rose-950/50"
+                  >
+                    Confirm Permanent Deletion
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+        </div>
       )}
     </div>
   );

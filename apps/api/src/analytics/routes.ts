@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, inArray } from "drizzle-orm";
 import {
   db,
   events,
@@ -15,7 +15,7 @@ import {
   tournaments,
   user,
 } from "@onyx/db";
-import { requireOrganisationRole } from "../auth/permissions";
+import { requireOrganisationPermission, requireOrganisationRole } from "../auth/permissions";
 import { auth } from "../auth";
 import {
   ALL_ORGANISATION_ROLES,
@@ -23,15 +23,22 @@ import {
   isUuid,
 } from "../auth/role-policy";
 import { computeRoundRobinStandings } from "../tournaments/progression";
+import { createNotification } from "../services/notifications";
 
 const routes = new Hono();
-const orgMembers = requireOrganisationRole(ALL_ORGANISATION_ROLES);
-const matchStaff = requireOrganisationRole(MATCH_STAFF_ROLES);
+const viewOrg = requireOrganisationPermission("org:view");
+const viewOperational = requireOrganisationPermission("analytics:view_operational");
+const verifyMatchAi = requireOrganisationPermission("analytics:match_verify_ai");
+const viewAnalytics = requireOrganisationPermission(
+  ["analytics:view_executive", "analytics:view_operational"],
+  { requireAll: false },
+);
 
 // ── Overview & Analytics Aggregates ─────────────────────────────────────
 
-routes.get("/:organisationId/analytics/overview", orgMembers, async (c) => {
+routes.get("/:organisationId/analytics/overview", viewAnalytics, async (c) => {
   const orgId = c.get("organisation").id;
+  const isExecutive = c.get("hasPermission")("analytics:view_executive");
 
   // 1. Events Counts
   const orgEvents = await db
@@ -185,26 +192,45 @@ routes.get("/:organisationId/analytics/overview", orgMembers, async (c) => {
     }),
   );
 
+  if (isExecutive) {
+    return c.json({
+      counts: {
+        activeEvents: activeEventsCount,
+        totalEvents: orgEvents.length,
+        registeredPlayers: registeredUserIds.size,
+        liveTournaments: liveTourneysCount,
+        totalTournaments: orgTourneys.length,
+        totalMatches: totalMatchesCount,
+        completedMatches: completedMatchesCount,
+        inProgressMatches: inProgressMatchesCount,
+      },
+      stations: stationsSummary,
+      recentEvents: orgEvents.slice(0, 5),
+      upcomingMatches: enrichedUpcoming,
+      isExecutive: true,
+    });
+  }
+
+  // Limited operational report for operational staff
   return c.json({
     counts: {
       activeEvents: activeEventsCount,
-      totalEvents: orgEvents.length,
-      registeredPlayers: registeredUserIds.size,
+      totalEvents: orgEvents.filter((e) => e.status !== "draft").length,
       liveTournaments: liveTourneysCount,
-      totalTournaments: orgTourneys.length,
+      totalTournaments: orgTourneys.filter((t) => t.status !== "draft").length,
       totalMatches: totalMatchesCount,
       completedMatches: completedMatchesCount,
       inProgressMatches: inProgressMatchesCount,
     },
     stations: stationsSummary,
-    recentEvents: orgEvents.slice(0, 5),
     upcomingMatches: enrichedUpcoming,
+    isExecutive: false,
   });
 });
 
 // ── Champion Podium & Final Rankings ────────────────────────────────────
 
-routes.get("/:organisationId/tournaments/:tournamentId/podium", orgMembers, async (c) => {
+routes.get("/:organisationId/tournaments/:tournamentId/podium", viewOrg, async (c) => {
   const orgId = c.get("organisation").id;
   const tournamentId = c.req.param("tournamentId");
   if (!isUuid(tournamentId)) return c.json({ error: "Invalid tournament UUID" }, 400);
@@ -410,7 +436,7 @@ routes.get("/:organisationId/tournaments/:tournamentId/podium", orgMembers, asyn
 
 // ── Tournament Export Report (CSV / JSON Ready) ─────────────────────────
 
-routes.get("/:organisationId/tournaments/:tournamentId/report", matchStaff, async (c) => {
+routes.get("/:organisationId/tournaments/:tournamentId/report", viewOperational, async (c) => {
   const orgId = c.get("organisation").id;
   const tournamentId = c.req.param("tournamentId");
   if (!isUuid(tournamentId)) return c.json({ error: "Invalid tournament UUID" }, 400);
@@ -473,7 +499,7 @@ routes.get("/:organisationId/tournaments/:tournamentId/report", matchStaff, asyn
 
 // ── Campus Power Rankings & Elo Leaderboard ─────────────────────────────
 
-routes.get("/:organisationId/leaderboard", orgMembers, async (c) => {
+routes.get("/:organisationId/leaderboard", viewOrg, async (c) => {
   const orgId = c.get("organisation").id;
   const game = c.req.query("game");
 
@@ -678,7 +704,7 @@ routes.get("/:organisationId/leaderboard", orgMembers, async (c) => {
 
 // ── Match Screenshot AI Verification & Elo Sync ──────────────────────────
 
-routes.post("/:organisationId/analyzer/verify-match", orgMembers, async (c) => {
+routes.post("/:organisationId/analyzer/verify-match", verifyMatchAi, async (c) => {
   const session = await auth.api.getSession({ headers: c.req.raw.headers });
   if (!session) return c.json({ error: "Authentication required" }, 401);
 
@@ -734,6 +760,17 @@ routes.post("/:organisationId/analyzer/verify-match", orgMembers, async (c) => {
       .where(eq(playerProfiles.id, profile.id));
   }
 
+  createNotification({
+    userId: session.user.id,
+    organisationId: c.req.param("organisationId"),
+    type: "rank_promotion",
+    title: isWinner ? `Rating Calibrated: +${deltaRating} Elo` : `Rating Calibrated: ${deltaRating} Elo`,
+    message: `AI Vision verified ${game.toUpperCase()} match against ${opponentName}. New campus rating: ${newRating} Elo.`,
+    actionPage: "AI Match Analyzer",
+    actionLabel: "Analyze Match",
+    actionPayload: { game, newRating },
+  }).catch(() => {});
+
   return c.json({
     success: true,
     verified: true,
@@ -752,6 +789,62 @@ routes.post("/:organisationId/analyzer/verify-match", orgMembers, async (c) => {
     confidence: "98.7%",
     timestamp: new Date().toISOString(),
   });
+});
+
+// Server-side AI screenshot analysis proxy: protects GEMINI_API_KEY from browser exposure
+routes.post("/:organisationId/analyzer/analyze", viewOrg, async (c) => {
+  let body: any = {};
+  try { body = await c.req.json(); } catch { return c.json({ error: "Invalid JSON" }, 400); }
+
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) {
+    return c.json({ error: "AI Analyzer service is not configured on the server." }, 503);
+  }
+
+  const model = process.env.GEMMA_MODEL || "gemini-1.5-flash";
+  const imageBase64 = typeof body.imageBase64 === "string" ? body.imageBase64 : "";
+  const mimeType = typeof body.mimeType === "string" ? body.mimeType : "image/jpeg";
+  const prompt = typeof body.prompt === "string" ? body.prompt : "Analyze this esports match screenshot.";
+
+  try {
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+    const payload = {
+      contents: [
+        {
+          parts: [
+            ...(imageBase64
+              ? [
+                  {
+                    inlineData: {
+                      mimeType,
+                      data: imageBase64.replace(/^data:image\/[a-z]+;base64,/, ""),
+                    },
+                  },
+                ]
+              : []),
+            { text: prompt },
+          ],
+        },
+      ],
+    };
+
+    const response = await fetch(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+
+    if (!response.ok) {
+      const errText = await response.text();
+      return c.json({ error: `AI service returned error: ${response.status}`, details: errText }, 502);
+    }
+
+    const data = await response.json();
+    return c.json(data);
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : String(err);
+    return c.json({ error: "Failed to communicate with AI service", message: msg }, 500);
+  }
 });
 
 export { routes as analyticsRoutes };

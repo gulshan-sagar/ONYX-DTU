@@ -99,7 +99,6 @@ export async function generateDoubleEliminationFixtures(
 
   const n = entries.length;
   const bracketSize = nextPowerOfTwo(n);
-  const byeCount = bracketSize - n;
 
   // We structure rounds:
   // 1: Winners Round 1

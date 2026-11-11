@@ -9,20 +9,15 @@ import {
   Flame,
   Gamepad2,
   Car,
-  CheckCircle2,
   RefreshCw,
   Award,
   Zap,
   Plus,
   Minus,
   Trash2,
-  TrendingUp,
-  BarChart3,
   Info,
-  Check,
 } from "lucide-react";
 import { soundFX } from "../audio/soundFX";
-import { useTheme } from "../theme/ThemeContext";
 
 type SupportedGame =
   | "valorant"
@@ -139,12 +134,10 @@ function TactileSliderInput({
 
 export function GameCalculatorsView() {
   const [activeGame, setActiveGame] = useState<SupportedGame>("valorant");
-  const { setGameTheme } = useTheme();
 
   const handleGameChange = (game: SupportedGame) => {
     soundFX.playClick();
     setActiveGame(game);
-    setGameTheme(game);
   };
 
   // Valorant Calculator States
