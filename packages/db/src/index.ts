@@ -2,8 +2,8 @@ import dns from "node:dns";
 import postgres from "postgres";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { sql } from "drizzle-orm";
-import * as schema from "./schema";
-import * as authSchema from "./auth-schema";
+import * as schema from "./schema.js";
+import * as authSchema from "./auth-schema.js";
 
 // Ensure Neon Cloud Postgres resolves reliably across campus/ISP networks that refuse cloud domain queries
 if (typeof dns.lookup === "function") {
@@ -57,5 +57,5 @@ export async function verifyDatabaseConnection(): Promise<void> {
   await db.execute(sql`SELECT 1`);
 }
 
-export * from "./schema";
-export * from "./auth-schema";
+export * from "./schema.js";
+export * from "./auth-schema.js";
