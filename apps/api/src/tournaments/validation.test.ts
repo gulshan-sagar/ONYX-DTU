@@ -6,7 +6,7 @@ import {
   isSupportedGame,
   parseOptionalDate,
   slugifyTournamentName,
-} from "./validation";
+} from "./validation.js";
 
 describe("tournament input validation helpers", () => {
   it("accepts only plain JSON objects", () => {

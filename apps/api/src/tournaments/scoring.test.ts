@@ -4,7 +4,7 @@ import {
   validateMortalKombat1Score,
   validateFC26Score,
   validateGameScore,
-} from "./scoring";
+} from "./scoring.js";
 
 describe("Day 2 Game Scoring Validation", () => {
   const p1 = "11111111-1111-4111-8111-111111111111";

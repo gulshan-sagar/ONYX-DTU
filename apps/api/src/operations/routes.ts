@@ -12,11 +12,11 @@ import {
   tournaments,
   user,
 } from "@onyx/db";
-import { requireOrganisationPermission } from "../auth/permissions";
-import { auth } from "../auth";
-import { isUuid } from "../auth/role-policy";
-import { notifyAnnouncement } from "../services/discord";
-import { createNotification } from "../services/notifications";
+import { requireOrganisationPermission } from "../auth/permissions.js";
+import { auth } from "../auth/index.js";
+import { isUuid } from "../auth/role-policy.js";
+import { notifyAnnouncement } from "../services/discord.js";
+import { createNotification } from "../services/notifications.js";
 
 const routes = new Hono();
 

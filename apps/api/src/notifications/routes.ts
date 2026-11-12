@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import { streamSSE } from "hono/streaming";
-import { auth } from "../auth";
-import { isUuid } from "../auth/role-policy";
+import { auth } from "../auth/index.js";
+import { isUuid } from "../auth/role-policy.js";
 import {
   getUserNotifications,
   markNotificationAsRead,
@@ -11,7 +11,7 @@ import {
   createNotification,
   notificationStreamManager,
   type CreateNotificationInput,
-} from "../services/notifications";
+} from "../services/notifications.js";
 
 export const notificationRoutes = new Hono();
 

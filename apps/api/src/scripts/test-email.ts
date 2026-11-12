@@ -7,7 +7,7 @@ import {
   resolveEmailProvider,
   getSanitizedSmtpPass,
   DEFAULT_PLATFORM_EMAIL,
-} from "../auth/email";
+} from "../auth/email.js";
 
 async function main() {
   const recipient = process.argv[2]?.trim();

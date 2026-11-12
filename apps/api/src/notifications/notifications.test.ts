@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { notificationStreamManager } from "../services/notifications";
+import { notificationStreamManager } from "../services/notifications.js";
 
 describe("Notification Service & Stream Manager", () => {
   it("registers and disconnects clients in SSE notificationStreamManager", async () => {

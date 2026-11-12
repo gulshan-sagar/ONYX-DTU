@@ -11,13 +11,13 @@ import {
   tournaments,
   type Tournament,
 } from "@onyx/db";
-import { auth } from "../auth";
-import { requireOrganisationRole } from "../auth/permissions";
+import { auth } from "../auth/index.js";
+import { requireOrganisationRole } from "../auth/permissions.js";
 import {
   ALL_ORGANISATION_ROLES,
   EVENT_MANAGEMENT_ROLES,
   isUuid,
-} from "../auth/role-policy";
+} from "../auth/role-policy.js";
 import {
   isEntryType,
   isPlainObject,
@@ -25,8 +25,8 @@ import {
   isSupportedGame,
   parseOptionalDate,
   slugifyTournamentName,
-} from "./validation";
-import { createNotification } from "../services/notifications";
+} from "./validation.js";
+import { createNotification } from "../services/notifications.js";
 
 const routes = new Hono();
 const orgMembers = requireOrganisationRole(ALL_ORGANISATION_ROLES);

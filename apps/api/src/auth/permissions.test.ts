@@ -9,7 +9,7 @@ import {
   resolveUserPermissions,
   validatePermissionOverrides,
   type Permission,
-} from "./permissions";
+} from "./permissions.js";
 
 describe("Granular Centralized Permission System", () => {
   describe("Role Default Permissions", () => {

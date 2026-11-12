@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { eq } from "drizzle-orm";
-import { auth, authConfiguration } from "./index";
+import { auth, authConfiguration } from "./index.js";
 import {
   devLatestActions,
   getSenderAddress,
@@ -10,9 +10,9 @@ import {
   createActionEmailHtml,
   getSanitizedSmtpPass,
   DEFAULT_PLATFORM_EMAIL,
-} from "./email";
+} from "./email.js";
 import { db, organisationMemberships, organisations, playerProfiles, user } from "@onyx/db";
-import { resolveUserPermissions } from "./permissions";
+import { resolveUserPermissions } from "./permissions.js";
 
 const authRoutes = new Hono();
 

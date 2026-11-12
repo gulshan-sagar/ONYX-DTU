@@ -4,7 +4,7 @@ import {
   detectGameAliases,
   computePlayerScore,
   GAME_ALIASES,
-} from "./helpers";
+} from "./helpers.js";
 
 describe("Search Helper Matching and Aliases Tests", () => {
   it("detects game aliases for Valorant", () => {

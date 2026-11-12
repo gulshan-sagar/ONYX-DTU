@@ -25,22 +25,22 @@ import {
   tournamentRounds,
   tournaments,
 } from "@onyx/db";
-import { requireOrganisationRole } from "../auth/permissions";
-import { auth } from "../auth";
+import { requireOrganisationRole } from "../auth/permissions.js";
+import { auth } from "../auth/index.js";
 import {
   ALL_ORGANISATION_ROLES,
   EVENT_MANAGEMENT_ROLES,
   MANAGEMENT_ROLES,
   MATCH_STAFF_ROLES,
   isUuid,
-} from "../auth/role-policy";
-import { isPlainObject } from "./validation";
-import { generateSingleEliminationFixtures } from "./fixture-engine-se";
-import { generateRoundRobinFixtures } from "./fixture-engine-rr";
-import { generateDoubleEliminationFixtures } from "./fixture-engine-de";
-import { createNotification } from "../services/notifications";
-import { validateGameScore } from "./scoring";
-import { advanceSingleEliminationWinner, computeRoundRobinStandings } from "./progression";
+} from "../auth/role-policy.js";
+import { isPlainObject } from "./validation.js";
+import { generateSingleEliminationFixtures } from "./fixture-engine-se.js";
+import { generateRoundRobinFixtures } from "./fixture-engine-rr.js";
+import { generateDoubleEliminationFixtures } from "./fixture-engine-de.js";
+import { createNotification } from "../services/notifications.js";
+import { validateGameScore } from "./scoring.js";
+import { advanceSingleEliminationWinner, computeRoundRobinStandings } from "./progression.js";
 
 const routes = new Hono();
 const orgMembers = requireOrganisationRole(ALL_ORGANISATION_ROLES);

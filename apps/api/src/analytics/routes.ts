@@ -15,15 +15,15 @@ import {
   tournaments,
   user,
 } from "@onyx/db";
-import { requireOrganisationPermission, requireOrganisationRole } from "../auth/permissions";
-import { auth } from "../auth";
+import { requireOrganisationPermission, requireOrganisationRole } from "../auth/permissions.js";
+import { auth } from "../auth/index.js";
 import {
   ALL_ORGANISATION_ROLES,
   MATCH_STAFF_ROLES,
   isUuid,
-} from "../auth/role-policy";
-import { computeRoundRobinStandings } from "../tournaments/progression";
-import { createNotification } from "../services/notifications";
+} from "../auth/role-policy.js";
+import { computeRoundRobinStandings } from "../tournaments/progression.js";
+import { createNotification } from "../services/notifications.js";
 
 const routes = new Hono();
 const viewOrg = requireOrganisationPermission("org:view");

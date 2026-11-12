@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import { and, desc, eq, ne, or } from "drizzle-orm";
-import { isValidSocialLinks } from "./social-links";
-import { sendDiscordNotification } from "../services/discord";
+import { isValidSocialLinks } from "./social-links.js";
+import { sendDiscordNotification } from "../services/discord.js";
 import {
   db, events, organisationMemberships, organisations, playerProfiles, tournaments, user,
   type MembershipRole,
@@ -10,7 +10,7 @@ import {
   requireOrganisationPermission,
   requireOwner,
   validatePermissionOverrides,
-} from "../auth/permissions";
+} from "../auth/permissions.js";
 import {
   ALL_ORGANISATION_ROLES,
   canAssignRole,
@@ -18,7 +18,7 @@ import {
   canRemoveMember,
   canManageAdmins,
   canManageSecuritySettings,
-} from "../auth/role-policy";
+} from "../auth/role-policy.js";
 
 const routes = new Hono();
 

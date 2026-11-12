@@ -1,6 +1,6 @@
 
 import { describe, expect, it } from "vitest";
-import { isValidSocialLinks } from "./social-links";
+import { isValidSocialLinks } from "./social-links.js";
 
 describe("ONYX Social Links Validation", () => {
   it("accepts valid HTTPS URLs", () => {

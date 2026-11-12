@@ -9,12 +9,12 @@ import {
   tournaments,
   user,
 } from "@onyx/db";
-import { auth } from "../auth";
-import { isUuid } from "../auth/role-policy";
+import { auth } from "../auth/index.js";
+import { isUuid } from "../auth/role-policy.js";
 import {
   requireOrganisationPermission,
   resolveUserPermissions,
-} from "../auth/permissions";
+} from "../auth/permissions.js";
 
 export const searchRoutes = new Hono();
 
@@ -23,7 +23,7 @@ import {
   isSubsequence,
   detectGameAliases,
   computePlayerScore,
-} from "./helpers";
+} from "./helpers.js";
 
 export interface SearchOptions {
   allowFullPlayerInfo?: boolean;

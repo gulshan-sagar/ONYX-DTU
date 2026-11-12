@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { validateGameScore } from "./scoring";
+import { validateGameScore } from "./scoring.js";
 import {
   MATCH_STAFF_ROLES,
   canManageEvents,
-} from "../auth/role-policy";
+} from "../auth/role-policy.js";
 
 describe("Day 7 End-to-End Tournament Lifecycle & Policy Verification", () => {
   const reg1 = "11111111-1111-1111-1111-111111111111";

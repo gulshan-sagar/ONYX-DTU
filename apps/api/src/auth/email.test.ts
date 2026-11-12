@@ -7,7 +7,7 @@ import {
   getSanitizedSmtpPass,
   DEFAULT_PLATFORM_EMAIL,
   DEFAULT_PLATFORM_FROM,
-} from "./email";
+} from "./email.js";
 
 afterEach(() => {
   vi.unstubAllGlobals();

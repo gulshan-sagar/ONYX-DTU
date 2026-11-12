@@ -3,7 +3,7 @@ import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { eq } from "drizzle-orm";
 import { db, playerProfiles, user } from "@onyx/db";
-import { sendTransactionalEmail, createActionEmailHtml } from "./email";
+import { sendTransactionalEmail, createActionEmailHtml } from "./email.js";
 
 const webUrl = process.env.WEB_URL ?? "http://localhost:5173";
 const isProduction = process.env.NODE_ENV === "production";

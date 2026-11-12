@@ -6,8 +6,8 @@ import {
   organisations,
   type MembershipRole,
 } from "@onyx/db";
-import { auth } from "./index";
-import { isUuid } from "./role-policy";
+import { auth } from "./index.js";
+import { isUuid } from "./role-policy.js";
 
 // ── Granular Centralized Permissions ─────────────────────────────────────
 

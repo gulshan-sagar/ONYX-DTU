@@ -4,15 +4,15 @@ import { cors } from "hono/cors";
 import { secureHeaders } from "hono/secure-headers";
 import { logger } from "hono/logger";
 import { verifyDatabaseConnection } from "@onyx/db";
-import { authRoutes } from "./auth/routes";
-import { organisationRoutes } from "./organisations/routes";
-import { tournamentRoutes } from "./tournaments/routes";
-import { matchRoutes } from "./tournaments/match-routes";
-import { operationsRoutes } from "./operations/routes";
-import { analyticsRoutes } from "./analytics/routes";
-import { searchRoutes, globalSearchRoutes } from "./search/routes";
-import { notificationRoutes } from "./notifications/routes";
-import { rateLimiter } from "./middleware/rate-limiter";
+import { authRoutes } from "./auth/routes.js";
+import { organisationRoutes } from "./organisations/routes.js";
+import { tournamentRoutes } from "./tournaments/routes.js";
+import { matchRoutes } from "./tournaments/match-routes.js";
+import { operationsRoutes } from "./operations/routes.js";
+import { analyticsRoutes } from "./analytics/routes.js";
+import { searchRoutes, globalSearchRoutes } from "./search/routes.js";
+import { notificationRoutes } from "./notifications/routes.js";
+import { rateLimiter } from "./middleware/rate-limiter.js";
 
 const app = new Hono();
 

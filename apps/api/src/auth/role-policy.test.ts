@@ -19,7 +19,7 @@ import {
   canTransferOwnership,
   canViewOrganisation,
   isUuid,
-} from "./role-policy";
+} from "./role-policy.js";
 
 describe("ONYX Organisation Role-Based Access Control", () => {
   describe("Organisation visibility", () => {

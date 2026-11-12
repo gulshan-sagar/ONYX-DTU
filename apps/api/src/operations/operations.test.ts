@@ -3,7 +3,7 @@ import {
   MATCH_STAFF_ROLES,
   EVENT_MANAGEMENT_ROLES,
   canAssignRole,
-} from "../auth/role-policy";
+} from "../auth/role-policy.js";
 
 describe("Offline Operations & Check-in Policies", () => {
   it("allows referees, organisers, admins, and owners to act as match staff", () => {

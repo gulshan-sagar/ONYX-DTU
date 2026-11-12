@@ -7,7 +7,7 @@ import {
   resolveUserPermissions,
   validatePermissionOverrides,
   type Permission,
-} from "./permissions";
+} from "./permissions.js";
 import {
   ALL_ORGANISATION_ROLES,
   GROUND_OPERATIONS_ROLES,
@@ -19,7 +19,7 @@ import {
   canRemoveMember,
   canTransferOwnership,
   isUuid,
-} from "./role-policy";
+} from "./role-policy.js";
 
 describe("Production RBAC & Backend Authorization Overhaul", () => {
   // ── 1. All Six Roles Baseline Tests ────────────────────────────────────
