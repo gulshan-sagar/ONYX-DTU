@@ -7,6 +7,23 @@
  * - Printable Official College Admin Report (formatted for A4 PDF print with DTU letterhead)
  */
 
+export function sanitizeCsvCell(value: unknown): string {
+  const raw = value === null || value === undefined ? "" : String(value);
+  const needsPrefix = /^[=+\-@\t\r]/.test(raw) || /^[=+\-@\t\r]/.test(raw.trimStart());
+  const safe = needsPrefix ? `'${raw}` : raw;
+  return `"${safe.replace(/"/g, '""')}"`;
+}
+
+export function escapeHtml(value: unknown): string {
+  if (value === null || value === undefined) return "";
+  return String(value)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 function downloadFile(filename: string, content: string, mimeType: string) {
   const blob = new Blob([content], { type: mimeType });
   const url = URL.createObjectURL(blob);
@@ -44,14 +61,14 @@ export function exportAttendanceCSV(
   ];
 
   const rows = attendees.map((a) => [
-    `"${(a.displayName || "").replace(/"/g, '""')}"`,
-    `"${(a.gamerTag || "-").replace(/"/g, '""')}"`,
-    `"${(a.email || "-").replace(/"/g, '""')}"`,
-    `"${(a.tournamentName || "All").replace(/"/g, '""')}"`,
-    `"${(a.teamName || "Individual").replace(/"/g, '""')}"`,
-    a.isCheckedIn ? "Checked In" : "Not Present",
-    a.checkedInAt ? new Date(a.checkedInAt).toLocaleString() : "-",
-    a.method || "-",
+    sanitizeCsvCell(a.displayName || ""),
+    sanitizeCsvCell(a.gamerTag || "-"),
+    sanitizeCsvCell(a.email || "-"),
+    sanitizeCsvCell(a.tournamentName || "All"),
+    sanitizeCsvCell(a.teamName || "Individual"),
+    sanitizeCsvCell(a.isCheckedIn ? "Checked In" : "Not Present"),
+    sanitizeCsvCell(a.checkedInAt ? new Date(a.checkedInAt).toLocaleString() : "-"),
+    sanitizeCsvCell(a.method || "-"),
   ]);
 
   const csv = [headers.join(","), ...rows.map((r) => r.join(","))].join("\r\n");
@@ -84,14 +101,14 @@ export function exportTournamentMatchesCSV(
   ];
 
   const rows = matchesList.map((m) => [
-    m.matchNumber,
-    `"${(m.stage || "Round").replace(/"/g, '""')}"`,
-    `"${(m.p1Name || "TBD").replace(/"/g, '""')}"`,
-    `"${(m.p2Name || "TBD").replace(/"/g, '""')}"`,
-    `"${(m.score || "-").replace(/"/g, '""')}"`,
-    `"${(m.winnerName || "-").replace(/"/g, '""')}"`,
-    `"${(m.stationName || "TBA").replace(/"/g, '""')}"`,
-    m.status.toUpperCase(),
+    sanitizeCsvCell(m.matchNumber),
+    sanitizeCsvCell(m.stage || "Round"),
+    sanitizeCsvCell(m.p1Name || "TBD"),
+    sanitizeCsvCell(m.p2Name || "TBD"),
+    sanitizeCsvCell(m.score || "-"),
+    sanitizeCsvCell(m.winnerName || "-"),
+    sanitizeCsvCell(m.stationName || "TBA"),
+    sanitizeCsvCell(m.status.toUpperCase()),
   ]);
 
   const csv = [headers.join(","), ...rows.map((r) => r.join(","))].join("\r\n");
@@ -111,15 +128,32 @@ export function printOfficialAdminReport(reportData: {
   champion?: string;
   runnerUp?: string;
   thirdPlace?: string;
+  signatoryName?: string;
+  signatoryTitle?: string;
+  signatoryContact?: string;
 }) {
   const printWindow = window.open("", "_blank");
   if (!printWindow) return;
+
+  const orgName = escapeHtml(reportData.orgName);
+  const eventName = escapeHtml(reportData.eventName);
+  const tournamentName = escapeHtml(reportData.tournamentName || "All Tournaments");
+  const game = escapeHtml((reportData.game || "Multi-Title").toUpperCase());
+  const venue = escapeHtml(reportData.venue || "Campus Esports Arena");
+  const mode = escapeHtml((reportData.mode || "Offline / LAN").toUpperCase());
+  const reportDate = escapeHtml(new Date().toLocaleDateString(undefined, { dateStyle: "long" }));
+  const champion = escapeHtml(reportData.champion || "Champion Verified");
+  const runnerUp = escapeHtml(reportData.runnerUp || "Runner-Up Verified");
+  const thirdPlace = escapeHtml(reportData.thirdPlace || "Verified Competitor");
+  const signatoryName = escapeHtml(reportData.signatoryName || "Authorised Organiser");
+  const signatoryTitle = escapeHtml(reportData.signatoryTitle || `${reportData.orgName} • Operations Directorate`);
+  const signatoryContact = escapeHtml(reportData.signatoryContact || "Verified via ONYX Platform");
 
   const html = `
 <!DOCTYPE html>
 <html>
 <head>
-  <title>Official Esports Activity Report - ${reportData.eventName}</title>
+  <title>Official Esports Activity Report - ${eventName}</title>
   <style>
     body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; margin: 40px; color: #111; line-height: 1.5; font-size: 13px; }
     .header { border-bottom: 3px solid #E11D48; padding-bottom: 16px; margin-bottom: 24px; display: flex; justify-content: space-between; align-items: flex-end; }
@@ -147,7 +181,7 @@ export function printOfficialAdminReport(reportData: {
 <body>
   <div class="header">
     <div>
-      <div class="title">${reportData.orgName}</div>
+      <div class="title">${orgName}</div>
       <div class="subtitle">Official Esports Tournament & Activity Completion Report</div>
     </div>
     <div>
@@ -158,19 +192,19 @@ export function printOfficialAdminReport(reportData: {
   <div class="grid">
     <div class="card">
       <div class="card-title">Event Title</div>
-      <div class="card-value">${reportData.eventName}</div>
+      <div class="card-value">${eventName}</div>
     </div>
     <div class="card">
       <div class="card-title">Tournament & Game</div>
-      <div class="card-value">${reportData.tournamentName || "All Tournaments"} (${(reportData.game || "Multi-Title").toUpperCase()})</div>
+      <div class="card-value">${tournamentName} (${game})</div>
     </div>
     <div class="card">
       <div class="card-title">Venue & Mode</div>
-      <div class="card-value">${reportData.venue || "Campus Esports Arena"} • ${(reportData.mode || "Offline / LAN").toUpperCase()}</div>
+      <div class="card-value">${venue} • ${mode}</div>
     </div>
     <div class="card">
       <div class="card-title">Official Report Date</div>
-      <div class="card-value">${new Date().toLocaleDateString(undefined, { dateStyle: "long" })}</div>
+      <div class="card-value">${reportDate}</div>
     </div>
   </div>
 
@@ -179,37 +213,35 @@ export function printOfficialAdminReport(reportData: {
     <div class="podium-grid">
       <div class="podium-slot">
         <div class="podium-rank">🥇 1st Place Champion</div>
-        <div class="podium-name">${reportData.champion || "Champion Verified"}</div>
+        <div class="podium-name">${champion}</div>
       </div>
       <div class="podium-slot">
         <div class="podium-rank">🥈 2nd Place Runner-Up</div>
-        <div class="podium-name">${reportData.runnerUp || "Runner-Up Verified"}</div>
+        <div class="podium-name">${runnerUp}</div>
       </div>
       <div class="podium-slot">
         <div class="podium-rank">🥉 3rd Place Semifinalist</div>
-        <div class="podium-name">${reportData.thirdPlace || "Verified Competitor"}</div>
+        <div class="podium-name">${thirdPlace}</div>
       </div>
     </div>
   </div>
 
   <p style="font-size: 11px; color: #555;">
     This official document certifies that the aforementioned esports competition was conducted in accordance with
-    DTU Fair Play and Gaming Directorate regulations. All bracket fixtures, match scores, attendee logs, and referee
-    verifications have been logged into the secure ONYX platform ledger.
+    organisation fair-play and tournament regulations. All bracket fixtures, match scores, attendee logs, and referee
+    verifications are recorded in the ONYX platform ledger.
   </p>
 
   <div class="sign-section">
     <div class="sign-box">
-      <strong>Gulshan Sagar</strong><br/>
-      President & Lead Organizer • ONYX Esports Platform<br/>
-      Delhi Technological University<br/>
-      <small style="color: #666;">onyxplatforms.gg@gmail.com • +91 93196 97392</small>
+      <strong>${signatoryName}</strong><br/>
+      ${signatoryTitle}<br/>
+      <small style="color: #666;">${signatoryContact}</small>
     </div>
     <div class="sign-box">
       <strong>Faculty Advisor & Sports Council</strong><br/>
-      Department of Physical Education & Student Welfare<br/>
-      Delhi Technological University (DTU)<br/>
-      <small style="color: #666;">Shahbad Daulatpur, Bawana Road, Delhi - 110042</small>
+      ${orgName}<br/>
+      <small style="color: #666;">Official Counter-Signature</small>
     </div>
   </div>
 
