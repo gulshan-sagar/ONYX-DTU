@@ -2,13 +2,100 @@
 
 ## Master Project Documentation, Technical Blueprint & AI Handoff Guide
 
-**Document version:** 1.0\
-**Last updated:** 8 November 2026\
+**Document version:** 2.0 (Living Source of Truth — supersedes v1.0 status sections below)\
+**Last updated:** 26 December 2026\
+**Active repository:** `e:/ONYX DTU Web App Automation/ONYX-DTU` (`main` @ `95ab53c`)\
+**Live deployments:** Frontend `https://onyx-dtu.vercel.app` · API `https://onyx-api-mu.vercel.app` (both `READY` @ `95ab53c`)\
 **Project:** Gaming Events Management Project\
 **Initial organisation:** ONYX-DTU\
-**Document purpose:** Single source of truth for product scope,
-architecture, implementation status, engineering decisions, testing,
-security, debugging and handoff between AI assistants or developers.
+**Companion codebase map:** `.planning/codebase/` (7 structured docs stamped at `95ab53c21f040e6938c3256c4ec25a0528eb593c`)\
+**Document purpose:** Strict single source of truth for product scope,
+architecture, real module-by-module implementation state, known bugs,
+security/debt priorities, mobile portrait readiness, working workflow,
+and handoff between AI assistants or developers.
+
+------------------------------------------------------------------------
+
+# 0. v2.0 Live Baseline & Module-by-Module Truth Table (26 Dec 2026)
+
+> **STRICT RULE:** Whenever this Section 0 or `.planning/codebase/*.md`
+> conflicts with historical v1.0 notes in Sections 1--17 (written 8 Nov
+> 2026), **Section 0 and `.planning/codebase/*.md` are authoritative.**
+> Every completed phase must update both this table and the affected
+> `.planning/codebase/*.md` doc(s) before shipping.
+
+## 0.1 Companion `.planning/codebase/` Index
+
+| Document | Lines | Covers |
+| :--- | :---: | :--- |
+| `.planning/codebase/STACK.md` | 165 | Languages, pnpm monorepo, frameworks, versions, scripts, deploy configs |
+| `.planning/codebase/INTEGRATIONS.md` | 189 | Neon Postgres, Better Auth, SMTP/Resend, Gemini/Gemma, Discord, Vercel, env keys |
+| `.planning/codebase/ARCHITECTURE.md` | 393 | Layers, RBAC, 21 DB tables, 11 enums, API map, module data flow, anti-patterns |
+| `.planning/codebase/STRUCTURE.md` | 384 | Directory tree, hash/query/pathname routing, naming conventions, assets |
+| `.planning/codebase/CONVENTIONS.md` | 321 | TS/ESM `.js` imports, Hono/RBAC patterns, CSS tokens, breakpoints, CI |
+| `.planning/codebase/TESTING.md` | 295 | Vitest inventory, gaps (no DOM/E2E), CI workflow, verification commands |
+| `.planning/codebase/CONCERNS.md` | 333 | Full P0--P3 bug, security, `localStorage`, perf, a11y & mobile audit |
+
+## 0.2 Verified Local Baseline (`95ab53c`, 26 Dec 2026)
+
+- **Workspace checks:** `pnpm typecheck` PASS (`shared`, `db`, `web`, `api`) · `pnpm build` PASS (`web` Vite 6.4.5 built in `1.73s`, existing >500 kB chunk warning) · `pnpm test` (`@onyx/api`): **112/112 passed** (11 files) · `pnpm --filter @onyx/web test`: **21/21 passed** (1 file). *(Note: root `pnpm test` currently skips `@onyx/web` and `@onyx/db`.)*
+- **Local stack health:** `GET http://localhost:8787/` (`200`), `GET /health` (`200`), `GET /health/db` (`200`, Neon Postgres `connected`).
+- **Browser audit (owner session on `http://localhost:5173`):** 0 console errors, 0 HTTP 4xx/5xx across visited views, 0 404 assets. Read-only audit confirmed UI renders cleanly while uncovering real contract bugs, mock/local-only areas, topbar overflow, and modal a11y gaps detailed below.
+
+## 0.3 Module-by-Module Current State Matrix (All 21 Modules)
+
+| # | Module | Primary Frontend / API Files | Backing | Status | Confirmed Bugs & Gaps (Exact Location) | Mobile Portrait & A11y |
+| :-: | :--- | :--- | :--- | :---: | :--- | :--- |
+| 1 | **Auth & Onboarding** | `auth/AuthPage.tsx`, `components/PasswordResetSection.tsx`, `api/src/auth/index.ts`, `api/src/auth/routes.ts` | Postgres (Better Auth) | **Partial / Bugs** | New signups get `player_profiles` but **no** `organisation_memberships` row (blocked by `orgMembers` `403`, driving hardcoded org UUID fallback in `App.tsx:398`); fake preview-mode success on password errors (`PasswordResetSection.tsx:118-128,169-176`); dev auth endpoints fail open outside `NODE_ENV=production` (`auth/routes.ts:20`); `WEB_URL` unsplit on reset URL (`auth/index.ts:53`); auto-verified email default (`auth/index.ts:142-146`). | Orphan `.` wraps below legal links (`AuthPage.tsx:389`); eye toggles lack `aria-label` & use `tabIndex={-1}`. |
+| 2 | **Player Profile** | `profile/PlayerProfileModal.tsx`, `profile/playerProfileStore.ts`, `api/src/auth/routes.ts` | Postgres + cache | **Partial / Bugs** | No `UNIQUE` index on `gamer_tag` (`schema.ts:58`) and API accepts spaces/empty tags (`auth/routes.ts:221-237`); `SettingsView.tsx:417` checks length only; avatar `data:image/` lacks size cap & SVG XSS block (`auth/routes.ts:258-273`); client badge spoofing for `"gulshan"`/`"sagar"` (`PlayerProfileModal.tsx:35-37`); in-memory synthetic Elo map. | Missing `Escape` close & focus trap; hardcoded dark colors in Light Mode. |
+| 3 | **Shell / Overview / Nav** | `App.tsx` (2,898 lines), `components/StickyMobileCTA.tsx`, `design-system/components.css` | Hybrid | **Broken (data) / Overflow** | `OverviewPage` checks `Array.isArray(data)` on `{ tournaments }` → always shows **0 tournaments** (`App.tsx:1790-1797`); hardcoded org UUID fallback (`App.tsx:398`); featured card hardcodes `"Registration Open"` (`App.tsx:2507`); legal pathname/hash desync (`App.tsx:422-451`); `"Email verified"` hardcoded (`App.tsx:1403`); exposes `Design Playground` to all roles. | **Topbar overflows** (`.onyx-topbar-search` fixed `400px`/`45vw`, `components.css:753-754`); `Ctrl K` overlaps `API connected` at `1440×900`; `StickyMobileCTA.tsx` only covers 4 routes + dead ternary (`line 62`). |
+| 4 | **Events** | `events/EventsView.tsx` (2,056 lines), `api/src/organisations/routes.ts`, `api/src/operations/routes.ts` | Hybrid (Postgres + local) | **Broken / Bugs** | **`GET /events/:eventId/participants` crashes at runtime** due to raw SQL ``IN ${tourneyIds}`` (`operations/routes.ts:243`) and leaks participant `email` PII; prize pool saved in `localStorage` (`onyx_prizepool_*`, shared bleed key `onyx_prizepool_active`) + `rules`; `FALLBACK_DEFAULT_EVENTS` hides real errors; `PATCH /events/:id` drops `venueName`, `venueAddress`, `capacity`, `slug`; `GET /events/:id` leaks draft tournaments & skips `organisationId` filter (`organisations/routes.ts:528-532`). | 5 modals missing `role="dialog"`, `aria-modal`, `Escape` close; needs mobile portrait card/action reflow. |
+| 5 | **Tournaments & Brackets** | `tournaments/TournamentsView.tsx` (1,403 lines), `tournaments/PodiumModal.tsx`, `api/src/tournaments/routes.ts`, `api/src/tournaments/match-routes.ts`, `fixture-engine-*.ts`, `progression.ts` | Hybrid (Postgres + mock extras) | **Broken (P1)** | Calls **`POST .../fixtures`** (`404`, real route is `generate-fixtures`, `TournamentsView.tsx:748`) and **`POST .../open-registration`** (`404`, missing backend route, `line 728`); **no in-page Register flow** (`TournamentsView` never calls `/register`); missing Tournament `GET/:id`, `PATCH`, `DELETE`; reads `res.promoted` instead of `res.promotedWaitlistEntry` (`line 368`); wildcard `matchNumber===1 \|\| roundNumber===1` locally marks Round 1 completed (`line 259`); **`double_elimination` broken end-to-end** (routed to `/standings` `400`, missing `loserNextMatchId`, 1 match/LB round, no loser drops); **3-vs-8 game enum mismatch** (`schema.ts:91` allows only `tekken7`, `fc26`, `mortal_kombat1`); `PodiumModal` dual-mounts certificate + ignores `res.ok`. | Podium modal lacks `role="dialog"` / `Escape` / clips at bottom; bracket horizontal pan needs mobile UX; `reg.game-hero.svg` mismatches (`r6_siege`, `f1_25`, `mortal_kombat1`). |
+| 6 | **Registrations** | `events/EventsView.tsx`, `tournaments/TournamentsView.tsx`, `api/src/tournaments/routes.ts` | Postgres (row-locked) | **Partial / Blocked** | `POST .../register` gated behind `orgMembers` (`tournaments/routes.ts:685`) — blocks non-member signups; UI only exposes Register inside `EventsView.tsx:560-580`, not `TournamentsView.tsx`; waitlist promotion toast broken (`res.promoted` mismatch); backend bypasses custom permission overrides (`requireOrganisationRole`). | Needs clear mobile-first registration CTA & team-picker modal. |
+| 7 | **Pick'em Challenge** | `tournaments/PickemChallengeModal.tsx` | **`localStorage`-only** | **Mock** | Hardcoded fixtures containing `actualWinnerId`, hardcoded `campusLeaderboard`, client-side tampering via `onyx_pickem_${tournamentId}`. No DB schema or API. | Has `role="dialog"`, missing `Escape` close. |
+| 8 | **Matches & Scoring** | `matches/MatchesView.tsx` (1,360 lines), `api/src/tournaments/match-routes.ts` (1,653 lines), `scoring.ts` | Postgres | **Partial / P0 IDOR** | **P0 cross-org IDOR** in `resolve-dispute` (`match-routes.ts:1385-1414`); any org member can dispute any match (`lines 1268-1356`); `referee` blocked `403` on `verify-result` & `walkover`; `correct-result`, `resolve-dispute`, `rounds` unused in UI; UI checks `m.status === "pending"/"disputed"` (belongs to `match_results.status`); FC26 `extraTime`/penalty fields not reset between matches; `scoring.ts` coerces `""`/`null`/`false` to `0`; live audit noted brief `0 Total Matches` discrepancy to re-check. | Match detail modal lacks `role="dialog"` / `Escape`; score controls need touch-friendly mobile sizing. |
+| 9 | **Teams, Players & RBAC** | `teams/TeamsView.tsx`, `api/src/tournaments/routes.ts`, `api/src/organisations/routes.ts`, `auth/permissions.ts` | Postgres | **Partial / Crash** | **`GET /my-teams` crashes at runtime** due to raw SQL ``IN ${teamIds}`` (`tournaments/routes.ts:298`); `TeamsView.tsx:151-153` forces blank `"permissions"` tab for non-managers; missing team `PATCH`/`DELETE`/captaincy transfer; case-sensitive email lookup on `POST /members` (`organisations/routes.ts:273`); `userId` exposed to all org members; backend/frontend RBAC override drift. | 3 modals lack `Escape`; clickable `<div>` elements need keyboard semantics. |
+| 10 | **Free Agents (LFT)** | `teams/FreeAgentsView.tsx` | **`localStorage`-only** | **Mock** | Uses `onyx_free_agents_${orgId}`, 5 hardcoded `DEFAULT_AGENTS`, fake Discord recruit toast. Zero DB/API backing. | Needs mobile card layout + `Escape` close. |
+| 11 | **Leaderboard** | `leaderboard/LeaderboardView.tsx` (1,386 lines), `api/src/analytics/routes.ts` | Hybrid (Postgres + mock) | **Partial / Bugs** | Querying `?game=valorant` crashes Postgres enum cast (`500`, `analytics/routes.ts:508`); ~565 lines of hardcoded rosters merged with tamperable `localStorage` (`onyx_leaderboard_custom_entries`); replaces any player matching `"sagar"` with current user's avatar/tag (`lines 670-695`). | Modal lacks `role="dialog"` / `Escape`; table overflow on portrait mobile. |
+| 12 | **Gaming Stations & Check-In** | `operations/OfflineOperationsView.tsx`, `api/src/operations/routes.ts` | Postgres (Tabs 1–2) | **Broken (QR)** | **QR check-in always returns `400`** (`OfflineOperationsView.tsx:247-250` sends `{ query, method: "qr" }`, API requires `{ userId }`, `operations/routes.ts:187-188`); `check-in` skips `organisationId` scope check; station status mismatch (`occupied` comment vs `in_use`/`offline`, no enum validation on `PATCH`); shows write controls to read-only roles; leaks `"Day 6 offline LAN features"` copy (`line 372`). | Modal lacks `role="dialog"` / `Escape`; needs mobile QR flow. |
+| 13 | **Station Scrim Booking** | `operations/StationBookingTab.tsx`, `operations/arenaConfigStore.ts` | **`localStorage`-only** | **Mock** | Completely disconnected from DB `gaming_stations` (`onyx_station_scrim_bookings`, `onyx_arena_venue_config`, `onyx_arena_stations_config`, 12 hardcoded rigs); wrong role label for `organiser` (`line 336`). | 3 modals lack `role="dialog"` / `Escape`; grid needs mobile portrait layout. |
+| 14 | **Announcements** | `announcements/AnnouncementsBanner.tsx`, `api/src/operations/routes.ts` | Postgres | **Partial / Bugs** | Returns `null` when 0 announcements exist (hides Create button from staff, `line 116`); shows Create/Delete buttons to **all** roles including participants (`lines 157, 304`); polls every 12s even when tab is hidden. | Hardcoded dark colors in Light Mode; modal lacks `role="dialog"` / `Escape`. |
+| 15 | **Broadcast Studio & OBS** | `broadcast/BroadcastStudioView.tsx`, `overlay/OBSOverlayView.tsx` | **Mock** / Broken polling | **Mock / Broken** | `BroadcastStudioView.tsx` is 100% client-side mock (fake OBS WebSocket/bitrate/audio meters). `OBSOverlayView.tsx` (`?overlay=true`) reads flat `data.result`/`data.participants`, `participant1Rounds`, `displayName` instead of `data.match.*` / `participant1Wins` / `participantName`, and `App.tsx:577-587` drops `mode=chroma`. | Overlay is desktop-sized by design; Studio needs mobile fallback or desktop-only note. |
+| 16 | **AI Match Analyzer** | `analyzer/ScreenshotAnalyzerView.tsx` (1,571 lines), `analyzer/gemmaAiService.ts`, `api/src/analytics/routes.ts` | Hybrid (Gemini + mock) | **Broken / P0** | **P0 Elo tampering** (`verify-match` trusts client scores, writes random opponent rating & `98.7%` confidence to `player_profiles.gamingAccounts`) & **unprotected Gemini proxy** (`viewOrg` role, no body/MIME/model/rate limit, key in query string, leaks errors); ignores `!res.ok`; sends hardcoded `elo=1200, matches=10, wins=7`; chat history built but unsent (single-turn); double-adds Elo delta (`line 679`); UI advertises `gemma-4-26b-a4b-it` while API defaults `gemini-1.5-flash`; **Disputes tab is 100% `localStorage`** (`onyx_analyzer_disputes`). | Modal lacks `role="dialog"` / `Escape`; hardcoded dark styles; upload area needs keyboard support. |
+| 17 | **Game Calculators** | `calculators/GameCalculatorsView.tsx` (1,363 lines) | Client-only (stateless) | **Working (minor bug)** | `Reset Defaults` is a no-op for `tekken7`, `fc26`, `mortal_kombat1` (`lines 364-370`); hardcoded sample BGMI squads (`DTU Phoenix`, `Netaji Snipers`). | Long tabbed view needs mobile scroll/stacking check. |
+| 18 | **Analytics & Exports** | `analytics/AnalyticsView.tsx`, `analytics/eventTracker.ts`, `reports/ExportService.ts`, `certificates/CertificateModal.tsx` | Postgres + local | **Partial / P0 XSS** | **P0 HTML/XSS & CSV formula injection** in `ExportService.ts`; `AnalyticsView` crashes on non-2xx (`lines 80-81,125-128`) & `"Active Events"` card navigates to Tournaments (`line 248`); `CertificateModal` uses `Math.random()` ID + fake `"Cryptographically Verified"` badge & decorative QR icon; `eventTracker.ts` ignores `onyx_cookie_consent`. | Analytics chips lack count spacing (`Maintenance0 0%`); `CertificateModal` lacks `Escape` & Light Mode support. |
+| 19 | **Notifications** | `notifications/notificationsStore.ts`, `NotificationDrawer.tsx`, `api/src/notifications/routes.ts`, `services/notifications.ts` | Postgres + SSE + cache | **Partial / Bugs** | Re-seeds 3 fake notifications when count is 0 and links membership-less users to first DB org; `getUserNotifications` ignores `organisationId`; global non-user-scoped `onyx_notifications_cache_v2` leaks on shared PCs; SSE `onerror` stacks duplicate `visibilitychange` listeners + 3x mount fetch; `test-trigger` exposed in prod. | Drawer close button lacks `aria-label`; needs mobile bottom-sheet sizing. |
+| 20 | **Global Search** | `components/GlobalSearch.tsx`, `api/src/search/routes.ts` | Postgres + client nav | **Working (perf)** | Loads all org members into memory per keystroke & uses unindexed `settings::text ILIKE` (`search/routes.ts:122-200`). | `.onyx-search-results button` uses `outline: none !important` (`components.css:1991`). |
+| 21 | **Settings, Theme, Contact & Legal** | `settings/SettingsView.tsx` (2,795 lines), `theme/*`, `contact/*`, `legal/*`, `components/CookieConsentBanner.tsx` | Hybrid / Mock / Static | **Partial / Bugs** | `SettingsView` save corrupts JSONB fields & fails `400` on `null` gaming IDs/socials; Discord test pings webhook **from browser** (backend SSRF oracle in `discord.ts:74-83` too); fake DPDP account deletion (`lines 2732-2739`); `SAMPLE_PLAYERS` mock lookup; missing `xboxGamertag` & branding inputs; `ContactModal` fake inquiry form + hardcoded President overwrite in `organizersStore.ts` + placeholder WhatsApp URL; **venue mismatch** (`Academic Block 4` vs `BR Auditorium` vs `Computer Centre`); legal doc drift (Resend claim, missing 12+ `localStorage` keys, un-enforced cookie consent). | Heavy Light Mode breakage in `ContactModal`, Legal/Delete modal, `CookieConsentBanner`, `ThemeSelectorModal`. |
+
+## 0.4 Priority Summary (See `.planning/codebase/CONCERNS.md` for Line-by-Line Detail)
+
+- **P0 — Critical (Fix Immediately):** Cross-org IDOR in `resolve-dispute`; SSRF oracle in `discord.ts`; HTML/XSS & CSV formula injection in `ExportService.ts`; hardcoded fallback `BETTER_AUTH_SECRET` in `apps/api/vitest.config.ts:8`; self-reported Elo tampering + unprotected Gemini proxy in `analytics/routes.ts`.
+- **P1 — High (Broken Core Flows):** Raw SQL `IN ${array}` crashes (`my-teams`, `events/:eventId/participants`); `TournamentsView` `404` URLs (`fixtures`, `open-registration`) + missing in-page `/register` + missing Tournament CRUD; `orgMembers` blocking new sign-ups; `OverviewPage` `{ tournaments }` unwrap bug; QR check-in `{ query }` vs `{ userId }`; Double-elimination engine overhaul; `OBSOverlayView` contract & chroma mode; silent fake success in `PasswordResetSection`; `SettingsView` JSONB overwrite & fake DPDP deletion; dev auth fail-open & `test-trigger` in prod; referee `403` lockout & custom permission override bypass; avatar SVG XSS & missing `gamer_tag` uniqueness.
+- **P2 — Medium:** 3-vs-8 game catalog mismatch; `localStorage`-only modules (Free Agents, Station Booking, Pick'em, Broadcast Studio, Analyzer Disputes, Contact Directory); notification cache/re-seed/SSE listener leak; mobile portrait topbar overflow & `StickyMobileCTA` expansion; modal `role="dialog"`/`Escape`/focus a11y; Light Mode hardcoded dark surfaces; unchunked Vite bundle & universal `blur(24px) !important` GPU cost; N+1 SQL loops & unindexed search.
+- **P3 — Low:** `Day 6` copy, venue unification, `AuthPage.tsx` footer period wrap, `PATCH-README.txt` cleanup, monolith file decomposition, root `pnpm test` running `@onyx/web` + `@onyx/db`.
+
+## 0.5 Strict Engineering Workflow, Skills & Quality Gates
+
+- **Process & planning:** **Superpowers** (`brainstorming` → `writing-plans` → `test-driven-development` → `systematic-debugging` → `verification-before-completion`) + **GSD Core `v1.25.0`** (`.planning/codebase/`, phase discuss/plan/execute/verify).
+- **UI Redesign, Mobile & QA:** Installed AAS skills (`tailwind-design-system`, `tailwind-patterns`, `ghost-qa`, `fixing-accessibility`, `e2e-testing`) + `frontend-design`, `better-typography`, `60fps-animation`, `micro-interaction`, **Mobbin**, `chrome-devtools-plugin`, `vercel-plugin` (`verification`, `react-best-practices`).
+- **Code review:** **CodeRabbit** remote MCP (`gulshan-sagar`, connected) + local `coderabbit` CLI (pending user install from `https://docs.coderabbit.ai/cli`).
+- **Doc-sync gate (non-negotiable):** Every completed phase must run `pnpm typecheck`, `pnpm build`, workspace tests (`api` + `web` + `db`), browser/mobile QA (`375×812` portrait + `1440×900` desktop), CodeRabbit review, and update Section 0.3 + `.planning/codebase/`.
+- **Do not commit** `.env`, secrets, or personal data; never add silent mock/fake success fallbacks where an API should fail honestly.
+
+## 0.6 Phased Fix & Redesign Roadmap
+
+1. **Phase 0 — Security Hotfixes (P0):** Fix `resolve-dispute` IDOR, Discord webhook SSRF allowlist, `ExportService` XSS/CSV sanitization, `vitest.config.ts` secret literal, Gemini proxy hardening & Elo quarantine, fail-closed dev/test routes.
+2. **Phase 1 — Core Functional Repairs (Events → Tournaments → Registrations → Matches):** Fix raw SQL `inArray` crashes (`my-teams`, `events/:id/participants`), new-user org onboarding/membership flow, Tournament CRUD + `open-registration` + in-page `/register` + `generate-fixtures` + `promotedWaitlistEntry`, `OverviewPage` unwrap, QR check-in payload, double-elimination engine (`loserNextMatchId` + progression), `MatchesView` unused routes/status filters/FC26 reset, RBAC permission-override unification & referee access, `SettingsView`/password-reset honesty & JSONB merge, `OBSOverlayView` contract.
+3. **Phase 2 — Single Source of Truth & Real Persistence:** Unify game catalog (DB migration + shared package in `packages/shared`), enforce `gamer_tag` regex + `UNIQUE` index, move priority `localStorage`-only modules to Postgres (or clearly scope/hide unfinished mocks), unify venue/org branding & legal disclosures, fix notifications scoping/SSE leak.
+4. **Phase 3 — UI Redesign, Mobile Portrait Optimization & Accessibility:** Standardize Tailwind v4 breakpoints (`640px`/`768px`/`1024px`), fix topbar overflow, expand `StickyMobileCTA` / mobile navigation drawer with `safe-area-inset-bottom`, remove universal `blur(24px) !important` on nested mobile cards, fix Light Mode hardcoded colors, add `role="dialog"` / `Escape` / focus-visible / keyboard support across modals & views, polish copy (`Day 6`, venues, auth footer period, Analytics chip spacing).
+5. **Phase 4 — Performance, E2E & Production Hardening:** `React.lazy` + `manualChunks` code-splitting, fix N+1 SQL loops & search indexing, wire root `pnpm test` across all workspaces, add Playwright E2E + `ghost-qa` multi-viewport CI checks, remove `PATCH-README.txt` and `packages/db` DNS monkey-patch (dev-only).
+
+------------------------------------------------------------------------
+
+*(Sections 1--17 below preserve the original v1.0 product blueprint,
+confirmed decisions, Day 1 verification record, and historical notes
+from 8 November 2026.)*
 
 ------------------------------------------------------------------------
 
@@ -1540,6 +1627,23 @@ fresh project snapshot with secrets excluded.
 
 # 18. Change log
 
+## Version 2.0 --- 26 December 2026
+
+-   Relocated active live repo to `e:/ONYX DTU Web App Automation/ONYX-DTU`
+    (`main` @ `95ab53c`), archived all older folders/zips into `Previous Folders/`,
+    rebuilt `pnpm` junctions (32/32 healthy), and verified `typecheck`, `build`,
+    `@onyx/api` (112/112), and `@onyx/web` (21/21).
+-   Verified live Vercel deployments (`onyx-dtu.vercel.app`, `onyx-api-mu.vercel.app`)
+    and local Neon Postgres connectivity (`/health/db` `200 OK`).
+-   Completed full read-only owner-session browser audit of `http://localhost:5173`.
+-   Ran `gsd-map-codebase` producing all 7 `.planning/codebase/*.md` documents
+    stamped at `95ab53c21f040e6938c3256c4ec25a0528eb593c` (`0` secrets found).
+-   Installed 5 targeted AAS skills (`tailwind-design-system`, `tailwind-patterns`,
+    `ghost-qa`, `fixing-accessibility`, `e2e-testing`); verified CodeRabbit remote
+    MCP connected (`gulshan-sagar`).
+-   Added authoritative Section 0 (21-module truth matrix, P0--P3 registry,
+    strict quality gates, and 5-phase fix + mobile redesign roadmap).
+
 ## Version 1.0 --- 8 November 2026
 
 -   Consolidated product description and multi-organisation vision.
@@ -1558,19 +1662,24 @@ fresh project snapshot with secrets excluded.
 
 # 19. Final project status snapshot
 
-**Current milestone:** Day 1 registration foundation completed and
-verified by the project owner.
+**Current milestone (26 Dec 2026):** Live deployment baseline (`95ab53c`)
+mapped, audited, and documented in Section 0 and `.planning/codebase/*.md`.
+All 21 modules inventoried with exact Postgres-vs-`localStorage` backing,
+P0--P3 bugs, security issues, and mobile portrait gaps.
 
-**Next milestone:** Day 2 tournament engine and fixture management.
+**Next milestone:** **Phase 0 (P0 Security Hotfixes)** followed immediately
+by **Phase 1 (Core Broken Flows: Events, Tournaments, Registrations, Matches,
+RBAC & Double-Elimination)** — see Section 0.6.
 
-**Do not confuse:** - Day 1 completion with full product completion. - A
-successful HTTP response with database persistence unless the record is
-verified. - A UI permission restriction with server-side
-authorisation. - A waitlisted registration with a confirmed tournament
-entry. - A generated fixture with a verified match result. - A result
-submission with a verified result. - The ONYX-DTU organisation display
-name with the platform's permanent identity.
+**Do not confuse:** - A deployed `READY` build with bug-free runtime flows. -
+Historical v1.0 "Day 1" sections with current `95ab53c` behaviour (check
+Section 0 first). - A `localStorage` store or mock toast with PostgreSQL
+persistence. - A successful HTTP response with database persistence unless the
+record is verified. - A UI permission restriction with server-side
+authorisation. - A waitlisted registration with a confirmed tournament entry. -
+A generated fixture with a verified match result. - The ONYX-DTU organisation
+display name with the platform's permanent identity.
 
 **Project principle:** Build a reliable, secure tournament system first;
-then make it beautiful. The UI should reflect real, verified backend
-state, not invent it.
+then make it beautiful and mobile-native. The UI should reflect real, verified
+backend state, not invent it.
