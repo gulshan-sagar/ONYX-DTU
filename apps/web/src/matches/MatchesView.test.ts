@@ -8,6 +8,7 @@ import {
   filterMatchesByStatus,
   getMatchDisplayStatus,
   shouldApplyMatchesResponse,
+  shouldClearFeedbackOnMatchOpen,
 } from "./MatchesView";
 
 const matchesViewPath = path.resolve(__dirname, "MatchesView.tsx");
@@ -205,6 +206,11 @@ describe("MatchesView pure helpers (behavioral)", () => {
     expect(filterMatchesByStatus([disputedAfterCompletion, resetPendingMatch, cleanCompleted], "disputed").map((m) => m.id)).toEqual(["m1"]);
     expect(filterMatchesByStatus([disputedAfterCompletion, resetPendingMatch, cleanCompleted], "completed").map((m) => m.id)).toEqual(["m3"]);
   });
+
+  it("clears feedback only when opening a new match and preserves feedback on post-mutation refresh", () => {
+    expect(shouldClearFeedbackOnMatchOpen(false)).toBe(true);
+    expect(shouldClearFeedbackOnMatchOpen(true)).toBe(false);
+  });
 });
 
 describe("MatchesView API wiring & RBAC contracts (no DOM renderer in @onyx/web)", () => {
@@ -212,6 +218,7 @@ describe("MatchesView API wiring & RBAC contracts (no DOM renderer in @onyx/web)
     const src = readFileSync(matchesViewPath, "utf-8");
     expect(src).toContain("AbortController");
     expect(src).toContain("shouldApplyMatchesResponse(");
+    expect(src).toContain("shouldClearFeedbackOnMatchOpen(");
     expect(src).toContain("deriveMatchScoreFormState(");
     expect(src).toContain("/correct-result");
     expect(src).toContain("/resolve-dispute");
@@ -219,5 +226,9 @@ describe("MatchesView API wiring & RBAC contracts (no DOM renderer in @onyx/web)
     expect(src).toContain('hasPermission(permCtx, "tournaments:update")');
     expect(src).toContain("m.result?.status");
     expect(src).not.toContain('m.result.status !== "pending"');
+    // Feedback banner must render both on page and inside the Match Control modal
+    const modalIdx = src.indexOf("6. Match Control Modal / Drawer");
+    expect(modalIdx).toBeGreaterThan(-1);
+    expect(src.slice(modalIdx)).toContain("renderFeedbackBanner()");
   });
 });

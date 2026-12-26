@@ -1287,10 +1287,10 @@ routes.post(
     const organisationId = c.get("organisation").id;
     const membership = c.get("organisationMembership");
     const hasPerm = c.get("hasPermission");
-    const isMatchStaff = Boolean(
-      (typeof hasPerm === "function" && hasPerm("matches:score_verify")) ||
-        (membership && ["owner", "admin", "organiser", "referee"].includes(membership.role)),
-    );
+    const isMatchStaff =
+      typeof hasPerm === "function"
+        ? hasPerm("matches:score_verify")
+        : Boolean(membership && ["owner", "admin", "organiser", "referee"].includes(membership.role));
 
     try {
       const outcome = await db.transaction(async (tx) => {

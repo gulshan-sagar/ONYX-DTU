@@ -268,6 +268,7 @@ describe("POST /:organisationId/tournaments/:tournamentId/matches/:matchId/dispu
     for (const staffRole of ["referee", "organiser", "admin", "owner"] as MembershipRole[]) {
       mocks.state.userId = `user-${staffRole}`;
       mocks.state.role = staffRole;
+      mocks.state.permissions = [];
       mocks.state.txSelectQueue.push([{ id: MATCH_ID, status: "in_progress" }], []);
 
       const res = await matchRoutes.request(
@@ -280,6 +281,30 @@ describe("POST /:organisationId/tournaments/:tournamentId/matches/:matchId/dispu
       );
 
       expect(res.status).toBe(200);
+    }
+  });
+
+  it("honors -matches:score_verify override on referee/organiser when not a match participant (403)", async () => {
+    for (const staffRole of ["referee", "organiser"] as MembershipRole[]) {
+      mocks.state.userId = `user-revoked-${staffRole}`;
+      mocks.state.role = staffRole;
+      mocks.state.permissions = ["-matches:score_verify"];
+      mocks.state.txSelectQueue.push(
+        [{ id: MATCH_ID, status: "in_progress" }],
+        [{ participantUserId: "user-participant-1", teamId: null, captainUserId: null }],
+      );
+
+      const res = await matchRoutes.request(
+        `/${ORG_ID}/tournaments/${TOURNAMENT_ID}/matches/${MATCH_ID}/dispute`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ reason: "Revoked staff non-participant dispute check" }),
+        },
+      );
+
+      expect(res.status).toBe(403);
+      expect(mocks.tx.insert).not.toHaveBeenCalled();
     }
   });
 

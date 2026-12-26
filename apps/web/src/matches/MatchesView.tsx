@@ -107,6 +107,10 @@ export function shouldApplyMatchesResponse(params: {
   return params.requestedTournamentId === params.activeTournamentId;
 }
 
+export function shouldClearFeedbackOnMatchOpen(preserveTab: boolean): boolean {
+  return !preserveTab;
+}
+
 export function deriveMatchScoreFormState(
   scoreData: Record<string, unknown> | null | undefined,
 ): MatchScoreFormState {
@@ -398,7 +402,9 @@ export function MatchesView({
       }
 
       setModalOpen(true);
-      setFeedback(null);
+      if (shouldClearFeedbackOnMatchOpen(preserveTab)) {
+        setFeedback(null);
+      }
     } catch (err) {
       if (err instanceof DOMException && err.name === "AbortError") return;
       setFeedback({ text: err instanceof Error ? err.message : "Failed to open match", type: "error" });
@@ -418,7 +424,33 @@ export function MatchesView({
     setSelectedTournamentId(nextTournamentId);
     loadTournaments();
 
-    return () => {
+    const renderFeedbackBanner = () =>
+    feedback ? (
+      <div
+        className={`p-3.5 rounded-xl text-xs flex items-center justify-between border ${
+          feedback.type === "success"
+            ? "bg-[var(--onyx-success-bg)] border-[var(--onyx-success-border)] text-[var(--onyx-success)]"
+            : "bg-[var(--onyx-error-bg)] border-[var(--onyx-error-border)] text-[var(--onyx-error)]"
+        }`}
+      >
+        <div className="flex items-center gap-2">
+          {feedback.type === "success" ? (
+            <CheckCircle2 className="w-4 h-4 shrink-0" />
+          ) : (
+            <AlertTriangle className="w-4 h-4 shrink-0" />
+          )}
+          <span className="font-medium">{feedback.text}</span>
+        </div>
+        <button
+          onClick={() => setFeedback(null)}
+          className="text-xs underline hover:opacity-80 transition cursor-pointer ml-4"
+        >
+          Dismiss
+        </button>
+      </div>
+    ) : null;
+
+  return () => {
       tournamentsAbortRef.current?.abort();
       matchesAbortRef.current?.abort();
       detailAbortRef.current?.abort();
@@ -441,7 +473,33 @@ export function MatchesView({
       setMatches([]);
       setLoading(false);
     }
-    return () => {
+    const renderFeedbackBanner = () =>
+    feedback ? (
+      <div
+        className={`p-3.5 rounded-xl text-xs flex items-center justify-between border ${
+          feedback.type === "success"
+            ? "bg-[var(--onyx-success-bg)] border-[var(--onyx-success-border)] text-[var(--onyx-success)]"
+            : "bg-[var(--onyx-error-bg)] border-[var(--onyx-error-border)] text-[var(--onyx-error)]"
+        }`}
+      >
+        <div className="flex items-center gap-2">
+          {feedback.type === "success" ? (
+            <CheckCircle2 className="w-4 h-4 shrink-0" />
+          ) : (
+            <AlertTriangle className="w-4 h-4 shrink-0" />
+          )}
+          <span className="font-medium">{feedback.text}</span>
+        </div>
+        <button
+          onClick={() => setFeedback(null)}
+          className="text-xs underline hover:opacity-80 transition cursor-pointer ml-4"
+        >
+          Dismiss
+        </button>
+      </div>
+    ) : null;
+
+  return () => {
       matchesAbortRef.current?.abort();
     };
   }, [selectedTournamentId]);
@@ -689,6 +747,32 @@ export function MatchesView({
     { id: "disputed", label: "Disputed", count: metrics.disputed },
   ];
 
+  const renderFeedbackBanner = () =>
+    feedback ? (
+      <div
+        className={`p-3.5 rounded-xl text-xs flex items-center justify-between border ${
+          feedback.type === "success"
+            ? "bg-[var(--onyx-success-bg)] border-[var(--onyx-success-border)] text-[var(--onyx-success)]"
+            : "bg-[var(--onyx-error-bg)] border-[var(--onyx-error-border)] text-[var(--onyx-error)]"
+        }`}
+      >
+        <div className="flex items-center gap-2">
+          {feedback.type === "success" ? (
+            <CheckCircle2 className="w-4 h-4 shrink-0" />
+          ) : (
+            <AlertTriangle className="w-4 h-4 shrink-0" />
+          )}
+          <span className="font-medium">{feedback.text}</span>
+        </div>
+        <button
+          onClick={() => setFeedback(null)}
+          className="text-xs underline hover:opacity-80 transition cursor-pointer ml-4"
+        >
+          Dismiss
+        </button>
+      </div>
+    ) : null;
+
   return (
     <div className="onyx-page-transition space-y-6">
       {/* 1. Header Section */}
@@ -803,30 +887,7 @@ export function MatchesView({
       </div>
 
       {/* 3. Feedback Notification Banner */}
-      {feedback && (
-        <div
-          className={`p-3.5 rounded-xl text-xs flex items-center justify-between border ${
-            feedback.type === "success"
-              ? "bg-[var(--onyx-success-bg)] border-[var(--onyx-success-border)] text-[var(--onyx-success)]"
-              : "bg-[var(--onyx-error-bg)] border-[var(--onyx-error-border)] text-[var(--onyx-error)]"
-          }`}
-        >
-          <div className="flex items-center gap-2">
-            {feedback.type === "success" ? (
-              <CheckCircle2 className="w-4 h-4 shrink-0" />
-            ) : (
-              <AlertTriangle className="w-4 h-4 shrink-0" />
-            )}
-            <span className="font-medium">{feedback.text}</span>
-          </div>
-          <button
-            onClick={() => setFeedback(null)}
-            className="text-xs underline hover:opacity-80 transition cursor-pointer ml-4"
-          >
-            Dismiss
-          </button>
-        </div>
-      )}
+      {renderFeedbackBanner()}
 
       {/* 4. Controls Bar: Tournament Selector & Filter Pills */}
       <div className="p-4 rounded-2xl border border-[var(--onyx-border)] bg-[var(--onyx-bg-surface)] flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4 shadow-sm">
@@ -858,7 +919,33 @@ export function MatchesView({
         <div className="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0 scrollbar-none">
           {filterTabs.map((tab) => {
             const isActive = statusFilter === tab.id;
-            return (
+            const renderFeedbackBanner = () =>
+    feedback ? (
+      <div
+        className={`p-3.5 rounded-xl text-xs flex items-center justify-between border ${
+          feedback.type === "success"
+            ? "bg-[var(--onyx-success-bg)] border-[var(--onyx-success-border)] text-[var(--onyx-success)]"
+            : "bg-[var(--onyx-error-bg)] border-[var(--onyx-error-border)] text-[var(--onyx-error)]"
+        }`}
+      >
+        <div className="flex items-center gap-2">
+          {feedback.type === "success" ? (
+            <CheckCircle2 className="w-4 h-4 shrink-0" />
+          ) : (
+            <AlertTriangle className="w-4 h-4 shrink-0" />
+          )}
+          <span className="font-medium">{feedback.text}</span>
+        </div>
+        <button
+          onClick={() => setFeedback(null)}
+          className="text-xs underline hover:opacity-80 transition cursor-pointer ml-4"
+        >
+          Dismiss
+        </button>
+      </div>
+    ) : null;
+
+  return (
               <button
                 key={tab.id}
                 onClick={() => {
@@ -899,7 +986,33 @@ export function MatchesView({
           const score1 = getParticipantScore(m, 1);
           const score2 = getParticipantScore(m, 2);
 
-          return (
+          const renderFeedbackBanner = () =>
+    feedback ? (
+      <div
+        className={`p-3.5 rounded-xl text-xs flex items-center justify-between border ${
+          feedback.type === "success"
+            ? "bg-[var(--onyx-success-bg)] border-[var(--onyx-success-border)] text-[var(--onyx-success)]"
+            : "bg-[var(--onyx-error-bg)] border-[var(--onyx-error-border)] text-[var(--onyx-error)]"
+        }`}
+      >
+        <div className="flex items-center gap-2">
+          {feedback.type === "success" ? (
+            <CheckCircle2 className="w-4 h-4 shrink-0" />
+          ) : (
+            <AlertTriangle className="w-4 h-4 shrink-0" />
+          )}
+          <span className="font-medium">{feedback.text}</span>
+        </div>
+        <button
+          onClick={() => setFeedback(null)}
+          className="text-xs underline hover:opacity-80 transition cursor-pointer ml-4"
+        >
+          Dismiss
+        </button>
+      </div>
+    ) : null;
+
+  return (
             <div
               key={m.id}
               className={`p-4 sm:p-5 rounded-2xl border transition-all duration-200 flex flex-col justify-between onyx-living-bulge ${
@@ -1237,10 +1350,38 @@ export function MatchesView({
               </button>
             </div>
 
+            {renderFeedbackBanner()}
+
             {/* Quick Status Bar */}
             {(() => {
               const modalDisplay = getMatchDisplayStatus(activeMatch);
-              return (
+              const renderFeedbackBanner = () =>
+    feedback ? (
+      <div
+        className={`p-3.5 rounded-xl text-xs flex items-center justify-between border ${
+          feedback.type === "success"
+            ? "bg-[var(--onyx-success-bg)] border-[var(--onyx-success-border)] text-[var(--onyx-success)]"
+            : "bg-[var(--onyx-error-bg)] border-[var(--onyx-error-border)] text-[var(--onyx-error)]"
+        }`}
+      >
+        <div className="flex items-center gap-2">
+          {feedback.type === "success" ? (
+            <CheckCircle2 className="w-4 h-4 shrink-0" />
+          ) : (
+            <AlertTriangle className="w-4 h-4 shrink-0" />
+          )}
+          <span className="font-medium">{feedback.text}</span>
+        </div>
+        <button
+          onClick={() => setFeedback(null)}
+          className="text-xs underline hover:opacity-80 transition cursor-pointer ml-4"
+        >
+          Dismiss
+        </button>
+      </div>
+    ) : null;
+
+  return (
                 <div
                   className="flex items-center justify-between p-3 rounded-xl border border-[var(--onyx-border)] text-xs"
                   style={{ background: "var(--onyx-bg-elevated)" }}
@@ -1587,7 +1728,33 @@ export function MatchesView({
                     if (!p.registrationId) return null;
                     const name = p.teamName || p.gamerTag || p.playerName || `Participant ${p.slot}`;
                     const isSelected = walkoverWinnerId === p.registrationId;
-                    return (
+                    const renderFeedbackBanner = () =>
+    feedback ? (
+      <div
+        className={`p-3.5 rounded-xl text-xs flex items-center justify-between border ${
+          feedback.type === "success"
+            ? "bg-[var(--onyx-success-bg)] border-[var(--onyx-success-border)] text-[var(--onyx-success)]"
+            : "bg-[var(--onyx-error-bg)] border-[var(--onyx-error-border)] text-[var(--onyx-error)]"
+        }`}
+      >
+        <div className="flex items-center gap-2">
+          {feedback.type === "success" ? (
+            <CheckCircle2 className="w-4 h-4 shrink-0" />
+          ) : (
+            <AlertTriangle className="w-4 h-4 shrink-0" />
+          )}
+          <span className="font-medium">{feedback.text}</span>
+        </div>
+        <button
+          onClick={() => setFeedback(null)}
+          className="text-xs underline hover:opacity-80 transition cursor-pointer ml-4"
+        >
+          Dismiss
+        </button>
+      </div>
+    ) : null;
+
+  return (
                       <label
                         key={p.registrationId}
                         className={`flex items-center justify-between p-3 rounded-xl border cursor-pointer transition ${
