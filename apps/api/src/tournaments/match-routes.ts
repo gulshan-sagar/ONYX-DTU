@@ -1367,9 +1367,10 @@ routes.post(
     const session = await getSession(c.req.raw.headers);
     if (!session) return c.json({ error: "Authentication required." }, 401);
 
+    const organisationId = c.req.param("organisationId");
     const tournamentId = c.req.param("tournamentId");
     const matchId = c.req.param("matchId");
-    if (!isUuid(tournamentId) || !isUuid(matchId)) {
+    if (!isUuid(organisationId) || !isUuid(tournamentId) || !isUuid(matchId)) {
       return c.json({ error: "Valid UUIDs are required." }, 400);
     }
 
@@ -1383,10 +1384,28 @@ routes.post(
 
     try {
       const outcome = await db.transaction(async (tx) => {
+        const [scopedMatch] = await tx
+          .select({ id: matches.id })
+          .from(matches)
+          .innerJoin(tournaments, eq(matches.tournamentId, tournaments.id))
+          .where(
+            and(
+              eq(matches.id, matchId),
+              eq(matches.tournamentId, tournamentId),
+              eq(matches.organisationId, organisationId),
+              eq(tournaments.organisationId, organisationId),
+            ),
+          )
+          .limit(1);
+
+        if (!scopedMatch) {
+          return { error: "Match not found in this tournament.", status: 404 as const };
+        }
+
         const [result] = await tx
           .select()
           .from(matchResults)
-          .where(eq(matchResults.matchId, matchId))
+          .where(eq(matchResults.matchId, scopedMatch.id))
           .limit(1);
 
         if (!result || result.status !== "disputed") {
@@ -1409,11 +1428,17 @@ routes.post(
           await tx
             .update(matches)
             .set({ status: "ready", updatedAt: new Date() })
-            .where(eq(matches.id, matchId));
+            .where(
+              and(
+                eq(matches.id, scopedMatch.id),
+                eq(matches.tournamentId, tournamentId),
+                eq(matches.organisationId, organisationId),
+              ),
+            );
         }
 
         await tx.insert(resultAuditLog).values({
-          matchId,
+          matchId: scopedMatch.id,
           action: "resolve_dispute",
           performedByUserId: session.user.id,
           reason: resolutionNotes,
@@ -1425,7 +1450,7 @@ routes.post(
       if ("error" in outcome) return c.json({ error: outcome.error }, outcome.status);
 
       createNotification({
-        organisationId: c.req.param("organisationId"),
+        organisationId,
         targetRole: "all",
         type: "dispute_update",
         title: "Dispute Resolved",
@@ -1437,8 +1462,8 @@ routes.post(
 
       return c.json({ message: outcome.message });
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Dispute resolution failed.";
-      return c.json({ error: message }, 500);
+      console.error("[RESOLVE DISPUTE ERROR]", error);
+      return c.json({ error: "Dispute resolution failed." }, 500);
     }
   },
 );
