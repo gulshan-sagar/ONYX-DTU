@@ -219,6 +219,8 @@ authRoutes.patch("/api/me/profile", async (context) => {
   }
 
   
+const GAMER_TAG_REGEX = /^[a-zA-Z0-9_]{3,24}$/;
+
 if ("gamerTag" in body) {
   const gamerTag = body.gamerTag;
 
@@ -227,14 +229,24 @@ if ("gamerTag" in body) {
   }
 
   if (gamerTag !== null && typeof gamerTag !== "string") {
-    return context.json({ error: "Gamer tag must be 40 characters or fewer." }, 400);
+    return context.json({ error: "Gamer tag must be a valid string or null." }, 400);
   }
 
-  if (typeof gamerTag === "string" && gamerTag.length > 40) {
-    return context.json({ error: "Gamer tag must be 40 characters or fewer." }, 400);
+  if (gamerTag === null) {
+    updates.gamerTag = null;
+  } else {
+    const trimmed = gamerTag.trim();
+    if (!trimmed) {
+      updates.gamerTag = null;
+    } else if (!GAMER_TAG_REGEX.test(trimmed)) {
+      return context.json(
+        { error: "Gamer tag must be 3 to 24 characters using letters, numbers, or underscores." },
+        400,
+      );
+    } else {
+      updates.gamerTag = trimmed;
+    }
   }
-
-  updates.gamerTag = gamerTag as string | null;
 }
 
 if ("bio" in body) {
@@ -275,16 +287,61 @@ if ("bio" in body) {
 
   if ("gamingAccounts" in body) {
     const accounts = body.gamingAccounts;
-    if (
-      !accounts ||
-      typeof accounts !== "object" ||
-      Array.isArray(accounts) ||
-      Object.entries(accounts).length > 10 ||
-      Object.entries(accounts).some(([key, value]) => key.length > 40 || typeof value !== "string" || value.length > 100)
-    ) {
-      return context.json({ error: "Gaming accounts must be an object with up to 10 short text entries." }, 400);
+    if (accounts !== null) {
+      if (
+        !accounts ||
+        typeof accounts !== "object" ||
+        Array.isArray(accounts) ||
+        Object.entries(accounts).length > 10
+      ) {
+        return context.json({ error: "Gaming accounts must be an object with up to 10 short text entries." }, 400);
+      }
+
+      for (const [key, value] of Object.entries(accounts)) {
+        if (!key || key.length > 40) {
+          return context.json({ error: "Gaming accounts must be an object with up to 10 short text entries." }, 400);
+        }
+        if (value !== null && value !== undefined && (typeof value !== "string" || value.trim().length > 100)) {
+          return context.json({ error: "Gaming accounts must be an object with up to 10 short text entries." }, 400);
+        }
+      }
     }
-    updates.gamingAccounts = accounts as Record<string, string>;
+
+    const [existingProfile] = await db
+      .select({ gamingAccounts: playerProfiles.gamingAccounts })
+      .from(playerProfiles)
+      .where(eq(playerProfiles.userId, session.user.id))
+      .limit(1);
+
+    if (!existingProfile) {
+      return context.json({ error: "Player profile was not found." }, 404);
+    }
+
+    const existingAccounts =
+      existingProfile.gamingAccounts &&
+      typeof existingProfile.gamingAccounts === "object" &&
+      !Array.isArray(existingProfile.gamingAccounts)
+        ? (existingProfile.gamingAccounts as Record<string, unknown>)
+        : {};
+
+    // Shallow-merge onto existing gamingAccounts so server-managed keys (e.g. eloRating) and untouched accounts are preserved.
+    const mergedAccounts: Record<string, unknown> = { ...existingAccounts };
+    if (accounts && typeof accounts === "object") {
+      for (const [key, value] of Object.entries(accounts)) {
+        if (value === null || value === undefined) {
+          delete mergedAccounts[key];
+        } else if (typeof value === "string") {
+          const trimmed = value.trim();
+          if (!trimmed) {
+            delete mergedAccounts[key];
+          } else {
+            mergedAccounts[key] = trimmed;
+          }
+        }
+      }
+    }
+
+    updates.gamingAccounts = mergedAccounts as Record<string, string>;
   }
 
   if (Object.keys(updates).length === 1) {

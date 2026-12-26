@@ -42,6 +42,34 @@ const manageIntegrations = requireOrganisationPermission("integrations:manage");
 const isObject = (value: unknown): value is Record<string, unknown> =>
   Boolean(value) && typeof value === "object" && !Array.isArray(value);
 
+/**
+ * Shallow-merge incoming organisation settings onto existing settings so
+ * server-managed keys (e.g. securitySettings, discordWebhookUrl) omitted from
+ * partial PATCH payloads are preserved. Nested plain objects (not arrays) are
+ * also merged one level deep so updating a single nested property preserves
+ * sibling keys.
+ */
+export function mergeOrganisationSettings(
+  existing: Record<string, unknown>,
+  incoming: Record<string, unknown>,
+): Record<string, unknown> {
+  const merged: Record<string, unknown> = { ...existing };
+  for (const [key, value] of Object.entries(incoming)) {
+    if (value === undefined) continue;
+    const prev = merged[key];
+    if (isObject(prev) && isObject(value)) {
+      const nested: Record<string, unknown> = { ...prev };
+      for (const [nKey, nVal] of Object.entries(value)) {
+        if (nVal !== undefined) nested[nKey] = nVal;
+      }
+      merged[key] = nested;
+    } else {
+      merged[key] = value;
+    }
+  }
+  return merged;
+}
+
 const slugify = (value: string) => value.normalize("NFKD").toLowerCase().trim()
   .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 180);
 
@@ -142,7 +170,19 @@ routes.patch("/:organisationId", updateOrg, async (c) => {
       }
     }
 
-    updates.settings = body.settings;
+    const existingOrg = c.get("organisation");
+    const existingSettings = isObject(existingOrg.settings)
+      ? (existingOrg.settings as Record<string, unknown>)
+      : {};
+    const mergedSettings = mergeOrganisationSettings(existingSettings, body.settings);
+
+    if (Object.keys(mergedSettings).length > 50 || JSON.stringify(mergedSettings).length > 10000) {
+      return c.json({
+        error: "settings must contain at most 50 top-level keys and be no larger than 10 KB.",
+      }, 400);
+    }
+
+    updates.settings = mergedSettings;
   }
 
   if (Object.keys(updates).length === 1) {

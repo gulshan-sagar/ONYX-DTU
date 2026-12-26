@@ -50,6 +50,30 @@ import {
 } from "../contact/organizersStore";
 import { hasPermission, normalizeRole } from "../auth/permissions";
 
+export const GAMER_TAG_REGEX = /^[a-zA-Z0-9_]{3,24}$/;
+
+export function isValidGamerTag(value: string): boolean {
+  return GAMER_TAG_REGEX.test(value);
+}
+
+/**
+ * Omit blank/whitespace-only entries and return a compacted string map ({} when empty)
+ * so optional JSONB fields never send `null` or empty strings that trigger 400 errors.
+ */
+export function compactStringRecord(
+  entries: Record<string, string | null | undefined>,
+): Record<string, string> {
+  const result: Record<string, string> = {};
+  for (const [key, raw] of Object.entries(entries)) {
+    if (typeof raw !== "string") continue;
+    const trimmed = raw.trim();
+    if (trimmed) {
+      result[key] = trimmed;
+    }
+  }
+  return result;
+}
+
 interface SettingsViewProps {
   organisationId: string;
   apiUrl: string;
@@ -409,12 +433,12 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
 
   // Clean username input (lowercase alphanumeric and underscore)
   const handleUsernameChange = (val: string) => {
-    const cleaned = val.toLowerCase().replace(/[^a-z0-9_]/g, "").slice(0, 30);
+    const cleaned = val.toLowerCase().replace(/[^a-z0-9_]/g, "").slice(0, 24);
     setGamerTag(cleaned);
   };
 
   // Unique username validation status
-  const usernameValid = gamerTag.length >= 3;
+  const usernameValid = isValidGamerTag(gamerTag);
 
   // Search competitor stats by username or display name
   const handleLookup = (e?: React.FormEvent) => {
@@ -459,6 +483,9 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
 
       // If a new password is typed, execute password change immediately
       if (settingsNewPassword) {
+        if (!settingsCurrentPassword) {
+          throw new Error("Please enter your current password to change your password.");
+        }
         if (settingsNewPassword.length < 8) {
           throw new Error("New password must be at least 8 characters long.");
         }
@@ -466,34 +493,33 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
           throw new Error("New password and confirmation do not match.");
         }
         const pwRes = await authClient.changePassword({
-          currentPassword: settingsCurrentPassword || "",
+          currentPassword: settingsCurrentPassword,
           newPassword: settingsNewPassword,
           revokeOtherSessions: false,
         });
         if (pwRes?.error) {
           const errText = pwRes.error.message || "Failed to update password.";
-          if (!errText.toLowerCase().includes("session") && !errText.toLowerCase().includes("unauthorized")) {
-            throw new Error(`Password reset failed: ${errText}`);
-          }
+          throw new Error(`Password reset failed: ${errText}`);
         }
         setSettingsCurrentPassword("");
         setSettingsNewPassword("");
         setSettingsConfirmPassword("");
       }
 
-      const gamingAccounts: Record<string, string> = {};
-      if (steamId.trim()) gamingAccounts.steam = steamId.trim();
-      if (psnId.trim()) gamingAccounts.psn = psnId.trim();
-      if (xboxGamertag.trim()) gamingAccounts.xbox = xboxGamertag.trim();
-      if (discordTag.trim()) gamingAccounts.discord = discordTag.trim();
-      if (riotId.trim()) gamingAccounts.riot = riotId.trim();
+      const gamingAccounts = compactStringRecord({
+        steam: steamId,
+        psn: psnId,
+        xbox: xboxGamertag,
+        discord: discordTag,
+        riot: riotId,
+      });
 
       const payload: Record<string, unknown> = {
         displayName: playerDisplayName.trim(),
         gamerTag: gamerTag.trim() || null,
         bio: bio.trim() || null,
         avatarUrl: avatarUrl.trim() || null,
-        gamingAccounts: Object.keys(gamingAccounts).length > 0 ? gamingAccounts : null,
+        gamingAccounts,
       };
 
       const res = await fetch(`${apiUrl}/api/me/profile`, {
@@ -533,12 +559,13 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
       setSavingOrg(true);
       setMessage(null);
 
-      const socialLinks: Record<string, string> = {};
-      if (discordLink.trim()) socialLinks.discord = discordLink.trim();
-      if (twitterLink.trim()) socialLinks.twitter = twitterLink.trim();
-      if (instagramLink.trim()) socialLinks.instagram = instagramLink.trim();
-      if (youtubeLink.trim()) socialLinks.youtube = youtubeLink.trim();
-      if (twitchLink.trim()) socialLinks.twitch = twitchLink.trim();
+      const socialLinks = compactStringRecord({
+        discord: discordLink,
+        twitter: twitterLink,
+        instagram: instagramLink,
+        youtube: youtubeLink,
+        twitch: twitchLink,
+      });
 
       const payload: Record<string, unknown> = {
         displayName: displayName.trim(),
@@ -549,7 +576,7 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
         logoUrl: logoUrl.trim() || null,
         primaryColor,
         secondaryColor,
-        socialLinks: Object.keys(socialLinks).length > 0 ? socialLinks : null,
+        socialLinks,
         settings: {
           discordWebhookUrl: discordWebhookUrl.trim() || null,
           sponsors,
@@ -601,25 +628,31 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
   };
 
   const handleTestWebhook = async () => {
-    if (!discordWebhookUrl) {
+    if (!discordWebhookUrl.trim()) {
       setMessage({ text: "Enter a valid Discord Webhook URL first", type: "error" });
       return;
     }
     soundFX.playClick();
     setTestingWebhook(true);
+    setMessage(null);
     try {
-      const res = await fetch(discordWebhookUrl, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          content: "🎯 **ONYX DTU Esports Platform** — Procedural Discord Webhook Test successfully delivered from Delhi Technological University LAN Arena.",
-        }),
-      });
+      const res = await fetch(
+        `${apiUrl}/api/organisations/${organisationId}/integrations/discord/test`,
+        {
+          method: "POST",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+        },
+      );
+      const data = await res.json().catch(() => ({}));
       if (res.ok) {
         soundFX.playVictory();
-        setMessage({ text: "Discord Webhook test message dispatched successfully!", type: "success" });
+        setMessage({
+          text: data.message || "Discord Webhook test message dispatched successfully!",
+          type: "success",
+        });
       } else {
-        throw new Error("Webhook responded with HTTP " + res.status);
+        throw new Error(data.error || `Webhook responded with HTTP ${res.status}`);
       }
     } catch (err) {
       setMessage({
@@ -917,7 +950,7 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
                           }`}
                           style={{ color: usernameValid ? "var(--onyx-success)" : "var(--onyx-warning)" }}
                         >
-                          {usernameValid ? "✓ Format Valid" : "Min 3 characters"}
+                          {usernameValid ? "✓ Format Valid" : "3-24 chars (a-z, 0-9, _)"}
                         </span>
                       </div>
                       <div className="relative">
@@ -930,7 +963,7 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
                         <input
                           type="text"
                           required
-                          maxLength={30}
+                          maxLength={24}
                           value={gamerTag}
                           onChange={(e) => handleUsernameChange(e.target.value)}
                           placeholder="username"
@@ -1810,6 +1843,19 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
                         className="onyx-input w-full font-mono"
                       />
                     </div>
+
+                    <div>
+                      <label className="block text-[11px] font-semibold mb-1" style={{ color: "var(--onyx-text-secondary)" }}>
+                        Xbox Gamertag
+                      </label>
+                      <input
+                        type="text"
+                        value={xboxGamertag}
+                        onChange={(e) => setXboxGamertag(e.target.value)}
+                        placeholder="e.g. OnyxStrikerDTU"
+                        className="onyx-input w-full font-mono"
+                      />
+                    </div>
                   </div>
                 </div>
 
@@ -1922,6 +1968,137 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
                         />
                       </div>
                     </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                      <div>
+                        <label className="block text-[11px] font-semibold mb-1" style={{ color: "var(--onyx-text-secondary)" }}>
+                          Organisation Logo URL
+                        </label>
+                        <input
+                          type="url"
+                          value={logoUrl}
+                          onChange={(e) => setLogoUrl(e.target.value)}
+                          placeholder="https://example.com/logo.png"
+                          className="onyx-input w-full"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-[11px] font-semibold mb-1" style={{ color: "var(--onyx-text-secondary)" }}>
+                          Primary Brand Color
+                        </label>
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="color"
+                            value={/^#[0-9a-fA-F]{6}$/.test(primaryColor) ? primaryColor : "#78AAA4"}
+                            onChange={(e) => setPrimaryColor(e.target.value)}
+                            className="h-9 w-11 rounded-lg border cursor-pointer bg-transparent"
+                            style={{ borderColor: "var(--onyx-border)" }}
+                            aria-label="Primary Brand Color Picker"
+                          />
+                          <input
+                            type="text"
+                            value={primaryColor}
+                            onChange={(e) => setPrimaryColor(e.target.value)}
+                            placeholder="#78AAA4"
+                            maxLength={7}
+                            className="onyx-input w-full font-mono text-xs"
+                          />
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="block text-[11px] font-semibold mb-1" style={{ color: "var(--onyx-text-secondary)" }}>
+                          Secondary Brand Color
+                        </label>
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="color"
+                            value={/^#[0-9a-fA-F]{6}$/.test(secondaryColor) ? secondaryColor : "#17232B"}
+                            onChange={(e) => setSecondaryColor(e.target.value)}
+                            className="h-9 w-11 rounded-lg border cursor-pointer bg-transparent"
+                            style={{ borderColor: "var(--onyx-border)" }}
+                            aria-label="Secondary Brand Color Picker"
+                          />
+                          <input
+                            type="text"
+                            value={secondaryColor}
+                            onChange={(e) => setSecondaryColor(e.target.value)}
+                            placeholder="#17232B"
+                            maxLength={7}
+                            className="onyx-input w-full font-mono text-xs"
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="pt-2 border-t space-y-3" style={{ borderColor: "var(--onyx-border)" }}>
+                      <span className="text-[10px] font-mono uppercase font-bold block" style={{ color: "var(--onyx-text-muted)" }}>
+                        Organisation Social Links
+                      </span>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                          <label className="block text-[11px] font-semibold mb-1" style={{ color: "var(--onyx-text-secondary)" }}>
+                            Discord Server Invite URL
+                          </label>
+                          <input
+                            type="url"
+                            value={discordLink}
+                            onChange={(e) => setDiscordLink(e.target.value)}
+                            placeholder="https://discord.gg/..."
+                            className="onyx-input w-full text-xs"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-semibold mb-1" style={{ color: "var(--onyx-text-secondary)" }}>
+                            X / Twitter URL
+                          </label>
+                          <input
+                            type="url"
+                            value={twitterLink}
+                            onChange={(e) => setTwitterLink(e.target.value)}
+                            placeholder="https://x.com/..."
+                            className="onyx-input w-full text-xs"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-semibold mb-1" style={{ color: "var(--onyx-text-secondary)" }}>
+                            Instagram URL
+                          </label>
+                          <input
+                            type="url"
+                            value={instagramLink}
+                            onChange={(e) => setInstagramLink(e.target.value)}
+                            placeholder="https://instagram.com/..."
+                            className="onyx-input w-full text-xs"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-semibold mb-1" style={{ color: "var(--onyx-text-secondary)" }}>
+                            YouTube Channel URL
+                          </label>
+                          <input
+                            type="url"
+                            value={youtubeLink}
+                            onChange={(e) => setYoutubeLink(e.target.value)}
+                            placeholder="https://youtube.com/@..."
+                            className="onyx-input w-full text-xs"
+                          />
+                        </div>
+                        <div className="sm:col-span-2">
+                          <label className="block text-[11px] font-semibold mb-1" style={{ color: "var(--onyx-text-secondary)" }}>
+                            Twitch Channel URL
+                          </label>
+                          <input
+                            type="url"
+                            value={twitchLink}
+                            onChange={(e) => setTwitchLink(e.target.value)}
+                            placeholder="https://twitch.tv/..."
+                            className="onyx-input w-full text-xs"
+                          />
+                        </div>
+                      </div>
+                    </div>
                   </div>
 
                   <div className="flex justify-end">
@@ -1952,15 +2129,27 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
                   className="p-5 rounded-xl border text-center space-y-2"
                   style={{
                     backgroundColor: "var(--onyx-bg-elevated)",
-                    borderColor: "var(--onyx-border)",
+                    borderColor: primaryColor || "var(--onyx-border)",
                   }}
                 >
+                  {logoUrl && (
+                    <img
+                      src={logoUrl}
+                      alt={displayName || "Organisation Logo"}
+                      className="w-12 h-12 rounded-xl object-contain mx-auto border p-1"
+                      style={{ borderColor: "var(--onyx-border)" }}
+                    />
+                  )}
                   <strong className="block font-bold text-base" style={{ color: "var(--onyx-text-primary)" }}>
                     {displayName || "ONYX-DTU Esports"}
                   </strong>
                   <p className="text-xs italic" style={{ color: "var(--onyx-text-secondary)" }}>
                     "{tagline || "Campus Esports Championship"}"
                   </p>
+                  <div className="flex items-center justify-center gap-2 pt-1">
+                    <span className="w-4 h-4 rounded-full border" style={{ backgroundColor: primaryColor, borderColor: "var(--onyx-border)" }} title={`Primary: ${primaryColor}`} />
+                    <span className="w-4 h-4 rounded-full border" style={{ backgroundColor: secondaryColor, borderColor: "var(--onyx-border)" }} title={`Secondary: ${secondaryColor}`} />
+                  </div>
                   <div className="pt-2 text-[11px] font-mono" style={{ color: "var(--onyx-accent)" }}>
                     {contactEmail || OFFICIAL_PLATFORM_EMAIL}
                   </div>
@@ -2003,7 +2192,7 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
                   <span className="text-[10px] font-mono uppercase font-bold" style={{ color: "var(--onyx-text-muted)" }}>
                     Add New Partner / Sponsor
                   </span>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-3">
                     <input
                       type="text"
                       placeholder="Partner Name (e.g. Red Bull)"
@@ -2019,10 +2208,17 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
                       className="onyx-input text-xs"
                     />
                     <input
-                      type="text"
+                      type="url"
                       placeholder="Logo URL"
                       value={newSponsorLogo}
                       onChange={(e) => setNewSponsorLogo(e.target.value)}
+                      className="onyx-input text-xs"
+                    />
+                    <input
+                      type="url"
+                      placeholder="Website URL (https://...)"
+                      value={newSponsorUrl}
+                      onChange={(e) => setNewSponsorUrl(e.target.value)}
                       className="onyx-input text-xs"
                     />
                     <button
@@ -2073,6 +2269,17 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
                             <span className="text-[10px] font-mono" style={{ color: "var(--onyx-champagne)" }}>
                               {sp.tier}
                             </span>
+                            {sp.websiteUrl && (
+                              <a
+                                href={sp.websiteUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-[10px] font-mono block hover:underline"
+                                style={{ color: "var(--onyx-accent)" }}
+                              >
+                                {sp.websiteUrl}
+                              </a>
+                            )}
                           </div>
                         </div>
 
@@ -2710,19 +2917,31 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
             </div>
 
             {deleteSubmitted ? (
-              <div className="p-4 rounded-xl bg-emerald-950/30 border border-emerald-500/40 text-xs text-emerald-300 space-y-2">
+              <div className="p-4 rounded-xl bg-amber-950/30 border border-amber-500/40 text-xs text-amber-200 space-y-3">
                 <div className="font-bold text-sm flex items-center gap-1.5 text-white">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                  Deletion Request Recorded
+                  <Mail className="w-4 h-4 text-amber-400" />
+                  Manual Support Request Required
                 </div>
-                <p>
-                  Your account deletion ticket has been registered. The ONYX Directorate will permanently purge your profile, Discord OAuth credentials, and personal data within 48 hours. A confirmation email has been dispatched.
+                <p className="leading-relaxed">
+                  Automated self-service account deletion is not yet active on the platform. To permanently erase your account ({userAccount?.email || "current player"}) under the DPDP Act 2023, send a manual deletion request to{" "}
+                  <strong className="font-mono text-white">{OFFICIAL_PLATFORM_EMAIL}</strong>.
                 </p>
-                <div className="pt-2">
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                  <a
+                    href={`mailto:${OFFICIAL_PLATFORM_EMAIL}?subject=${encodeURIComponent(
+                      "DPDP Account Deletion Request",
+                    )}&body=${encodeURIComponent(
+                      `Account Email: ${userAccount?.email || "unknown"}\nUser ID: ${userAccount?.id || "unknown"}\nReason: ${deleteReason.trim() || "Not specified"}\n\nPlease permanently delete my ONYX player profile and linked OAuth data.`,
+                    )}`}
+                    className="onyx-btn-primary px-4 py-2 text-xs font-bold inline-flex items-center gap-1.5"
+                  >
+                    <Mail className="w-3.5 h-3.5" />
+                    Open Deletion Email Draft
+                  </a>
                   <button
                     type="button"
                     onClick={() => setDeleteModalOpen(false)}
-                    className="onyx-btn-primary px-4 py-2 text-xs font-bold"
+                    className="onyx-btn-secondary px-4 py-2 text-xs font-semibold"
                   >
                     Close
                   </button>

@@ -228,11 +228,12 @@ export async function getUserNotifications(
   userId: string,
   options: { filter?: "all" | "unread"; limit?: number; organisationId?: string } = {},
 ) {
-  const { filter = "all", limit = 50 } = options;
-
-  await ensureDefaultNotifications(userId, options.organisationId);
+  const { filter = "all", limit = 50, organisationId } = options;
 
   const conditions = [eq(notifications.userId, userId)];
+  if (organisationId) {
+    conditions.push(eq(notifications.organisationId, organisationId));
+  }
   if (filter === "unread") {
     conditions.push(eq(notifications.read, false));
   }
@@ -244,10 +245,15 @@ export async function getUserNotifications(
     .orderBy(desc(notifications.createdAt))
     .limit(limit);
 
+  const unreadConditions = [eq(notifications.userId, userId), eq(notifications.read, false)];
+  if (organisationId) {
+    unreadConditions.push(eq(notifications.organisationId, organisationId));
+  }
+
   const [unreadRow] = await db
     .select({ count: sql<number>`count(*)::int` })
     .from(notifications)
-    .where(and(eq(notifications.userId, userId), eq(notifications.read, false)));
+    .where(and(...unreadConditions));
 
   const unreadCount = Number(unreadRow?.count || 0);
 

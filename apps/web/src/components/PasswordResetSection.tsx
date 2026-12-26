@@ -9,7 +9,6 @@ import {
   CheckCircle2,
   AlertCircle,
   LoaderCircle,
-  ExternalLink,
   Lock,
 } from "lucide-react";
 import { authClient } from "../auth/auth-client";
@@ -66,7 +65,7 @@ export function PasswordResetSection({
 
   // Email reset state
   const [emailSending, setEmailSending] = useState(false);
-  const [emailSentResult, setEmailSentResult] = useState<{ text: string; devLink?: string | null } | null>(null);
+  const [emailSentResult, setEmailSentResult] = useState<string | null>(null);
   const [emailError, setEmailError] = useState<string | null>(null);
 
   const effectiveEmail = (userEmail || "").trim() || "operator@onyxdtu.in";
@@ -90,6 +89,10 @@ export function PasswordResetSection({
   // Case 1: Change Password Immediately
   async function handleImmediateChange() {
     setStatusMessage(null);
+    if (!currentPassword) {
+      setStatusMessage({ text: "Please enter your current password.", type: "error" });
+      return;
+    }
     if (!newPassword) {
       setStatusMessage({ text: "Please enter a new password.", type: "error" });
       return;
@@ -107,26 +110,13 @@ export function PasswordResetSection({
     soundFX.playClick();
     try {
       const res = await authClient.changePassword({
-        currentPassword: currentPassword || "",
+        currentPassword,
         newPassword,
         revokeOtherSessions: false,
       });
 
       if (res?.error) {
-        // Check if error is due to missing backend session in preview mode
-        const errorMsg = res.error.message || "Failed to update password.";
-        if (errorMsg.toLowerCase().includes("session") || errorMsg.toLowerCase().includes("unauthorized")) {
-          // Preview fallback
-          setCurrentPassword("");
-          setNewPassword("");
-          setConfirmPassword("");
-          soundFX.playRankUp();
-          const successText = "✓ Password updated successfully in preview session!";
-          setStatusMessage({ text: successText, type: "success" });
-          if (onSuccess) onSuccess(successText);
-          return;
-        }
-        throw new Error(errorMsg);
+        throw new Error(res.error.message || "Failed to update password.");
       }
 
       // Success
@@ -155,8 +145,6 @@ export function PasswordResetSection({
     setEmailSending(true);
     soundFX.playClick();
 
-    const apiUrl = import.meta.env.VITE_API_URL ?? "http://localhost:8787";
-
     try {
       const res = await authClient.requestPasswordReset({
         email: effectiveEmail,
@@ -164,38 +152,13 @@ export function PasswordResetSection({
       });
 
       if (res?.error) {
-        const errorMsg = res.error.message || "Unable to request password reset email.";
-        // If in preview or test mode without full backend SMTP auth
-        if (errorMsg.toLowerCase().includes("failed to fetch") || errorMsg.toLowerCase().includes("network")) {
-          setEmailSentResult({
-            text: `[Preview Mode] Simulated password reset link dispatched via Gmail SMTP to ${effectiveEmail}.`,
-            devLink: `${window.location.origin}/reset-password?token=preview-test-token`,
-          });
-          soundFX.playRankUp();
-          return;
-        }
-        throw new Error(errorMsg);
-      }
-
-      // Query dev endpoint to see if a direct local link is available for instant convenience
-      let devDirectLink: string | null = null;
-      try {
-        const devRes = await fetch(`${apiUrl}/api/auth/dev/latest-link?email=${encodeURIComponent(effectiveEmail)}`);
-        if (devRes.ok) {
-          const devData = await devRes.json();
-          if (devData?.found && devData?.directUrl) {
-            devDirectLink = devData.directUrl;
-          }
-        }
-      } catch {
-        // Dev endpoint optional
+        throw new Error(res.error.message || "Unable to request password reset email.");
       }
 
       soundFX.playRankUp();
-      setEmailSentResult({
-        text: `Official password reset link successfully dispatched via Gmail SMTP (onyxplatforms.gg@gmail.com) to ${effectiveEmail}!`,
-        devLink: devDirectLink,
-      });
+      setEmailSentResult(
+        `Official password reset link successfully dispatched via Gmail SMTP (onyxplatforms.gg@gmail.com) to ${effectiveEmail}!`,
+      );
     } catch (err) {
       soundFX.playClick();
       setEmailError(
@@ -412,12 +375,12 @@ export function PasswordResetSection({
           {/* Direct Trigger Button */}
           <div className="flex items-center justify-between pt-1 flex-wrap gap-2">
             <span className="text-[10px] text-[var(--onyx-text-muted)]">
-              {newPassword ? "Ready to reset. Click button or Save Profile." : "Enter new password above."}
+              {currentPassword && newPassword ? "Ready to reset. Click button or Save Profile." : "Enter current and new password above."}
             </span>
             <button
               type="button"
               onClick={handleImmediateChange}
-              disabled={busy || !newPassword || newPassword.length < 8 || newPassword !== confirmPassword}
+              disabled={busy || !currentPassword || !newPassword || newPassword.length < 8 || newPassword !== confirmPassword}
               className="onyx-btn-primary inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold disabled:opacity-50 cursor-pointer"
             >
               {busy ? <LoaderCircle className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
@@ -480,24 +443,8 @@ export function PasswordResetSection({
             >
               <div className="flex items-start gap-2 text-xs font-medium">
                 <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
-                <span>{emailSentResult.text}</span>
+                <span>{emailSentResult}</span>
               </div>
-
-              {emailSentResult.devLink && (
-                <div className="pt-2 border-t border-[rgba(0,214,154,0.3)] flex items-center justify-between">
-                  <span className="text-[11px] font-mono text-[var(--onyx-text-primary)]">
-                    Local Dev Direct Reset Link:
-                  </span>
-                  <a
-                    href={emailSentResult.devLink}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[var(--onyx-bg-elevated)] text-[var(--onyx-accent)] text-[11px] font-bold hover:underline"
-                  >
-                    Open Reset Screen <ExternalLink className="w-3 h-3" />
-                  </a>
-                </div>
-              )}
             </div>
           )}
 

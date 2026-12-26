@@ -13,6 +13,7 @@ import {
   Monitor,
   Layers,
   MapPin,
+  AlertCircle,
 } from "lucide-react";
 
 interface AnalyticsData {
@@ -57,30 +58,64 @@ interface AnalyticsData {
 interface AnalyticsViewProps {
   organisationId: string;
   apiUrl: string;
+  onNavigateToEvents?: () => void;
   onNavigateToTournaments?: () => void;
   onNavigateToMatches?: () => void;
+}
+
+export function computeStationBreakdown(stations?: Partial<AnalyticsData["stations"]> | null) {
+  const total = stations?.total ?? 0;
+  const available = stations?.available ?? 0;
+  const inUse = stations?.inUse ?? 0;
+  const maintenance = stations?.maintenance ?? 0;
+  const offline = stations?.offline ?? 0;
+
+  const availPct = total > 0 ? Math.round((available / total) * 100) : 0;
+  const inUsePct = total > 0 ? Math.round((inUse / total) * 100) : 0;
+  const maintPct = total > 0 ? Math.round((maintenance / total) * 100) : 0;
+  const offlinePct = total > 0 ? Math.max(0, 100 - availPct - inUsePct - maintPct) : 0;
+
+  return {
+    total,
+    available,
+    inUse,
+    maintenance,
+    offline,
+    availPct,
+    inUsePct,
+    maintPct,
+    offlinePct,
+  };
 }
 
 export function AnalyticsView({
   organisationId,
   apiUrl,
+  onNavigateToEvents,
   onNavigateToTournaments,
   onNavigateToMatches,
 }: AnalyticsViewProps) {
   const [data, setData] = useState<AnalyticsData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
 
   const loadData = async () => {
     try {
       setLoading(true);
+      setError(null);
       const res = await fetch(`${apiUrl}/api/organisations/${organisationId}/analytics/overview`, {
         credentials: "include",
       });
-      const json = await res.json();
+      const json = await res.json().catch(() => null);
+      if (!res.ok) {
+        throw new Error(json?.error || `Failed to load analytics (HTTP ${res.status})`);
+      }
       setData(json);
     } catch (err) {
       console.error(err);
+      setData(null);
+      setError(err instanceof Error ? err.message : "Failed to load analytics data.");
     } finally {
       setLoading(false);
     }
@@ -96,18 +131,18 @@ export function AnalyticsView({
 
     const rows = [
       ["Category", "Metric", "Value"],
-      ["Events", "Active Events", data.counts.activeEvents],
-      ["Events", "Total Events", data.counts.totalEvents],
-      ["Players", "Registered Unique Players", data.counts.registeredPlayers],
-      ["Tournaments", "Live Tournaments", data.counts.liveTournaments],
-      ["Tournaments", "Total Tournaments", data.counts.totalTournaments],
-      ["Matches", "Total Matches", data.counts.totalMatches],
-      ["Matches", "Completed Matches", data.counts.completedMatches],
-      ["Matches", "In-Progress Matches", data.counts.inProgressMatches],
-      ["Stations", "Total Gaming Stations", data.stations.total],
-      ["Stations", "Available", data.stations.available],
-      ["Stations", "In Use", data.stations.inUse],
-      ["Stations", "Maintenance", data.stations.maintenance],
+      ["Events", "Active Events", data.counts?.activeEvents ?? 0],
+      ["Events", "Total Events", data.counts?.totalEvents ?? 0],
+      ["Players", "Registered Unique Players", data.counts?.registeredPlayers ?? 0],
+      ["Tournaments", "Live Tournaments", data.counts?.liveTournaments ?? 0],
+      ["Tournaments", "Total Tournaments", data.counts?.totalTournaments ?? 0],
+      ["Matches", "Total Matches", data.counts?.totalMatches ?? 0],
+      ["Matches", "Completed Matches", data.counts?.completedMatches ?? 0],
+      ["Matches", "In-Progress Matches", data.counts?.inProgressMatches ?? 0],
+      ["Stations", "Total Gaming Stations", data.stations?.total ?? 0],
+      ["Stations", "Available", data.stations?.available ?? 0],
+      ["Stations", "In Use", data.stations?.inUse ?? 0],
+      ["Stations", "Maintenance", data.stations?.maintenance ?? 0],
     ];
 
     const csvContent = "data:text/csv;charset=utf-8," + rows.map((e) => e.join(",")).join("\n");
@@ -121,11 +156,17 @@ export function AnalyticsView({
     setExporting(false);
   };
 
-  const stationTotal = data?.stations.total || 0;
-  const availPct = stationTotal > 0 ? Math.round(((data?.stations.available || 0) / stationTotal) * 100) : 0;
-  const inUsePct = stationTotal > 0 ? Math.round(((data?.stations.inUse || 0) / stationTotal) * 100) : 0;
-  const maintPct = stationTotal > 0 ? Math.round(((data?.stations.maintenance || 0) / stationTotal) * 100) : 0;
-  const offlinePct = stationTotal > 0 ? Math.max(0, 100 - availPct - inUsePct - maintPct) : 0;
+  const {
+    total: stationTotal,
+    available: stationAvailable,
+    inUse: stationInUse,
+    maintenance: stationMaintenance,
+    offline: stationOffline,
+    availPct,
+    inUsePct,
+    maintPct,
+    offlinePct,
+  } = computeStationBreakdown(data?.stations);
 
   const getMatchStatusBadge = (status: string) => {
     switch (status) {
@@ -222,7 +263,7 @@ export function AnalyticsView({
           <div className="flex items-center gap-2.5 self-start md:self-auto shrink-0">
             <button
               onClick={handleExportCSV}
-              disabled={exporting || loading}
+              disabled={exporting || loading || !data}
               className="onyx-btn-secondary text-xs"
               title="Download full operational metrics CSV report"
             >
@@ -241,13 +282,36 @@ export function AnalyticsView({
         </div>
       </div>
 
+      {error && (
+        <div
+          className="p-4 rounded-2xl border flex items-center justify-between gap-3 text-xs"
+          style={{
+            backgroundColor: "rgba(255, 38, 63, 0.08)",
+            borderColor: "rgba(255, 38, 63, 0.3)",
+            color: "var(--onyx-error)",
+          }}
+        >
+          <div className="flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>{error}</span>
+          </div>
+          <button
+            type="button"
+            onClick={loadData}
+            className="onyx-btn-secondary px-3 py-1 text-xs font-semibold shrink-0"
+          >
+            Retry
+          </button>
+        </div>
+      )}
+
       {/* 2. KPI Telemetry Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Active Events */}
         <div
-          onClick={onNavigateToTournaments}
+          onClick={onNavigateToEvents}
           className={`onyx-card onyx-living-bulge transition-all ${
-            onNavigateToTournaments ? "cursor-pointer hover:border-[var(--onyx-accent)]" : ""
+            onNavigateToEvents ? "cursor-pointer hover:border-[var(--onyx-accent)]" : ""
           }`}
         >
           <div className="flex items-center justify-between">
@@ -259,11 +323,11 @@ export function AnalyticsView({
             </div>
           </div>
           <div className="text-2xl sm:text-3xl font-bold text-[var(--onyx-text-primary)] mt-3 tracking-tight font-sans">
-            {data?.counts.activeEvents ?? 0}
+            {data?.counts?.activeEvents ?? 0}
           </div>
           <div className="text-[11px] text-[var(--onyx-text-secondary)] mt-1.5 flex items-center justify-between">
-            <span>out of {data?.counts.totalEvents ?? 0} total events</span>
-            {onNavigateToTournaments && (
+            <span>out of {data?.counts?.totalEvents ?? 0} total events</span>
+            {onNavigateToEvents && (
               <ArrowUpRight className="w-3.5 h-3.5 text-[var(--onyx-text-tertiary)]" />
             )}
           </div>
@@ -280,7 +344,7 @@ export function AnalyticsView({
             </div>
           </div>
           <div className="text-2xl sm:text-3xl font-bold text-[var(--onyx-text-primary)] mt-3 tracking-tight font-sans">
-            {data?.counts.registeredPlayers ?? 0}
+            {data?.counts?.registeredPlayers ?? 0}
           </div>
           <div className="text-[11px] text-[var(--onyx-text-secondary)] mt-1.5">
             unique confirmed competitors
@@ -303,10 +367,10 @@ export function AnalyticsView({
             </div>
           </div>
           <div className="text-2xl sm:text-3xl font-bold text-[var(--onyx-text-primary)] mt-3 tracking-tight font-sans">
-            {data?.counts.liveTournaments ?? 0}
+            {data?.counts?.liveTournaments ?? 0}
           </div>
           <div className="text-[11px] text-[var(--onyx-text-secondary)] mt-1.5 flex items-center justify-between">
-            <span>out of {data?.counts.totalTournaments ?? 0} configured</span>
+            <span>out of {data?.counts?.totalTournaments ?? 0} configured</span>
             {onNavigateToTournaments && (
               <ArrowUpRight className="w-3.5 h-3.5 text-[var(--onyx-text-tertiary)]" />
             )}
@@ -329,11 +393,11 @@ export function AnalyticsView({
             </div>
           </div>
           <div className="text-2xl sm:text-3xl font-bold text-[var(--onyx-text-primary)] mt-3 tracking-tight font-sans">
-            {data?.counts.completedMatches ?? 0}
+            {data?.counts?.completedMatches ?? 0}
           </div>
           <div className="text-[11px] text-[var(--onyx-text-secondary)] mt-1.5 flex items-center justify-between">
             <span>
-              {data?.counts.inProgressMatches ?? 0} in progress · {data?.counts.totalMatches ?? 0} total
+              {data?.counts?.inProgressMatches ?? 0} in progress · {data?.counts?.totalMatches ?? 0} total
             </span>
             {onNavigateToMatches && (
               <ArrowUpRight className="w-3.5 h-3.5 text-[var(--onyx-text-tertiary)]" />
@@ -368,22 +432,22 @@ export function AnalyticsView({
               <div
                 style={{ width: `${availPct}%` }}
                 className="bg-[var(--onyx-success)] transition-all duration-500"
-                title={`Available: ${availPct}% (${data?.stations.available ?? 0})`}
+                title={`Available: ${availPct}% (${stationAvailable})`}
               />
               <div
                 style={{ width: `${inUsePct}%` }}
                 className="bg-[var(--onyx-accent)] transition-all duration-500"
-                title={`In Use: ${inUsePct}% (${data?.stations.inUse ?? 0})`}
+                title={`In Use: ${inUsePct}% (${stationInUse})`}
               />
               <div
                 style={{ width: `${maintPct}%` }}
                 className="bg-[var(--onyx-warning)] transition-all duration-500"
-                title={`Maintenance: ${maintPct}% (${data?.stations.maintenance ?? 0})`}
+                title={`Maintenance: ${maintPct}% (${stationMaintenance})`}
               />
               <div
                 style={{ width: `${offlinePct}%` }}
                 className="bg-[var(--onyx-text-muted)] transition-all duration-500"
-                title={`Offline: ${offlinePct}% (${data?.stations.offline ?? 0})`}
+                title={`Offline: ${offlinePct}% (${stationOffline})`}
               />
             </>
           )}
@@ -398,7 +462,7 @@ export function AnalyticsView({
             </div>
             <div className="flex items-baseline gap-1.5">
               <strong className="text-sm font-bold text-[var(--onyx-text-primary)]">
-                {data?.stations.available ?? 0}
+                {stationAvailable}
               </strong>
               <span className="text-[10px] text-[var(--onyx-text-tertiary)] font-mono">
                 {availPct}%
@@ -413,7 +477,7 @@ export function AnalyticsView({
             </div>
             <div className="flex items-baseline gap-1.5">
               <strong className="text-sm font-bold text-[var(--onyx-text-primary)]">
-                {data?.stations.inUse ?? 0}
+                {stationInUse}
               </strong>
               <span className="text-[10px] text-[var(--onyx-text-tertiary)] font-mono">
                 {inUsePct}%
@@ -428,7 +492,7 @@ export function AnalyticsView({
             </div>
             <div className="flex items-baseline gap-1.5">
               <strong className="text-sm font-bold text-[var(--onyx-text-primary)]">
-                {data?.stations.maintenance ?? 0}
+                {stationMaintenance}
               </strong>
               <span className="text-[10px] text-[var(--onyx-text-tertiary)] font-mono">
                 {maintPct}%
@@ -443,7 +507,7 @@ export function AnalyticsView({
             </div>
             <div className="flex items-baseline gap-1.5">
               <strong className="text-sm font-bold text-[var(--onyx-text-primary)]">
-                {data?.stations.offline ?? 0}
+                {stationOffline}
               </strong>
               <span className="text-[10px] text-[var(--onyx-text-tertiary)] font-mono">
                 {offlinePct}%
@@ -552,9 +616,9 @@ export function AnalyticsView({
                   Latest club stages & tournaments
                 </p>
               </div>
-              {onNavigateToTournaments && (
+              {onNavigateToEvents && (
                 <button
-                  onClick={onNavigateToTournaments}
+                  onClick={onNavigateToEvents}
                   className="text-xs font-semibold text-[var(--onyx-accent)] hover:text-[var(--onyx-accent-hover)] inline-flex items-center gap-1 transition"
                 >
                   Events <ArrowUpRight className="w-3.5 h-3.5" />

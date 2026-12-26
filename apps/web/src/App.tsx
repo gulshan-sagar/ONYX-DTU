@@ -25,7 +25,6 @@ import {
   getNotifications,
   initNotificationStream,
   setNotificationConfig,
-  fetchNotifications,
   type OnyxNotification,
 } from "./notifications/notificationsStore";
 import { PRESET_AVATARS, resolveAvatarSrc, compressUserImage } from "./profile/avatarPresets";
@@ -445,12 +444,11 @@ function App() {
   // Synchronize notifications with backend database & SSE real-time stream
   useEffect(() => {
     if (!authSession?.user?.id || !currentOrgId) {
-      setNotificationConfig(apiUrl, undefined);
+      setNotificationConfig(apiUrl, undefined, undefined);
       return;
     }
-    setNotificationConfig(apiUrl, currentOrgId);
-    fetchNotifications(apiUrl, currentOrgId);
-    const cleanup = initNotificationStream(apiUrl, currentOrgId);
+    setNotificationConfig(apiUrl, currentOrgId, authSession.user.id);
+    const cleanup = initNotificationStream(apiUrl, currentOrgId, authSession.user.id);
     return () => cleanup();
   }, [apiUrl, currentOrgId, authSession?.user?.id]);
 
@@ -1360,6 +1358,7 @@ function App() {
             <AnalyticsView
               organisationId={currentOrgId}
               apiUrl={apiUrl}
+              onNavigateToEvents={() => navigate("Events")}
               onNavigateToTournaments={() => navigate("Tournaments")}
               onNavigateToMatches={() => navigate("Matches")}
             />
