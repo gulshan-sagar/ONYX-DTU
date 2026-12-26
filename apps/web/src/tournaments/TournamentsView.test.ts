@@ -1,14 +1,19 @@
 import { describe, expect, it } from "vitest";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { getGameHeroAsset } from "./TournamentsView";
+import {
+  applyVerifiedMatchAdvance,
+  formatCancellationMessage,
+  getGameHeroAsset,
+  resolveTournamentDetailEndpoints,
+} from "./TournamentsView";
 import { formatPodiumGameTitle } from "./PodiumModal";
 
 const tournamentsViewPath = path.resolve(__dirname, "TournamentsView.tsx");
 const podiumModalPath = path.resolve(__dirname, "PodiumModal.tsx");
 const gameAssetsDir = path.resolve(__dirname, "../../public/assets/games");
 
-describe("TournamentsView contracts & helpers", () => {
+describe("TournamentsView pure helpers (behavioral)", () => {
   it("maps every supported game to an existing hero SVG under public/assets/games", () => {
     const cases: Array<[string, string]> = [
       ["fc26", "/assets/games/fc26-hero.svg"],
@@ -31,51 +36,137 @@ describe("TournamentsView contracts & helpers", () => {
     expect(getGameHeroAsset("unknown_title")).toBe("/assets/games/fc26-hero.svg");
   });
 
-  it("uses generate-fixtures endpoint instead of legacy fixtures endpoint", () => {
+  it("routes double_elimination and single_elimination to /bracket and only round_robin to /standings", () => {
+    expect(resolveTournamentDetailEndpoints("double_elimination", "t-de-1")).toEqual({
+      defaultTab: "bracket",
+      bracketEndpoint: "/tournaments/t-de-1/bracket",
+      standingsEndpoint: null,
+    });
+
+    expect(resolveTournamentDetailEndpoints("single_elimination", "t-se-1")).toEqual({
+      defaultTab: "bracket",
+      bracketEndpoint: "/tournaments/t-se-1/bracket",
+      standingsEndpoint: null,
+    });
+
+    expect(resolveTournamentDetailEndpoints("round_robin", "t-rr-1")).toEqual({
+      defaultTab: "standings",
+      bracketEndpoint: "/tournaments/t-rr-1/bracket",
+      standingsEndpoint: "/tournaments/t-rr-1/standings",
+    });
+  });
+
+  it("announces waitlist promotion only when promotedWaitlistEntry is present", () => {
+    expect(
+      formatCancellationMessage({
+        promotedWaitlistEntry: { id: "reg-2", status: "confirmed" },
+      }),
+    ).toContain("promoted");
+
+    expect(formatCancellationMessage({ promotedWaitlistEntry: null })).toBe(
+      "Registration cancelled successfully.",
+    );
+    expect(formatCancellationMessage({})).toBe("Registration cancelled successfully.");
+    expect(formatCancellationMessage(undefined)).toBe(
+      "Registration cancelled successfully.",
+    );
+  });
+
+  it("advances only the matching fixtureId without mutating round 1 or matchNumber 1 wildcards", () => {
+    const initialBracket = [
+      {
+        roundNumber: 1,
+        name: "Round 1",
+        matches: [
+          {
+            id: "match-r1-1",
+            matchNumber: 1,
+            status: "scheduled",
+            stationName: null,
+            scheduledAt: null,
+            participants: [],
+            result: null,
+          },
+          {
+            id: "match-r1-2",
+            matchNumber: 2,
+            status: "scheduled",
+            stationName: null,
+            scheduledAt: null,
+            participants: [],
+            result: null,
+          },
+        ],
+      },
+      {
+        roundNumber: 2,
+        name: "Final",
+        matches: [
+          {
+            id: "match-r2-1",
+            matchNumber: 1,
+            status: "in_progress",
+            stationName: null,
+            scheduledAt: null,
+            participants: [],
+            result: null,
+          },
+          {
+            id: "match-target",
+            matchNumber: 2,
+            status: "in_progress",
+            stationName: null,
+            scheduledAt: null,
+            participants: [],
+            result: null,
+          },
+        ],
+      },
+    ];
+
+    const next = applyVerifiedMatchAdvance(initialBracket, {
+      fixtureId: "match-target",
+      winner: "reg-42",
+      score: "2-1",
+    });
+
+    // Non-matching round 1 and matchNumber 1 fixtures must remain untouched
+    expect(next[0].matches[0].status).toBe("scheduled");
+    expect(next[0].matches[0].result).toBeNull();
+    expect(next[0].matches[1].status).toBe("scheduled");
+    expect(next[1].matches[0].status).toBe("in_progress");
+    expect(next[1].matches[0].result).toBeNull();
+
+    // Only the matching fixtureId is updated
+    expect(next[1].matches[1].status).toBe("completed");
+    expect(next[1].matches[1].result).toEqual({
+      status: "completed",
+      winnerRegistrationId: "reg-42",
+      scoreData: { score: "2-1" },
+    });
+  });
+});
+
+describe("TournamentsView UI & API wiring contracts (no DOM renderer in @onyx/web)", () => {
+  it("uses generate-fixtures endpoint and wires in-page registration, roster feedback, edit, and draft delete", () => {
     const src = readFileSync(tournamentsViewPath, "utf-8");
     expect(src).toContain('handleAction("generate-fixtures")');
     expect(src).not.toContain('handleAction("fixtures")');
-  });
-
-  it("reads res.promotedWaitlistEntry instead of res.promoted on registration cancellation", () => {
-    const src = readFileSync(tournamentsViewPath, "utf-8");
-    expect(src).toContain("res.promotedWaitlistEntry");
-    expect(src).not.toMatch(/\bres\.promoted\b(?!WaitlistEntry)/);
-  });
-
-  it("wires in-page /register, roster /registrations, PATCH edit, DELETE draft, and open-registration", () => {
-    const src = readFileSync(tournamentsViewPath, "utf-8");
+    expect(src).toContain("resolveTournamentDetailEndpoints(");
+    expect(src).toContain("formatCancellationMessage(");
+    expect(src).toContain("applyVerifiedMatchAdvance(");
+    expect(src).toContain("getGameHeroAsset(");
     expect(src).toContain("/register");
     expect(src).toContain("/registrations");
     expect(src).toContain('method: "PATCH"');
     expect(src).toContain('method: "DELETE"');
     expect(src).toContain("open-registration");
+    expect(src).toContain("rosterFeedback");
     expect(src).toContain("Register Myself");
     expect(src).toContain("Register Team");
     expect(src).toContain("Withdraw");
-  });
-
-  it("does not mutate round 1 or matchNumber 1 wildcard matches on AI match advanced event", () => {
-    const src = readFileSync(tournamentsViewPath, "utf-8");
     expect(src).not.toContain("m.matchNumber === 1");
     expect(src).not.toContain("round.roundNumber === 1");
-  });
-
-  it("routes double_elimination tournaments to /bracket rather than /standings", () => {
-    const src = readFileSync(tournamentsViewPath, "utf-8");
-    const fnStart = src.indexOf("const loadTournamentDetails =");
-    const fnEnd = src.indexOf("};", fnStart);
-    const fnBody = src.slice(fnStart, fnEnd);
-
-    expect(fnBody).toContain('t.format === "round_robin"');
-    expect(fnBody).not.toContain('if (t.format === "single_elimination")');
-  });
-
-  it("uses getGameHeroAsset helper for hero artwork instead of raw template interpolation", () => {
-    const src = readFileSync(tournamentsViewPath, "utf-8");
-    expect(src).not.toContain("${selectedTournament.game}-hero.svg");
-    expect(src).not.toContain("${reg.game}-hero.svg");
-    expect(src).toContain("getGameHeroAsset(");
   });
 });
 
@@ -92,14 +183,10 @@ describe("PodiumModal contracts & game title mapping", () => {
     expect(formatPodiumGameTitle("rocket_league")).not.toBe("Mortal Kombat 1");
   });
 
-  it("checks res.ok on /podium fetch and renders an error state on failure", () => {
+  it("checks res.ok on /podium fetch, tracks error state, and avoids duplicate inline certificate DOM", () => {
     const src = readFileSync(podiumModalPath, "utf-8");
     expect(src).toMatch(/if\s*\(\s*!r\.ok\s*\)/);
     expect(src).toContain("setError(");
-  });
-
-  it("does not mount duplicate inline certificate DOM alongside CertificateModal", () => {
-    const src = readFileSync(podiumModalPath, "utf-8");
     expect(src).not.toContain('id="printable-certificate"');
     expect(src).toContain("<CertificateModal");
   });

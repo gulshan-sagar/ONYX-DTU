@@ -51,6 +51,60 @@ export function getGameHeroAsset(game: string): string {
   return GAME_HERO_ASSET_MAP[game] ?? "/assets/games/fc26-hero.svg";
 }
 
+export interface TournamentDetailPlan {
+  defaultTab: "bracket" | "standings";
+  bracketEndpoint: string;
+  standingsEndpoint: string | null;
+}
+
+export function resolveTournamentDetailEndpoints(
+  format: Tournament["format"],
+  tournamentId: string,
+): TournamentDetailPlan {
+  if (format === "round_robin") {
+    return {
+      defaultTab: "standings",
+      bracketEndpoint: `/tournaments/${tournamentId}/bracket`,
+      standingsEndpoint: `/tournaments/${tournamentId}/standings`,
+    };
+  }
+  return {
+    defaultTab: "bracket",
+    bracketEndpoint: `/tournaments/${tournamentId}/bracket`,
+    standingsEndpoint: null,
+  };
+}
+
+export function formatCancellationMessage(
+  res: { promotedWaitlistEntry?: unknown } | null | undefined,
+): string {
+  return res?.promotedWaitlistEntry
+    ? "Registration cancelled. Next waitlisted entrant was automatically promoted!"
+    : "Registration cancelled successfully.";
+}
+
+export function applyVerifiedMatchAdvance(
+  bracket: Round[],
+  detail: { fixtureId: string; winner: string; score: string },
+): Round[] {
+  return bracket.map((round) => ({
+    ...round,
+    matches: round.matches.map((m) =>
+      m.id === detail.fixtureId
+        ? {
+            ...m,
+            status: "completed",
+            result: {
+              status: "completed",
+              winnerRegistrationId: detail.winner,
+              scoreData: { score: detail.score },
+            },
+          }
+        : m,
+    ),
+  }));
+}
+
 interface Tournament {
   id: string;
   name: string;
@@ -197,6 +251,10 @@ export function TournamentsView({ organisationId, apiUrl, userRole, onSelectMatc
   const [rosterModalOpen, setRosterModalOpen] = useState(false);
   const [rosterList, setRosterList] = useState<TournamentRegistrant[]>([]);
   const [rosterLoading, setRosterLoading] = useState(false);
+  const [rosterFeedback, setRosterFeedback] = useState<{
+    type: "success" | "error";
+    text: string;
+  } | null>(null);
 
   // Edit tournament modal state
   const [editModalOpen, setEditModalOpen] = useState(false);
@@ -298,13 +356,20 @@ export function TournamentsView({ organisationId, apiUrl, userRole, onSelectMatc
     }
   };
 
+  const closeRosterModal = () => {
+    setRosterModalOpen(false);
+    setRosterFeedback(null);
+  };
+
   const loadRoster = async (tournamentId: string) => {
     try {
       setRosterLoading(true);
       const res = await api(`/tournaments/${tournamentId}/registrations`);
       setRosterList(res.registrations || []);
     } catch (err) {
-      setMessage({ text: err instanceof Error ? err.message : "Failed to load tournament roster", type: "error" });
+      const errMsg = err instanceof Error ? err.message : "Failed to load tournament roster";
+      setMessage({ text: errMsg, type: "error" });
+      setRosterFeedback({ type: "error", text: errMsg });
       setRosterList([]);
     } finally {
       setRosterLoading(false);
@@ -312,19 +377,19 @@ export function TournamentsView({ organisationId, apiUrl, userRole, onSelectMatc
   };
 
   const loadTournamentDetails = async (t: Tournament) => {
+    const plan = resolveTournamentDetailEndpoints(t.format, t.id);
     try {
-      if (t.format === "round_robin") {
-        setActiveTab("standings");
+      setActiveTab(plan.defaultTab);
+      if (plan.standingsEndpoint) {
         const [s, b] = await Promise.all([
-          api(`/tournaments/${t.id}/standings`),
-          api(`/tournaments/${t.id}/bracket`),
+          api(plan.standingsEndpoint),
+          api(plan.bracketEndpoint),
         ]);
         setStandings(s.standings || []);
         setBracketData(b);
       } else {
-        setActiveTab("bracket");
         setStandings([]);
-        const b = await api(`/tournaments/${t.id}/bracket`);
+        const b = await api(plan.bracketEndpoint);
         setBracketData(b);
       }
     } catch {
@@ -350,25 +415,10 @@ export function TournamentsView({ organisationId, apiUrl, userRole, onSelectMatc
         });
         setBracketData((prev) => {
           if (!prev) return prev;
-          const updated = { ...prev };
-          updated.bracket = updated.bracket.map((round) => ({
-            ...round,
-            matches: round.matches.map((m) => {
-              if (m.id === custom.detail.fixtureId) {
-                return {
-                  ...m,
-                  status: "completed",
-                  result: {
-                    status: "completed",
-                    winnerRegistrationId: custom.detail.winner,
-                    scoreData: { score: custom.detail.score },
-                  },
-                };
-              }
-              return m;
-            }),
-          }));
-          return updated;
+          return {
+            ...prev,
+            bracket: applyVerifiedMatchAdvance(prev.bracket, custom.detail),
+          };
         });
       }
     };
@@ -570,22 +620,31 @@ export function TournamentsView({ organisationId, apiUrl, userRole, onSelectMatc
     if (!window.confirm("Are you sure you want to cancel this registration? If waitlisted players exist, the next entrant will be promoted.")) {
       return;
     }
+    const isViewingRoster = rosterModalOpen && selectedTournament?.id === tournamentId;
     try {
       setActionLoading(true);
+      if (isViewingRoster) {
+        setRosterFeedback(null);
+      }
       const res = await api(`/tournaments/${tournamentId}/registrations/${registrationId}/cancel`, {
         method: "POST",
       });
 
-      const note = res.promotedWaitlistEntry
-        ? "Registration cancelled. Next waitlisted entrant was automatically promoted!"
-        : "Registration cancelled successfully.";
+      const note = formatCancellationMessage(res);
       setMessage({ text: note, type: "success" });
+      if (isViewingRoster) {
+        setRosterFeedback({ type: "success", text: note });
+      }
       await loadMyRegistrations();
-      if (rosterModalOpen && selectedTournament?.id === tournamentId) {
+      if (isViewingRoster) {
         await loadRoster(tournamentId);
       }
     } catch (err) {
-      setMessage({ text: err instanceof Error ? err.message : "Failed to cancel registration", type: "error" });
+      const errMsg = err instanceof Error ? err.message : "Failed to cancel registration";
+      setMessage({ text: errMsg, type: "error" });
+      if (isViewingRoster) {
+        setRosterFeedback({ type: "error", text: errMsg });
+      }
     } finally {
       setActionLoading(false);
     }
@@ -1100,6 +1159,7 @@ export function TournamentsView({ organisationId, apiUrl, userRole, onSelectMatc
                       <button
                         type="button"
                         onClick={() => {
+                          setRosterFeedback(null);
                           setRosterModalOpen(true);
                           loadRoster(selectedTournament.id);
                         }}
@@ -1851,7 +1911,7 @@ export function TournamentsView({ organisationId, apiUrl, userRole, onSelectMatc
       {rosterModalOpen && selectedTournament && (
         <div
           className="onyx-modal-backdrop"
-          onClick={(e) => e.target === e.currentTarget && setRosterModalOpen(false)}
+          onClick={(e) => e.target === e.currentTarget && closeRosterModal()}
         >
           <div className="onyx-modal onyx-modal-panel space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-[var(--onyx-border)]">
@@ -1874,7 +1934,7 @@ export function TournamentsView({ organisationId, apiUrl, userRole, onSelectMatc
                 </button>
                 <button
                   type="button"
-                  onClick={() => setRosterModalOpen(false)}
+                  onClick={closeRosterModal}
                   className="onyx-icon-btn"
                   aria-label="Close modal"
                 >
@@ -1882,6 +1942,32 @@ export function TournamentsView({ organisationId, apiUrl, userRole, onSelectMatc
                 </button>
               </div>
             </div>
+
+            {rosterFeedback && (
+              <div
+                className={`p-3 rounded-xl text-xs flex items-center justify-between gap-2 border ${
+                  rosterFeedback.type === "success"
+                    ? "bg-[var(--onyx-success-bg)] border-[var(--onyx-success-border)] text-[var(--onyx-success)]"
+                    : "bg-[var(--onyx-error-bg)] border-[var(--onyx-error-border)] text-[var(--onyx-error)]"
+                }`}
+              >
+                <div className="flex items-center gap-2">
+                  {rosterFeedback.type === "success" ? (
+                    <CheckCircle className="w-4 h-4 shrink-0" />
+                  ) : (
+                    <AlertCircle className="w-4 h-4 shrink-0" />
+                  )}
+                  <span>{rosterFeedback.text}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setRosterFeedback(null)}
+                  className="text-xs font-semibold underline shrink-0"
+                >
+                  Dismiss
+                </button>
+              </div>
+            )}
 
             <div className="flex items-center gap-2 flex-wrap text-[11px]">
               <span className="onyx-badge onyx-badge-success">
