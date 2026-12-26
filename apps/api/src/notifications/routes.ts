@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { streamSSE } from "hono/streaming";
 import { auth } from "../auth/index.js";
 import { isUuid } from "../auth/role-policy.js";
+import { isDevUtilityEnabled } from "../auth/dev-gate.js";
 import {
   getUserNotifications,
   markNotificationAsRead,
@@ -197,8 +198,11 @@ notificationRoutes.get("/stream", async (c) => {
 });
 
 // ── POST /api/notifications/test-trigger ───────────────────────────────
-// Utility endpoint to trigger a test notification for the active user
+// Utility endpoint (fail-closed outside explicit dev opt-in)
 notificationRoutes.post("/test-trigger", async (c) => {
+  if (!isDevUtilityEnabled(process.env, "ENABLE_DEV_TEST_ROUTES")) {
+    return c.json({ error: "Not found" }, 404);
+  }
   const session = await getSession(c.req.raw.headers);
   if (!session?.user) {
     return c.json({ error: "Unauthorized" }, 401);
