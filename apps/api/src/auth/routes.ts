@@ -285,6 +285,8 @@ if ("bio" in body) {
     updates.avatarUrl = body.avatarUrl ? (body.avatarUrl as string).trim() : null;
   }
 
+  const UNSAFE_OBJECT_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+
   if ("gamingAccounts" in body) {
     const accounts = body.gamingAccounts;
     if (accounts !== null) {
@@ -298,6 +300,7 @@ if ("bio" in body) {
       }
 
       for (const [key, value] of Object.entries(accounts)) {
+        if (UNSAFE_OBJECT_KEYS.has(key)) continue;
         if (!key || key.length > 40) {
           return context.json({ error: "Gaming accounts must be an object with up to 10 short text entries." }, 400);
         }
@@ -325,9 +328,15 @@ if ("bio" in body) {
         : {};
 
     // Shallow-merge onto existing gamingAccounts so server-managed keys (e.g. eloRating) and untouched accounts are preserved.
-    const mergedAccounts: Record<string, unknown> = { ...existingAccounts };
+    const mergedAccounts: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(existingAccounts)) {
+      if (!UNSAFE_OBJECT_KEYS.has(key)) {
+        mergedAccounts[key] = value;
+      }
+    }
     if (accounts && typeof accounts === "object") {
       for (const [key, value] of Object.entries(accounts)) {
+        if (UNSAFE_OBJECT_KEYS.has(key)) continue;
         if (value === null || value === undefined) {
           delete mergedAccounts[key];
         } else if (typeof value === "string") {

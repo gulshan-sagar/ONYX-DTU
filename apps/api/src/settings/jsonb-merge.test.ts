@@ -96,7 +96,7 @@ vi.mock("../auth/permissions.js", () => {
 });
 
 import { authRoutes } from "../auth/routes.js";
-import { organisationRoutes } from "../organisations/routes.js";
+import { mergeOrganisationSettings, organisationRoutes } from "../organisations/routes.js";
 import { getUserNotifications } from "../services/notifications.js";
 
 function makeSelectChain(rows: unknown[], opts?: { captureWhere?: (arg: unknown) => void }) {
@@ -198,6 +198,76 @@ describe("Task 8 API JSONB merge, gamerTag regex, and notification seeding/org f
       expect(updateNull.getCapturedSet()?.gamingAccounts).toEqual(existingAccounts);
     });
 
+    it("deletes explicitly cleared gaming account keys ('' or null) while preserving eloRating and untouched keys", async () => {
+      const existingAccounts = { eloRating: 1580, steam: "old_steam", riot: "Zenith#DTU", discord: "player_onyx" };
+
+      mocks.select.mockReturnValueOnce(
+        makeSelectChain([{ id: "prof-1", userId: USER_ID, gamingAccounts: existingAccounts }]),
+      );
+      const updateEmptyStr = makeUpdateChain([
+        { id: "prof-1", gamingAccounts: { eloRating: 1580, riot: "Zenith#DTU", discord: "player_onyx" } },
+      ]);
+      mocks.update.mockReturnValueOnce(updateEmptyStr);
+
+      const resClearStr = await authRoutes.request("/api/me/profile", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ gamingAccounts: { steam: "" } }),
+      });
+      expect(resClearStr.status).toBe(200);
+      expect(updateEmptyStr.getCapturedSet()?.gamingAccounts).toEqual({
+        eloRating: 1580,
+        riot: "Zenith#DTU",
+        discord: "player_onyx",
+      });
+
+      mocks.select.mockReturnValueOnce(
+        makeSelectChain([{ id: "prof-1", userId: USER_ID, gamingAccounts: existingAccounts }]),
+      );
+      const updateNullKey = makeUpdateChain([
+        { id: "prof-1", gamingAccounts: { eloRating: 1580, riot: "Zenith#DTU", discord: "player_onyx" } },
+      ]);
+      mocks.update.mockReturnValueOnce(updateNullKey);
+
+      const resClearNull = await authRoutes.request("/api/me/profile", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ gamingAccounts: { steam: null } }),
+      });
+      expect(resClearNull.status).toBe(200);
+      expect(updateNullKey.getCapturedSet()?.gamingAccounts).toEqual({
+        eloRating: 1580,
+        riot: "Zenith#DTU",
+        discord: "player_onyx",
+      });
+    });
+
+    it("ignores __proto__, constructor, and prototype keys in gamingAccounts without mutating prototypes", async () => {
+      const existingAccounts = { eloRating: 1540, riot: "Zenith#DTU" };
+      mocks.select.mockReturnValueOnce(
+        makeSelectChain([{ id: "prof-1", userId: USER_ID, gamingAccounts: existingAccounts }]),
+      );
+      const updateChain = makeUpdateChain([{ id: "prof-1", gamingAccounts: existingAccounts }]);
+      mocks.update.mockReturnValueOnce(updateChain);
+
+      const maliciousJson =
+        '{"gamingAccounts":{"__proto__":{"polluted":true},"constructor":"bad","prototype":"bad","steam":"new_steam"}}';
+
+      const res = await authRoutes.request("/api/me/profile", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: maliciousJson,
+      });
+
+      expect(res.status).toBe(200);
+      expect(({} as { polluted?: unknown }).polluted).toBeUndefined();
+      const saved = updateChain.getCapturedSet()?.gamingAccounts as Record<string, unknown>;
+      expect(saved).toEqual({ eloRating: 1540, riot: "Zenith#DTU", steam: "new_steam" });
+      expect(Object.prototype.hasOwnProperty.call(saved, "__proto__")).toBe(false);
+      expect(Object.prototype.hasOwnProperty.call(saved, "constructor")).toBe(false);
+      expect(Object.prototype.hasOwnProperty.call(saved, "prototype")).toBe(false);
+    });
+
     it("validates gamerTag against ^[a-zA-Z0-9_]{3,24}$ when non-null/non-empty", async () => {
       for (const badTag of ["ab", "a".repeat(25), "bad-tag", "bad tag", "user@1"]) {
         const res = await authRoutes.request("/api/me/profile", {
@@ -282,6 +352,45 @@ describe("Task 8 API JSONB merge, gamerTag regex, and notification seeding/org f
       expect(res.status).toBe(200);
       expect(updateChain.getCapturedSet()?.settings).toEqual({
         securitySettings: { require2fa: false, allowedDomains: ["dtu.ac.in"] },
+        discordWebhookUrl: "https://discord.com/api/webhooks/123/abc",
+      });
+    });
+
+    it("ignores __proto__, constructor, and prototype keys in mergeOrganisationSettings and PATCH settings without mutating prototypes", async () => {
+      const existing = {
+        securitySettings: { require2fa: true },
+        discordWebhookUrl: "https://discord.com/api/webhooks/123/abc",
+      };
+      const maliciousNested = JSON.parse(
+        '{"__proto__":{"pollutedOuter":true},"constructor":"bad","prototype":"bad","securitySettings":{"__proto__":{"pollutedInner":true},"constructor":"bad","prototype":"bad","require2fa":false}}',
+      ) as Record<string, unknown>;
+
+      const merged = mergeOrganisationSettings(existing, maliciousNested);
+      expect(({} as { pollutedOuter?: unknown }).pollutedOuter).toBeUndefined();
+      expect(({} as { pollutedInner?: unknown }).pollutedInner).toBeUndefined();
+      expect(Object.prototype.hasOwnProperty.call(merged, "__proto__")).toBe(false);
+      expect(Object.prototype.hasOwnProperty.call(merged, "constructor")).toBe(false);
+      expect(Object.prototype.hasOwnProperty.call(merged, "prototype")).toBe(false);
+      expect(merged).toEqual({
+        securitySettings: { require2fa: false },
+        discordWebhookUrl: "https://discord.com/api/webhooks/123/abc",
+      });
+
+      mocks.role = "owner";
+      mocks.orgSettings = existing;
+      const updateChain = makeUpdateChain([{ id: ORG_ID }]);
+      mocks.update.mockReturnValueOnce(updateChain);
+
+      const res = await organisationRoutes.request(`/${ORG_ID}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ settings: maliciousNested }),
+      });
+      expect(res.status).toBe(200);
+      expect(({} as { pollutedOuter?: unknown }).pollutedOuter).toBeUndefined();
+      expect(({} as { pollutedInner?: unknown }).pollutedInner).toBeUndefined();
+      expect(updateChain.getCapturedSet()?.settings).toEqual({
+        securitySettings: { require2fa: false },
         discordWebhookUrl: "https://discord.com/api/webhooks/123/abc",
       });
     });

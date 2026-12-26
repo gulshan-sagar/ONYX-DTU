@@ -74,6 +74,34 @@ export function compactStringRecord(
   return result;
 }
 
+/**
+ * Build a shallow-merge patch for playerProfiles.gamingAccounts:
+ * - non-empty trimmed values are included as `key: trimmed`
+ * - keys that previously had a non-empty value in `initial` and are now blank
+ *   are sent as `key: ""` so the backend deletes only those cleared keys while
+ *   preserving untouched/server-managed keys (e.g. eloRating)
+ * - keys that were already blank in `initial` and remain blank are omitted
+ *   (returning `{}` when all optional fields are blank/untouched).
+ */
+export function buildGamingAccountsPatch(
+  current: Record<string, string | null | undefined>,
+  initial: Record<string, string | null | undefined>,
+): Record<string, string> {
+  const patch: Record<string, string> = {};
+  for (const [key, raw] of Object.entries(current)) {
+    const trimmed = typeof raw === "string" ? raw.trim() : "";
+    if (trimmed) {
+      patch[key] = trimmed;
+      continue;
+    }
+    const prev = initial[key];
+    if (typeof prev === "string" && prev.trim()) {
+      patch[key] = "";
+    }
+  }
+  return patch;
+}
+
 interface SettingsViewProps {
   organisationId: string;
   apiUrl: string;
@@ -188,6 +216,7 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
   const [settingsConfirmPassword, setSettingsConfirmPassword] = useState("");
 
   // Gaming IDs
+  const [initialGamingAccounts, setInitialGamingAccounts] = useState<Record<string, string>>({});
   const [steamId, setSteamId] = useState("");
   const [psnId, setPsnId] = useState("");
   const [xboxGamertag, setXboxGamertag] = useState("");
@@ -408,12 +437,21 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
           setBio(p.bio || "");
           setAvatarUrl(p.avatarUrl || "");
           const ga = p.gamingAccounts || {};
-          setSteamId(ga.steam || "");
-          setPsnId(ga.psn || "");
-          setXboxGamertag(ga.xbox || "");
-          setDiscordTag(ga.discord || "");
-          setRiotId(ga.riot || "");
+          const loadedAccounts = compactStringRecord({
+            steam: typeof ga.steam === "string" ? ga.steam : "",
+            psn: typeof ga.psn === "string" ? ga.psn : "",
+            xbox: typeof ga.xbox === "string" ? ga.xbox : "",
+            discord: typeof ga.discord === "string" ? ga.discord : "",
+            riot: typeof ga.riot === "string" ? ga.riot : "",
+          });
+          setInitialGamingAccounts(loadedAccounts);
+          setSteamId(loadedAccounts.steam || "");
+          setPsnId(loadedAccounts.psn || "");
+          setXboxGamertag(loadedAccounts.xbox || "");
+          setDiscordTag(loadedAccounts.discord || "");
+          setRiotId(loadedAccounts.riot || "");
         } else if (meData.user) {
+          setInitialGamingAccounts({});
           setPlayerDisplayName(meData.user.name || "");
         }
       }
@@ -506,13 +544,14 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
         setSettingsConfirmPassword("");
       }
 
-      const gamingAccounts = compactStringRecord({
+      const currentAccounts = {
         steam: steamId,
         psn: psnId,
         xbox: xboxGamertag,
         discord: discordTag,
         riot: riotId,
-      });
+      };
+      const gamingAccounts = buildGamingAccountsPatch(currentAccounts, initialGamingAccounts);
 
       const payload: Record<string, unknown> = {
         displayName: playerDisplayName.trim(),
@@ -533,6 +572,8 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
       if (!res.ok) {
         throw new Error(data.error || "Failed to update profile");
       }
+
+      setInitialGamingAccounts(compactStringRecord(currentAccounts));
 
       soundFX.playVictory();
       localStorage.setItem("onyx_current_avatar", avatarUrl.trim() || "");

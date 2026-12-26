@@ -39,6 +39,11 @@ const publishEvents = requireOrganisationPermission("events:publish");
 const deleteDraftEvents = requireOrganisationPermission("events:delete_draft");
 const manageIntegrations = requireOrganisationPermission("integrations:manage");
 
+const UNSAFE_OBJECT_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+
+const hasOwn = (obj: Record<string, unknown>, key: string): boolean =>
+  Object.prototype.hasOwnProperty.call(obj, key);
+
 const isObject = (value: unknown): value is Record<string, unknown> =>
   Boolean(value) && typeof value === "object" && !Array.isArray(value);
 
@@ -47,20 +52,29 @@ const isObject = (value: unknown): value is Record<string, unknown> =>
  * server-managed keys (e.g. securitySettings, discordWebhookUrl) omitted from
  * partial PATCH payloads are preserved. Nested plain objects (not arrays) are
  * also merged one level deep so updating a single nested property preserves
- * sibling keys.
+ * sibling keys. Unsafe prototype-pollution keys are ignored at every level.
  */
 export function mergeOrganisationSettings(
   existing: Record<string, unknown>,
   incoming: Record<string, unknown>,
 ): Record<string, unknown> {
-  const merged: Record<string, unknown> = { ...existing };
+  const merged: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(existing)) {
+    if (UNSAFE_OBJECT_KEYS.has(key)) continue;
+    merged[key] = value;
+  }
   for (const [key, value] of Object.entries(incoming)) {
-    if (value === undefined) continue;
-    const prev = merged[key];
+    if (UNSAFE_OBJECT_KEYS.has(key) || value === undefined) continue;
+    const prev = hasOwn(merged, key) ? merged[key] : undefined;
     if (isObject(prev) && isObject(value)) {
-      const nested: Record<string, unknown> = { ...prev };
+      const nested: Record<string, unknown> = {};
+      for (const [pKey, pVal] of Object.entries(prev)) {
+        if (!UNSAFE_OBJECT_KEYS.has(pKey)) nested[pKey] = pVal;
+      }
       for (const [nKey, nVal] of Object.entries(value)) {
-        if (nVal !== undefined) nested[nKey] = nVal;
+        if (!UNSAFE_OBJECT_KEYS.has(nKey) && nVal !== undefined) {
+          nested[nKey] = nVal;
+        }
       }
       merged[key] = nested;
     } else {

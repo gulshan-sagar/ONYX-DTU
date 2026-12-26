@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 
 import {
+  buildGamingAccountsPatch,
   compactStringRecord,
   GAMER_TAG_REGEX,
   isValidGamerTag,
@@ -126,6 +127,37 @@ describe("Task 8 pure helpers (behavioral)", () => {
     ).toEqual({
       steam: "my_steam",
       riot: "Zenith#DTU",
+    });
+  });
+
+  it("buildGamingAccountsPatch omits already-blank fields, sends '' for cleared previously-saved keys, and preserves untouched keys", () => {
+    // All optional fields initially blank and left blank -> {}
+    expect(
+      buildGamingAccountsPatch(
+        { steam: " ", psn: "", xbox: "", discord: "", riot: "" },
+        {},
+      ),
+    ).toEqual({});
+
+    // Previously saved steam cleared to "", riot updated, others untouched/blank
+    expect(
+      buildGamingAccountsPatch(
+        { steam: "", psn: "", xbox: "", discord: "", riot: "  NewTag#DTU  " },
+        { steam: "old_steam", riot: "OldTag#DTU" },
+      ),
+    ).toEqual({
+      steam: "",
+      riot: "NewTag#DTU",
+    });
+
+    // Previously saved steam kept, nothing cleared
+    expect(
+      buildGamingAccountsPatch(
+        { steam: "old_steam", psn: "", xbox: "", discord: "", riot: "" },
+        { steam: "old_steam" },
+      ),
+    ).toEqual({
+      steam: "old_steam",
     });
   });
 
