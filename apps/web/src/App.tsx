@@ -11,7 +11,7 @@ import { AnnouncementsBanner } from "./announcements/AnnouncementsBanner";
 import { AnalyticsView } from "./analytics/AnalyticsView";
 import { SettingsView } from "./settings/SettingsView";
 import { LeaderboardView } from "./leaderboard/LeaderboardView";
-import { OBSOverlayView } from "./overlay/OBSOverlayView";
+import { OBSOverlayView, parseOverlayBgMode } from "./overlay/OBSOverlayView";
 import { ScreenshotAnalyzerView } from "./analyzer/ScreenshotAnalyzerView";
 import { BroadcastStudioView } from "./broadcast/BroadcastStudioView";
 import { GameCalculatorsView } from "./calculators/GameCalculatorsView";
@@ -630,6 +630,7 @@ function App() {
         apiUrl={apiUrl}
         initialTournamentId={params.get("tId") || undefined}
         initialMatchId={params.get("mId") || undefined}
+        mode={parseOverlayBgMode(params.get("mode"))}
       />
     );
   }
