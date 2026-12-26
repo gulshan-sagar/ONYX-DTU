@@ -12,20 +12,44 @@ import {
   Plus,
   X,
   UserCheck,
+  UserPlus,
+  Users,
   Ban,
   Radio,
   FileText,
   Download,
   Target,
   Scan,
+  Edit3,
+  Trash2,
 } from "lucide-react";
 import { PodiumModal } from "./PodiumModal";
 import { exportTournamentMatchesCSV, printOfficialAdminReport } from "../reports/ExportService";
 import { OBSOverlayView } from "../overlay/OBSOverlayView";
 import { CertificateModal } from "../certificates/CertificateModal";
 import { PickemChallengeModal } from "./PickemChallengeModal";
-import { canCreateTournaments, canAccessBroadcast } from "../auth/permissions";
+import {
+  canCreateTournaments,
+  canAccessBroadcast,
+  canManageTournaments,
+  hasPermission,
+} from "../auth/permissions";
 import { soundFX } from "../audio/soundFX";
+
+const GAME_HERO_ASSET_MAP: Record<string, string> = {
+  fc26: "/assets/games/fc26-hero.svg",
+  tekken7: "/assets/games/tekken7-hero.svg",
+  valorant: "/assets/games/valorant-hero.svg",
+  cs2: "/assets/games/cs2-hero.svg",
+  bgmi: "/assets/games/bgmi-hero.svg",
+  r6_siege: "/assets/games/r6siege-hero.svg",
+  f1_25: "/assets/games/f125-hero.svg",
+  mortal_kombat1: "/assets/games/mk1-hero.svg",
+};
+
+export function getGameHeroAsset(game: string): string {
+  return GAME_HERO_ASSET_MAP[game] ?? "/assets/games/fc26-hero.svg";
+}
 
 interface Tournament {
   id: string;
@@ -36,7 +60,29 @@ interface Tournament {
   entryType: "individual" | "team";
   status: "draft" | "registration_open" | "registration_closed" | "ready" | "in_progress" | "completed" | "cancelled";
   capacity: number | null;
+  minTeamSize?: number | null;
+  maxTeamSize?: number | null;
   createdAt: string;
+}
+
+interface UserTeam {
+  id: string;
+  name: string;
+  tag: string | null;
+  isCaptain: boolean;
+  members?: Array<{ id: string; userId: string }>;
+}
+
+interface TournamentRegistrant {
+  id: string;
+  entryType: "individual" | "team";
+  teamId: string | null;
+  teamName: string | null;
+  status: "registered" | "confirmed" | "waitlisted" | "cancelled";
+  createdAt: string;
+  participantName: string | null;
+  gamerTag: string | null;
+  avatarUrl: string | null;
 }
 
 interface Participant {
@@ -119,11 +165,16 @@ interface TournamentsViewProps {
 
 export function TournamentsView({ organisationId, apiUrl, userRole, onSelectMatch, initialTournamentId }: TournamentsViewProps) {
   const canCreate = canCreateTournaments(userRole);
+  const canManage = canManageTournaments(userRole);
+  const canDeleteDraft = hasPermission(userRole, "tournaments:delete");
+  const canViewRoster = hasPermission(userRole, "registrations:view_all");
+  const canManageRoster = hasPermission(userRole, "registrations:manage");
   const canBroadcast = canAccessBroadcast(userRole);
   const [viewSection, setViewSection] = useState<"brackets" | "registrations">("brackets");
   const [tournaments, setTournaments] = useState<Tournament[]>([]);
   const [eventsList, setEventsList] = useState<EventOption[]>([]);
   const [myRegistrations, setMyRegistrations] = useState<UserRegistration[]>([]);
+  const [userTeams, setUserTeams] = useState<UserTeam[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedTournament, setSelectedTournament] = useState<Tournament | null>(null);
   const [bracketData, setBracketData] = useState<BracketData | null>(null);
@@ -136,6 +187,27 @@ export function TournamentsView({ organisationId, apiUrl, userRole, onSelectMatc
   const [obsOverlayOpen, setObsOverlayOpen] = useState(false);
   const [pickemModalOpen, setPickemModalOpen] = useState(false);
   const [certModalOpen, setCertModalOpen] = useState(false);
+
+  // In-page registration modal state
+  const [registeringTournament, setRegisteringTournament] = useState<Tournament | null>(null);
+  const [selectedTeamId, setSelectedTeamId] = useState("");
+  const [registerError, setRegisterError] = useState<string | null>(null);
+
+  // Organiser roster & waitlist modal state
+  const [rosterModalOpen, setRosterModalOpen] = useState(false);
+  const [rosterList, setRosterList] = useState<TournamentRegistrant[]>([]);
+  const [rosterLoading, setRosterLoading] = useState(false);
+
+  // Edit tournament modal state
+  const [editModalOpen, setEditModalOpen] = useState(false);
+  const [editName, setEditName] = useState("");
+  const [editGame, setEditGame] = useState<string>("fc26");
+  const [editFormat, setEditFormat] = useState<"single_elimination" | "round_robin" | "double_elimination">("single_elimination");
+  const [editEntryType, setEditEntryType] = useState<"individual" | "team">("individual");
+  const [editCapacity, setEditCapacity] = useState<number | "">("");
+  const [editMinTeamSize, setEditMinTeamSize] = useState<number>(2);
+  const [editMaxTeamSize, setEditMaxTeamSize] = useState<number>(5);
+  const [editError, setEditError] = useState<string | null>(null);
 
   // Create Tournament form state
   const [createEventId, setCreateEventId] = useState("");
@@ -181,11 +253,13 @@ export function TournamentsView({ organisationId, apiUrl, userRole, onSelectMatc
             return;
           }
         }
-        if (!selectedTournament) {
-          setSelectedTournament(res.tournaments[0]);
-        }
+        setSelectedTournament((prev) => {
+          if (!prev) return res.tournaments[0];
+          return res.tournaments.find((t: Tournament) => t.id === prev.id) ?? res.tournaments[0];
+        });
       } else {
         setTournaments([]);
+        setSelectedTournament(null);
       }
     } catch (err) {
       setMessage({ text: err instanceof Error ? err.message : "Failed to load tournaments", type: "error" });
@@ -215,17 +289,41 @@ export function TournamentsView({ organisationId, apiUrl, userRole, onSelectMatc
     }
   };
 
+  const loadUserTeams = async () => {
+    try {
+      const res = await api("/my-teams");
+      setUserTeams(res.teams || []);
+    } catch {
+      setUserTeams([]);
+    }
+  };
+
+  const loadRoster = async (tournamentId: string) => {
+    try {
+      setRosterLoading(true);
+      const res = await api(`/tournaments/${tournamentId}/registrations`);
+      setRosterList(res.registrations || []);
+    } catch (err) {
+      setMessage({ text: err instanceof Error ? err.message : "Failed to load tournament roster", type: "error" });
+      setRosterList([]);
+    } finally {
+      setRosterLoading(false);
+    }
+  };
+
   const loadTournamentDetails = async (t: Tournament) => {
     try {
-      if (t.format === "single_elimination") {
-        setActiveTab("bracket");
-        const b = await api(`/tournaments/${t.id}/bracket`);
+      if (t.format === "round_robin") {
+        setActiveTab("standings");
+        const [s, b] = await Promise.all([
+          api(`/tournaments/${t.id}/standings`),
+          api(`/tournaments/${t.id}/bracket`),
+        ]);
+        setStandings(s.standings || []);
         setBracketData(b);
       } else {
-        setActiveTab("standings");
-        const s = await api(`/tournaments/${t.id}/standings`);
-        setStandings(s.standings || []);
-        // Also fetch matches for round-robin
+        setActiveTab("bracket");
+        setStandings([]);
         const b = await api(`/tournaments/${t.id}/bracket`);
         setBracketData(b);
       }
@@ -256,7 +354,7 @@ export function TournamentsView({ organisationId, apiUrl, userRole, onSelectMatc
           updated.bracket = updated.bracket.map((round) => ({
             ...round,
             matches: round.matches.map((m) => {
-              if (m.id === custom.detail.fixtureId || m.matchNumber === 1 || round.roundNumber === 1) {
+              if (m.id === custom.detail.fixtureId) {
                 return {
                   ...m,
                   status: "completed",
@@ -282,6 +380,7 @@ export function TournamentsView({ organisationId, apiUrl, userRole, onSelectMatc
     loadTournaments();
     loadEvents();
     loadMyRegistrations();
+    loadUserTeams();
   }, [organisationId]);
 
   useEffect(() => {
@@ -355,6 +454,118 @@ export function TournamentsView({ organisationId, apiUrl, userRole, onSelectMatc
     }
   };
 
+  const openRegistrationModal = (tournament: Tournament) => {
+    setRegisterError(null);
+    setSelectedTeamId("");
+    setRegisteringTournament(tournament);
+    if (tournament.entryType === "team") {
+      loadUserTeams();
+    }
+  };
+
+  const handleRegister = async () => {
+    if (!registeringTournament) return;
+    try {
+      setActionLoading(true);
+      setRegisterError(null);
+      const body =
+        registeringTournament.entryType === "team" ? { teamId: selectedTeamId } : {};
+
+      const res = await api(`/tournaments/${registeringTournament.id}/register`, {
+        method: "POST",
+        body: JSON.stringify(body),
+      });
+
+      const status = res.registration?.status === "waitlisted" ? "Waitlisted" : "Confirmed";
+      const targetId = registeringTournament.id;
+      setMessage({ text: `Registration successful! Status: ${status}`, type: "success" });
+      setRegisteringTournament(null);
+      setSelectedTeamId("");
+      await loadMyRegistrations();
+      if (rosterModalOpen && selectedTournament?.id === targetId) {
+        await loadRoster(targetId);
+      }
+    } catch (err) {
+      const errMsg = err instanceof Error ? err.message : "Registration failed";
+      setRegisterError(errMsg);
+      setMessage({ text: errMsg, type: "error" });
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const openEditModal = (tournament: Tournament) => {
+    setEditName(tournament.name);
+    setEditGame(tournament.game);
+    setEditFormat(tournament.format);
+    setEditEntryType(tournament.entryType);
+    setEditCapacity(tournament.capacity ?? "");
+    setEditMinTeamSize(tournament.minTeamSize ?? 2);
+    setEditMaxTeamSize(tournament.maxTeamSize ?? 5);
+    setEditError(null);
+    setEditModalOpen(true);
+  };
+
+  const handleEditTournament = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedTournament) return;
+    try {
+      setActionLoading(true);
+      setEditError(null);
+      const payload: Record<string, unknown> = {
+        name: editName.trim(),
+        game: editGame,
+        format: editFormat,
+        entryType: editEntryType,
+        capacity: editCapacity === "" ? null : Number(editCapacity),
+      };
+      if (editEntryType === "team") {
+        payload.minTeamSize = editMinTeamSize;
+        payload.maxTeamSize = editMaxTeamSize;
+      }
+
+      const res = await api(`/tournaments/${selectedTournament.id}`, {
+        method: "PATCH",
+        body: JSON.stringify(payload),
+      });
+
+      setMessage({ text: "Tournament updated successfully!", type: "success" });
+      setEditModalOpen(false);
+      await loadTournaments();
+      if (res.tournament) {
+        setSelectedTournament(res.tournament);
+        await loadTournamentDetails(res.tournament);
+      }
+    } catch (err) {
+      const errMsg = err instanceof Error ? err.message : "Failed to update tournament";
+      setEditError(errMsg);
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleDeleteDraft = async (tournament: Tournament) => {
+    if (
+      !window.confirm(
+        `Are you sure you want to delete draft tournament "${tournament.name}"? This action cannot be undone.`,
+      )
+    ) {
+      return;
+    }
+    try {
+      setActionLoading(true);
+      setMessage(null);
+      await api(`/tournaments/${tournament.id}`, { method: "DELETE" });
+      setMessage({ text: "Draft tournament deleted successfully.", type: "success" });
+      setSelectedTournament(null);
+      await loadTournaments();
+    } catch (err) {
+      setMessage({ text: err instanceof Error ? err.message : "Failed to delete draft", type: "error" });
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
   const handleCancelRegistration = async (tournamentId: string, registrationId: string) => {
     if (!window.confirm("Are you sure you want to cancel this registration? If waitlisted players exist, the next entrant will be promoted.")) {
       return;
@@ -365,11 +576,14 @@ export function TournamentsView({ organisationId, apiUrl, userRole, onSelectMatc
         method: "POST",
       });
 
-      const note = res.promoted
-        ? " Registration cancelled. Next waitlisted entrant was automatically promoted!"
-        : " Registration cancelled successfully.";
+      const note = res.promotedWaitlistEntry
+        ? "Registration cancelled. Next waitlisted entrant was automatically promoted!"
+        : "Registration cancelled successfully.";
       setMessage({ text: note, type: "success" });
       await loadMyRegistrations();
+      if (rosterModalOpen && selectedTournament?.id === tournamentId) {
+        await loadRoster(tournamentId);
+      }
     } catch (err) {
       setMessage({ text: err instanceof Error ? err.message : "Failed to cancel registration", type: "error" });
     } finally {
@@ -498,6 +712,17 @@ export function TournamentsView({ organisationId, apiUrl, userRole, onSelectMatc
     }
   };
 
+  const activeRegistrationByTournament = new Map<string, UserRegistration>();
+  for (const reg of myRegistrations) {
+    if (reg.status !== "cancelled") {
+      activeRegistrationByTournament.set(reg.tournamentId, reg);
+    }
+  }
+
+  const selectedActiveRegistration = selectedTournament
+    ? activeRegistrationByTournament.get(selectedTournament.id)
+    : undefined;
+
   return (
     <div className="onyx-page-transition space-y-6">
       {/* Header */}
@@ -603,6 +828,7 @@ export function TournamentsView({ organisationId, apiUrl, userRole, onSelectMatc
             <div className="space-y-2">
               {tournaments.map((t) => {
                 const active = selectedTournament?.id === t.id;
+                const activeReg = activeRegistrationByTournament.get(t.id);
                 return (
                   <div
                     key={t.id}
@@ -646,6 +872,49 @@ export function TournamentsView({ organisationId, apiUrl, userRole, onSelectMatc
                       <span className="capitalize">{t.format.replace("_", " ")}</span>
                       <span className="capitalize">Entry: {t.entryType}</span>
                     </div>
+
+                    {t.status === "registration_open" && (
+                      <div className="mt-2.5 pt-2 border-t border-[var(--onyx-border-subtle)] flex items-center justify-between gap-2">
+                        {activeReg ? (
+                          <>
+                            <span
+                              className={`onyx-badge text-[10px] ${
+                                activeReg.status === "waitlisted"
+                                  ? "onyx-badge-warning"
+                                  : "onyx-badge-success"
+                              }`}
+                            >
+                              {activeReg.status === "waitlisted" ? "Waitlisted" : "Confirmed"}
+                            </span>
+                            <button
+                              type="button"
+                              disabled={actionLoading}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleCancelRegistration(t.id, activeReg.id);
+                              }}
+                              className="onyx-btn-danger text-[10px] py-1 px-2.5 flex items-center gap-1"
+                            >
+                              <Ban className="w-3 h-3" />
+                              Withdraw
+                            </button>
+                          </>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={actionLoading}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              openRegistrationModal(t);
+                            }}
+                            className="onyx-btn-primary text-[11px] py-1.5 px-3 w-full flex items-center justify-center gap-1.5"
+                          >
+                            <UserPlus className="w-3.5 h-3.5" />
+                            {t.entryType === "team" ? "Register Team" : "Register Myself"}
+                          </button>
+                        )}
+                      </div>
+                    )}
                   </div>
                 );
               })}
@@ -679,7 +948,7 @@ export function TournamentsView({ organisationId, apiUrl, userRole, onSelectMatc
                     }}
                   >
                     <img
-                      src={`/assets/games/${selectedTournament.game}-hero.svg`}
+                      src={getGameHeroAsset(selectedTournament.game)}
                       alt=""
                       aria-hidden="true"
                       className="w-full h-full object-cover object-center"
@@ -719,17 +988,64 @@ export function TournamentsView({ organisationId, apiUrl, userRole, onSelectMatc
                   </div>
 
                   {/* Action Buttons */}
-                  <div className="flex items-center gap-2 flex-wrap">
+                  <div className="flex items-center gap-2 flex-wrap relative z-10">
+                    {/* In-Page Player Registration / Withdraw */}
+                    {selectedTournament.status === "registration_open" && (
+                      selectedActiveRegistration ? (
+                        <div className="flex items-center gap-2">
+                          <span
+                            className={`onyx-badge ${
+                              selectedActiveRegistration.status === "waitlisted"
+                                ? "onyx-badge-warning"
+                                : "onyx-badge-success"
+                            }`}
+                          >
+                            {selectedActiveRegistration.status === "waitlisted"
+                              ? "Waitlisted"
+                              : "Confirmed"}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleCancelRegistration(
+                                selectedTournament.id,
+                                selectedActiveRegistration.id,
+                              )
+                            }
+                            disabled={actionLoading}
+                            className="onyx-btn-danger flex items-center gap-1.5"
+                          >
+                            <Ban className="w-3.5 h-3.5" />
+                            Withdraw
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => openRegistrationModal(selectedTournament)}
+                          disabled={actionLoading}
+                          className="onyx-btn-primary flex items-center gap-1.5"
+                        >
+                          <UserPlus className="w-3.5 h-3.5" />
+                          {selectedTournament.entryType === "team"
+                            ? "Register Team"
+                            : "Register Myself"}
+                        </button>
+                      )
+                    )}
+
                     {/* Organiser Lifecycle Actions */}
-                    {canCreate && (
+                    {canManage && (
                       <>
-                        {selectedTournament.status === "draft" && (
+                        {["draft", "registration_closed"].includes(selectedTournament.status) && (
                           <button
                             onClick={() => handleAction("open-registration")}
                             disabled={actionLoading}
                             className="onyx-btn-primary"
                           >
-                            Open Registration
+                            {selectedTournament.status === "registration_closed"
+                              ? "Reopen Registration"
+                              : "Open Registration"}
                           </button>
                         )}
 
@@ -745,7 +1061,7 @@ export function TournamentsView({ organisationId, apiUrl, userRole, onSelectMatc
 
                         {["registration_closed", "ready"].includes(selectedTournament.status) && (
                           <button
-                            onClick={() => handleAction("fixtures")}
+                            onClick={() => handleAction("generate-fixtures")}
                             disabled={actionLoading}
                             className="onyx-btn-primary flex items-center gap-1.5"
                           >
@@ -753,7 +1069,46 @@ export function TournamentsView({ organisationId, apiUrl, userRole, onSelectMatc
                             Generate Fixtures
                           </button>
                         )}
+
+                        <button
+                          type="button"
+                          onClick={() => openEditModal(selectedTournament)}
+                          disabled={actionLoading}
+                          className="onyx-btn-secondary flex items-center gap-1.5"
+                          title="Edit Tournament Details"
+                        >
+                          <Edit3 className="w-3.5 h-3.5" />
+                          Edit
+                        </button>
                       </>
+                    )}
+
+                    {canDeleteDraft && selectedTournament.status === "draft" && (
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteDraft(selectedTournament)}
+                        disabled={actionLoading}
+                        className="onyx-btn-danger flex items-center gap-1.5"
+                        title="Delete Draft Tournament"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        Delete Draft
+                      </button>
+                    )}
+
+                    {canViewRoster && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setRosterModalOpen(true);
+                          loadRoster(selectedTournament.id);
+                        }}
+                        className="onyx-btn-secondary flex items-center gap-1.5"
+                        title="View Registrants & Waitlist Roster"
+                      >
+                        <Users className="w-3.5 h-3.5" />
+                        Roster & Waitlist
+                      </button>
                     )}
 
                     {selectedTournament.status === "completed" && (
@@ -1089,7 +1444,7 @@ export function TournamentsView({ organisationId, apiUrl, userRole, onSelectMatc
                   }}
                 >
                   <img
-                    src={`/assets/games/${reg.game}-hero.svg`}
+                    src={getGameHeroAsset(reg.game)}
                     alt=""
                     aria-hidden="true"
                     className="w-full h-full object-cover object-center"
@@ -1347,6 +1702,424 @@ export function TournamentsView({ organisationId, apiUrl, userRole, onSelectMatc
                   className="onyx-btn-primary flex-1"
                 >
                   Create Tournament
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal: In-Page Tournament Registration */}
+      {registeringTournament && (
+        <div
+          className="onyx-modal-backdrop"
+          onClick={(e) => e.target === e.currentTarget && setRegisteringTournament(null)}
+        >
+          <div className="onyx-modal onyx-modal-compact onyx-modal-panel">
+            <div
+              className="flex items-center justify-between pb-3.5 mb-4"
+              style={{ borderBottom: "1px solid var(--onyx-border)" }}
+            >
+              <div>
+                <span className="onyx-modal-eyebrow">TOURNAMENT REGISTRATION</span>
+                <h2
+                  className="text-base font-bold mt-0.5"
+                  style={{ color: "var(--onyx-text-primary)" }}
+                >
+                  Register for {registeringTournament.name}
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setRegisteringTournament(null)}
+                className="onyx-icon-btn"
+                aria-label="Close modal"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {registerError && (
+              <div className="mb-3 p-3 rounded-xl text-xs flex items-start gap-2 bg-[var(--onyx-error-bg)] border border-[var(--onyx-error-border)] text-[var(--onyx-error)]">
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                <span>{registerError}</span>
+              </div>
+            )}
+
+            {registeringTournament.entryType === "individual" ? (
+              <div className="space-y-3 text-xs" style={{ color: "var(--onyx-text-secondary)" }}>
+                <p>
+                  You are registering as an{" "}
+                  <strong style={{ color: "var(--onyx-text-primary)" }}>Individual Player</strong>.
+                  Your participant profile identity will be automatically linked from your verified
+                  session.
+                </p>
+                <div
+                  className="p-3 rounded-xl text-[11px]"
+                  style={{
+                    background: "var(--onyx-bg-elevated)",
+                    border: "1px solid var(--onyx-border)",
+                    color: "var(--onyx-text-secondary)",
+                  }}
+                >
+                  <span>
+                    Entry: Individual • Game:{" "}
+                    <strong style={{ color: "var(--onyx-text-primary)" }}>
+                      {formatGameName(registeringTournament.game)}
+                    </strong>
+                  </span>
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-3 text-xs" style={{ color: "var(--onyx-text-secondary)" }}>
+                <p>
+                  This is a{" "}
+                  <strong style={{ color: "var(--onyx-text-primary)" }}>Team Entry</strong>{" "}
+                  tournament
+                  {registeringTournament.minTeamSize && registeringTournament.maxTeamSize
+                    ? ` (${registeringTournament.minTeamSize}–${registeringTournament.maxTeamSize} members)`
+                    : ""}
+                  . You must select a team where you are registered as captain.
+                </p>
+
+                {userTeams.filter((team) => team.isCaptain).length > 0 ? (
+                  <div>
+                    <label className="onyx-label mb-1.5">Select Your Team</label>
+                    <select
+                      value={selectedTeamId}
+                      onChange={(e) => setSelectedTeamId(e.target.value)}
+                      className="onyx-input"
+                    >
+                      <option value="">-- Choose team --</option>
+                      {userTeams
+                        .filter((team) => team.isCaptain)
+                        .map((team) => (
+                          <option key={team.id} value={team.id}>
+                            {team.name} {team.tag ? `[${team.tag}]` : ""} (Captain
+                            {team.members ? ` · ${team.members.length} members` : ""})
+                          </option>
+                        ))}
+                    </select>
+                  </div>
+                ) : (
+                  <div
+                    className="p-3.5 rounded-xl flex items-start gap-2.5 text-xs"
+                    style={{
+                      background: "var(--onyx-warning-bg)",
+                      border: "1px solid var(--onyx-warning-border)",
+                      color: "var(--onyx-warning)",
+                    }}
+                  >
+                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                    <span>
+                      You are not the captain of any team yet. Create a team in the Players & Teams
+                      tab first to register for this tournament.
+                    </span>
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div
+              className="flex items-center justify-end gap-3 pt-3 mt-4"
+              style={{ borderTop: "1px solid var(--onyx-border)" }}
+            >
+              <button
+                type="button"
+                onClick={() => setRegisteringTournament(null)}
+                className="onyx-btn-secondary"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleRegister}
+                disabled={
+                  actionLoading ||
+                  (registeringTournament.entryType === "team" && !selectedTeamId)
+                }
+                className="onyx-btn-primary"
+              >
+                {actionLoading ? "Registering..." : "Confirm Registration"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal: Organiser Registrants & Waitlist Roster */}
+      {rosterModalOpen && selectedTournament && (
+        <div
+          className="onyx-modal-backdrop"
+          onClick={(e) => e.target === e.currentTarget && setRosterModalOpen(false)}
+        >
+          <div className="onyx-modal onyx-modal-panel space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-[var(--onyx-border)]">
+              <div>
+                <span className="onyx-modal-eyebrow">ORGANISER ROSTER</span>
+                <h2 className="text-base font-bold text-[var(--onyx-text-primary)] flex items-center gap-2 mt-0.5">
+                  <Users className="w-4 h-4 text-[var(--onyx-accent)]" />
+                  Registrants & Waitlist · {selectedTournament.name}
+                </h2>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => loadRoster(selectedTournament.id)}
+                  disabled={rosterLoading}
+                  className="onyx-icon-btn"
+                  title="Refresh Roster"
+                >
+                  <RefreshCw className={`w-4 h-4 ${rosterLoading ? "animate-spin" : ""}`} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setRosterModalOpen(false)}
+                  className="onyx-icon-btn"
+                  aria-label="Close modal"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2 flex-wrap text-[11px]">
+              <span className="onyx-badge onyx-badge-success">
+                Confirmed:{" "}
+                {rosterList.filter((r) => r.status === "confirmed" || r.status === "registered").length}
+              </span>
+              <span className="onyx-badge onyx-badge-warning">
+                Waitlisted: {rosterList.filter((r) => r.status === "waitlisted").length}
+              </span>
+              <span className="onyx-badge onyx-badge-error">
+                Cancelled: {rosterList.filter((r) => r.status === "cancelled").length}
+              </span>
+            </div>
+
+            <div className="max-h-96 overflow-y-auto space-y-2 pr-1">
+              {rosterLoading ? (
+                <div className="p-8 text-center text-xs text-[var(--onyx-text-secondary)]">
+                  Loading registrants...
+                </div>
+              ) : rosterList.length === 0 ? (
+                <div className="p-8 text-center border border-dashed border-[var(--onyx-border)] rounded-xl text-xs text-[var(--onyx-text-secondary)]">
+                  No registrations recorded for this tournament yet.
+                </div>
+              ) : (
+                rosterList.map((r) => {
+                  const displayName =
+                    r.entryType === "team"
+                      ? r.teamName || "Team"
+                      : r.participantName || r.gamerTag || "Participant";
+                  return (
+                    <div
+                      key={r.id}
+                      className="p-3 rounded-xl border border-[var(--onyx-border)] bg-[var(--onyx-bg-elevated)] flex items-center justify-between gap-3 text-xs"
+                    >
+                      <div className="min-w-0">
+                        <div className="font-semibold text-[var(--onyx-text-primary)] truncate">
+                          {displayName}
+                          {r.gamerTag && r.entryType !== "team" && (
+                            <span className="ml-1.5 font-mono text-[11px] text-[var(--onyx-accent)] font-normal">
+                              @{r.gamerTag}
+                            </span>
+                          )}
+                        </div>
+                        <div className="text-[10px] text-[var(--onyx-text-tertiary)] mt-0.5 flex items-center gap-2">
+                          <span className="capitalize">{r.entryType}</span>
+                          <span>•</span>
+                          <span>{new Date(r.createdAt).toLocaleString()}</span>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2 shrink-0">
+                        <span
+                          className={`onyx-badge text-[10px] ${
+                            r.status === "confirmed" || r.status === "registered"
+                              ? "onyx-badge-success"
+                              : r.status === "waitlisted"
+                              ? "onyx-badge-warning"
+                              : "onyx-badge-error"
+                          }`}
+                        >
+                          {r.status.toUpperCase()}
+                        </span>
+                        {canManageRoster &&
+                          r.status !== "cancelled" &&
+                          !["in_progress", "completed"].includes(selectedTournament.status) && (
+                            <button
+                              type="button"
+                              disabled={actionLoading}
+                              onClick={() => handleCancelRegistration(selectedTournament.id, r.id)}
+                              className="onyx-btn-danger text-[10px] py-1 px-2"
+                              title="Cancel registration"
+                            >
+                              Cancel
+                            </button>
+                          )}
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal: Edit Tournament */}
+      {editModalOpen && selectedTournament && (
+        <div
+          className="onyx-modal-backdrop"
+          onClick={(e) => e.target === e.currentTarget && setEditModalOpen(false)}
+        >
+          <div className="onyx-modal onyx-modal-panel space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-[var(--onyx-border)]">
+              <div>
+                <span className="onyx-modal-eyebrow">TOURNAMENT SETTINGS</span>
+                <h2 className="text-base font-bold text-[var(--onyx-text-primary)] flex items-center gap-2 mt-0.5">
+                  <Edit3 className="w-4 h-4 text-[var(--onyx-accent)]" />
+                  Edit Tournament
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setEditModalOpen(false)}
+                className="onyx-icon-btn"
+                aria-label="Close modal"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {editError && (
+              <div className="p-3 rounded-xl text-xs flex items-start gap-2 bg-[var(--onyx-error-bg)] border border-[var(--onyx-error-border)] text-[var(--onyx-error)]">
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                <span>{editError}</span>
+              </div>
+            )}
+
+            <form onSubmit={handleEditTournament} className="space-y-4 text-xs">
+              <div>
+                <label className="onyx-label mb-1">Tournament Name *</label>
+                <input
+                  required
+                  value={editName}
+                  onChange={(e) => setEditName(e.target.value)}
+                  className="onyx-input"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="onyx-label mb-1">Game Title</label>
+                  <select
+                    value={editGame}
+                    onChange={(e) => setEditGame(e.target.value)}
+                    className="onyx-input"
+                  >
+                    <option value="fc26">EA SPORTS FC 26</option>
+                    <option value="valorant">Valorant</option>
+                    <option value="cs2">Counter-Strike 2</option>
+                    <option value="bgmi">BGMI</option>
+                    <option value="tekken7">Tekken 7</option>
+                    <option value="r6_siege">Rainbow Six Siege</option>
+                    <option value="f1_25">F1 25</option>
+                    <option value="mortal_kombat1">Mortal Kombat 1</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="onyx-label mb-1">Tournament Format</label>
+                  <select
+                    value={editFormat}
+                    onChange={(e) =>
+                      setEditFormat(
+                        e.target.value as
+                          | "single_elimination"
+                          | "round_robin"
+                          | "double_elimination",
+                      )
+                    }
+                    className="onyx-input"
+                  >
+                    <option value="single_elimination">Single Elimination</option>
+                    <option value="double_elimination">Double Elimination</option>
+                    <option value="round_robin">Round-Robin</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="onyx-label mb-1">Entry Type</label>
+                  <select
+                    value={editEntryType}
+                    onChange={(e) => setEditEntryType(e.target.value as "individual" | "team")}
+                    className="onyx-input"
+                  >
+                    <option value="individual">Individual</option>
+                    <option value="team">Team Entry</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="onyx-label mb-1">Participant Capacity</label>
+                  <input
+                    type="number"
+                    min="2"
+                    max="10000"
+                    placeholder="e.g. 16, 32 or empty"
+                    value={editCapacity}
+                    onChange={(e) =>
+                      setEditCapacity(e.target.value === "" ? "" : Number(e.target.value))
+                    }
+                    className="onyx-input"
+                  />
+                </div>
+              </div>
+
+              {editEntryType === "team" && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 bg-[var(--onyx-bg-elevated)] border border-[var(--onyx-border)] rounded-xl">
+                  <div>
+                    <label className="onyx-label mb-1">Min Team Size</label>
+                    <input
+                      type="number"
+                      min="2"
+                      max="20"
+                      value={editMinTeamSize}
+                      onChange={(e) => setEditMinTeamSize(Number(e.target.value))}
+                      className="onyx-input"
+                    />
+                  </div>
+                  <div>
+                    <label className="onyx-label mb-1">Max Team Size</label>
+                    <input
+                      type="number"
+                      min={editMinTeamSize}
+                      max="20"
+                      value={editMaxTeamSize}
+                      onChange={(e) => setEditMaxTeamSize(Number(e.target.value))}
+                      className="onyx-input"
+                    />
+                  </div>
+                </div>
+              )}
+
+              <div className="flex items-center gap-3 pt-3 border-t border-[var(--onyx-border)]">
+                <button
+                  type="button"
+                  onClick={() => setEditModalOpen(false)}
+                  className="onyx-btn-secondary flex-1"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={actionLoading}
+                  className="onyx-btn-primary flex-1"
+                >
+                  {actionLoading ? "Saving..." : "Save Changes"}
                 </button>
               </div>
             </form>
