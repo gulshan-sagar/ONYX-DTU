@@ -359,15 +359,19 @@ function App() {
 
   // Maintain selected organisation synchronized with memberships
   useEffect(() => {
-    if (me?.memberships && me.memberships.length > 0) {
+    if (!me) return;
+    if (me.memberships && me.memberships.length > 0) {
       const match = me.memberships.find((m) => m.organisationId === selectedOrgId);
       if (!selectedOrgId || !match) {
         const fallback = me.memberships[0].organisationId;
         setSelectedOrgId(fallback);
         localStorage.setItem("onyx_selected_org_id", fallback);
       }
+    } else if (selectedOrgId) {
+      setSelectedOrgId("");
+      localStorage.removeItem("onyx_selected_org_id");
     }
-  }, [me?.memberships, selectedOrgId]);
+  }, [me, selectedOrgId]);
 
   // Derive active membership strictly from currently selected organisation
   const activeMembership = useMemo(() => {
@@ -394,12 +398,15 @@ function App() {
     "Competitor";
   const userInitials = currentUserName.split(/[\s@._-]+/).filter(Boolean).slice(0, 2).map((part: string) => part[0]?.toUpperCase()).join("") || "PL";
   const currentAvatarSrc = resolveAvatarSrc(avatarUrl ?? me?.profile?.avatarUrl);
-  const currentOrg = activeMembership?.organisationName || "ONYX-DTU";
-  const currentOrgId = activeMembership?.organisationId || selectedOrgId || "483ccec2-efca-442f-a534-4f0bed1587b9";
+  const currentOrg = activeMembership?.organisationName || (me ? "No organisation" : "ONYX-DTU");
+  const currentOrgId = activeMembership?.organisationId || "";
 
   // Synchronize notifications with backend database & SSE real-time stream
   useEffect(() => {
-    if (!authSession?.user?.id) return;
+    if (!authSession?.user?.id || !currentOrgId) {
+      setNotificationConfig(apiUrl, undefined);
+      return;
+    }
     setNotificationConfig(apiUrl, currentOrgId);
     fetchNotifications(apiUrl, currentOrgId);
     const cleanup = initNotificationStream(apiUrl, currentOrgId);
@@ -1128,7 +1135,7 @@ function App() {
         </header>
 
         {/* Global Live Ticker on Overview only or when needed */}
-        {page === "Overview" && (
+        {page === "Overview" && currentOrgId && (
           <AnnouncementsBanner organisationId={currentOrgId} apiUrl={apiUrl} />
         )}
 
@@ -1181,7 +1188,44 @@ function App() {
 
         {/* MAIN ROUTE CONTENT */}
         <div key={page} className="onyx-page-content onyx-page-transition">
-          {isAccessRestricted ? (
+          {!currentOrgId && page !== "Calculators" && page !== "Playground" ? (
+            me === null ? (
+              <section className="onyx-card p-8 flex items-center justify-center gap-3 text-sm text-[var(--onyx-text-secondary)]">
+                <LoaderCircle className="auth-spinner" size={18} />
+                <span>Loading your organisation workspace...</span>
+              </section>
+            ) : (
+              <section className="onyx-card p-8 max-w-xl mx-auto my-8 text-center space-y-4">
+                <div className="w-12 h-12 rounded-2xl mx-auto flex items-center justify-center bg-[var(--onyx-accent-bg)] text-[var(--onyx-accent)] border border-[var(--theme-border)]">
+                  <Users size={22} />
+                </div>
+                <div className="space-y-2">
+                  <h2 className="text-lg font-bold text-[var(--onyx-text-primary)]">
+                    No organisation assigned yet — ask an organiser to add you.
+                  </h2>
+                  <p className="text-xs text-[var(--onyx-text-secondary)] leading-relaxed">
+                    Your account is active, but you are not currently a member of any esports organisation. Once an organiser adds your account, your events, tournaments, and matches will appear here.
+                  </p>
+                </div>
+                <div className="flex items-center justify-center gap-3 pt-2">
+                  <button
+                    type="button"
+                    className="onyx-btn-secondary px-4 py-2 text-xs font-semibold"
+                    onClick={() => setModal("profile")}
+                  >
+                    Edit Profile
+                  </button>
+                  <button
+                    type="button"
+                    className="onyx-btn-secondary px-4 py-2 text-xs font-semibold"
+                    onClick={() => setModal("help")}
+                  >
+                    Contact Directorate
+                  </button>
+                </div>
+              </section>
+            )
+          ) : isAccessRestricted ? (
             <AccessDeniedView
               pageName={page}
               requiredRoleDesc={getRequiredRoleDescription(page)}
@@ -1783,6 +1827,22 @@ function OverviewPage({
   const [dataLoading, setDataLoading] = useState(true);
 
   useEffect(() => {
+    if (!organisationId) {
+      setTournaments([]);
+      setEvents([]);
+      setStats({
+        activeEvents: 0,
+        registeredPlayers: 0,
+        completedMatches: 0,
+        liveTournaments: 0,
+        recentEvents: [],
+      });
+      setParticipantStats({ myTeamsCount: 0, myRegistrationsCount: 0 });
+      setDataLoading(false);
+      setStatsLoading(false);
+      return;
+    }
+
     let isMounted = true;
     setDataLoading(true);
 

@@ -1,4 +1,4 @@
-import { db, notifications, organisationMemberships, organisations, user, type Notification } from "@onyx/db";
+import { db, notifications, organisationMemberships, user, type Notification } from "@onyx/db";
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 
 export interface CreateNotificationInput {
@@ -89,9 +89,6 @@ export async function ensureDefaultNotifications(userId: string, organisationId?
       .limit(1);
     if (membership.length > 0) {
       resolvedOrgId = membership[0].orgId;
-    } else {
-      const firstOrg = await db.select({ id: organisations.id }).from(organisations).limit(1);
-      if (firstOrg.length > 0) resolvedOrgId = firstOrg[0].id;
     }
   }
 

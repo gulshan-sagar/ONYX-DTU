@@ -186,7 +186,7 @@ export function GlobalSearch({
   // Real-time debounced database search
   useEffect(() => {
     const trimmed = searchText.trim();
-    if (!trimmed) {
+    if (!trimmed || !organisationId) {
       setEventsResult([]);
       setTournamentsResult([]);
       setPlayersResult([]);

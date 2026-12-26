@@ -304,59 +304,62 @@ Return ONLY a valid JSON object matching this structure:
 `;
 
   // 1. Attempt secure server-side AI Vision analysis (keeps API keys protected on the server)
-  try {
-    const orgId =
-      (typeof window !== "undefined" && localStorage.getItem("onyx_selected_org_id")) ||
-      "483ccec2-efca-442f-a534-4f0bed1587b9";
-    const endpoint = `${API_URL}/api/organisations/${orgId}/analyzer/analyze`;
+  const orgId =
+    typeof window !== "undefined"
+      ? localStorage.getItem("onyx_selected_org_id")?.trim() || ""
+      : "";
+  if (orgId) {
+    try {
+      const endpoint = `${API_URL}/api/organisations/${orgId}/analyzer/analyze`;
 
-    const response = await fetch(endpoint, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      credentials: "include",
-      body: JSON.stringify({
-        imageBase64: base64Data,
-        mimeType,
-        prompt,
-      }),
-    });
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          imageBase64: base64Data,
+          mimeType,
+          prompt,
+        }),
+      });
 
-    if (response.ok) {
-      const json = await response.json();
-      const rawText = json.candidates?.[0]?.content?.parts?.[0]?.text;
-      const parsed = extractJsonFromText(rawText);
+      if (response.ok) {
+        const json = await response.json();
+        const rawText = json.candidates?.[0]?.content?.parts?.[0]?.text;
+        const parsed = extractJsonFromText(rawText);
 
-      if (parsed && (parsed.game || parsed.gameTitle)) {
-        const gameKey = (parsed.game || selectedGameHint || "fc26").toLowerCase();
-        const isWinner = Boolean(parsed.isWinner ?? parsed.playerScore > parsed.opponentScore);
-        const delta = Number(parsed.deltaRating || (isWinner ? 28 : -14));
+        if (parsed && (parsed.game || parsed.gameTitle)) {
+          const gameKey = (parsed.game || selectedGameHint || "fc26").toLowerCase();
+          const isWinner = Boolean(parsed.isWinner ?? parsed.playerScore > parsed.opponentScore);
+          const delta = Number(parsed.deltaRating || (isWinner ? 28 : -14));
 
-        return {
-          game: gameKey,
-          gameTitle: parsed.gameTitle || getStandardGameTitle(gameKey),
-          winnerName: parsed.winnerName || currentUserName,
-          opponentName: parsed.opponentName || "Campus Rival",
-          playerScore: Number(parsed.playerScore ?? 3),
-          opponentScore: Number(parsed.opponentScore ?? 1),
-          isWinner,
-          duration: parsed.duration || "12:00",
-          characterOrTeam: parsed.characterOrTeam || "Primary Roster",
-          statsDetail: parsed.statsDetail || "Verified match completion",
-          skillsPerformed: Array.isArray(parsed.skillsPerformed) && parsed.skillsPerformed.length > 0
-            ? parsed.skillsPerformed
-            : ["Tactical Dominance", "Verified Match Endscreen"],
-          confidence: Number(parsed.confidence || 98.4),
-          deltaRating: delta,
-          newRating: Number(parsed.newRating || Math.max(800, currentElo + delta)),
-          verdictExplanation:
-            parsed.verdictExplanation ||
-            `AI Vision identified ${parsed.gameTitle || gameKey} match endscreen telemetry and verified the outcome.`,
-          rawModelUsed: `Gemma / Gemini Server Proxy`,
-        };
+          return {
+            game: gameKey,
+            gameTitle: parsed.gameTitle || getStandardGameTitle(gameKey),
+            winnerName: parsed.winnerName || currentUserName,
+            opponentName: parsed.opponentName || "Campus Rival",
+            playerScore: Number(parsed.playerScore ?? 3),
+            opponentScore: Number(parsed.opponentScore ?? 1),
+            isWinner,
+            duration: parsed.duration || "12:00",
+            characterOrTeam: parsed.characterOrTeam || "Primary Roster",
+            statsDetail: parsed.statsDetail || "Verified match completion",
+            skillsPerformed: Array.isArray(parsed.skillsPerformed) && parsed.skillsPerformed.length > 0
+              ? parsed.skillsPerformed
+              : ["Tactical Dominance", "Verified Match Endscreen"],
+            confidence: Number(parsed.confidence || 98.4),
+            deltaRating: delta,
+            newRating: Number(parsed.newRating || Math.max(800, currentElo + delta)),
+            verdictExplanation:
+              parsed.verdictExplanation ||
+              `AI Vision identified ${parsed.gameTitle || gameKey} match endscreen telemetry and verified the outcome.`,
+            rawModelUsed: `Gemma / Gemini Server Proxy`,
+          };
+        }
       }
+    } catch (err) {
+      console.warn("Server AI analyzer request error, falling back to local heuristic:", err);
     }
-  } catch (err) {
-    console.warn("Server AI analyzer request error, falling back to local heuristic:", err);
   }
 
   // Resilient heuristic analysis if offline or API is unreachable
@@ -520,35 +523,38 @@ export async function askPlatformAssistant(
     parts: [{ text: trimmed }],
   });
 
-  try {
-    const orgId =
-      (typeof window !== "undefined" && localStorage.getItem("onyx_selected_org_id")) ||
-      "483ccec2-efca-442f-a534-4f0bed1587b9";
-    const endpoint = `${API_URL}/api/organisations/${orgId}/analyzer/analyze`;
+  const orgId =
+    typeof window !== "undefined"
+      ? localStorage.getItem("onyx_selected_org_id")?.trim() || ""
+      : "";
+  if (orgId) {
+    try {
+      const endpoint = `${API_URL}/api/organisations/${orgId}/analyzer/analyze`;
 
-    const response = await fetch(endpoint, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      credentials: "include",
-      body: JSON.stringify({
-        prompt: `${ONYX_SYSTEM_INSTRUCTION}\n\nUser Question: ${trimmed}`,
-      }),
-    });
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          prompt: `${ONYX_SYSTEM_INSTRUCTION}\n\nUser Question: ${trimmed}`,
+        }),
+      });
 
-    if (response.ok) {
-      const json = await response.json();
-      const rawReply = json.candidates?.[0]?.content?.parts?.[0]?.text;
-      if (rawReply && rawReply.trim().length > 0) {
-        if (!isChecklistOrMetaOnly(rawReply)) {
-          const cleaned = cleanAssistantResponse(rawReply);
-          if (cleaned.length > 10 && !isChecklistOrMetaOnly(cleaned)) {
-            return cleaned;
+      if (response.ok) {
+        const json = await response.json();
+        const rawReply = json.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (rawReply && rawReply.trim().length > 0) {
+          if (!isChecklistOrMetaOnly(rawReply)) {
+            const cleaned = cleanAssistantResponse(rawReply);
+            if (cleaned.length > 10 && !isChecklistOrMetaOnly(cleaned)) {
+              return cleaned;
+            }
           }
         }
       }
+    } catch (err) {
+      console.warn("Server AI chat proxy failed, using resilient fallback:", err);
     }
-  } catch (err) {
-    console.warn("Server AI chat proxy failed, using resilient fallback:", err);
   }
 
   return generateOfflinePlatformAnswer(trimmed);

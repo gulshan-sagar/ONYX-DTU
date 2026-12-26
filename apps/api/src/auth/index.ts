@@ -2,8 +2,15 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { eq } from "drizzle-orm";
-import { db, playerProfiles, user } from "@onyx/db";
+import {
+  db,
+  organisationMemberships,
+  organisations,
+  playerProfiles,
+  user,
+} from "@onyx/db";
 import { sendTransactionalEmail, createActionEmailHtml } from "./email.js";
+import { selectDefaultOrganisationId } from "./org-onboarding.js";
 
 const webUrl = process.env.WEB_URL ?? "http://localhost:5173";
 const isProduction = process.env.NODE_ENV === "production";
@@ -164,6 +171,33 @@ export const auth = betterAuth({
             .onConflictDoNothing({
               target: playerProfiles.userId,
             });
+
+          const activeOrgs = await db
+            .select({ id: organisations.id })
+            .from(organisations)
+            .where(eq(organisations.status, "active"));
+
+          const defaultOrgId = selectDefaultOrganisationId(
+            activeOrgs,
+            process.env.DEFAULT_ORGANISATION_ID,
+          );
+
+          if (defaultOrgId) {
+            await db
+              .insert(organisationMemberships)
+              .values({
+                organisationId: defaultOrgId,
+                userId: newUser.id,
+                role: "participant",
+                permissions: [],
+              })
+              .onConflictDoNothing({
+                target: [
+                  organisationMemberships.organisationId,
+                  organisationMemberships.userId,
+                ],
+              });
+          }
         },
       },
     },
