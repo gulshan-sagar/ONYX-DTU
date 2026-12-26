@@ -16,6 +16,24 @@ export interface DiscordNotification {
 }
 
 const ONYX_RED = 14753096; // #E11D48 in decimal
+const ALLOWED_DISCORD_WEBHOOK_HOSTS = new Set(["discord.com", "discordapp.com"]);
+
+export function isValidDiscordWebhookUrl(raw: string): boolean {
+  if (typeof raw !== "string") return false;
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.length > 512) return false;
+
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== "https:") return false;
+    if (!ALLOWED_DISCORD_WEBHOOK_HOSTS.has(parsed.hostname.toLowerCase())) return false;
+    if (parsed.port !== "" && parsed.port !== "443") return false;
+    if (!parsed.pathname.startsWith("/api/webhooks/")) return false;
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 export async function getDiscordWebhookUrl(organisationId: string): Promise<string | null> {
   try {
@@ -52,6 +70,9 @@ export async function sendDiscordNotification(
     if (!webhookUrl) {
       return { success: false, error: "No Discord webhook configured for this organisation." };
     }
+    if (!isValidDiscordWebhookUrl(webhookUrl)) {
+      return { success: false, error: "Invalid Discord webhook URL." };
+    }
 
     const payload = {
       username: "ONYX DTU Esports",
@@ -75,18 +96,19 @@ export async function sendDiscordNotification(
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
+      redirect: "error",
+      signal: AbortSignal.timeout(8000),
     });
 
     if (!res.ok) {
-      const text = await res.text().catch(() => "");
-      return { success: false, error: `Discord responded with HTTP ${res.status}: ${text}` };
+      return { success: false, error: `Discord responded with HTTP ${res.status}.` };
     }
 
     return { success: true };
-  } catch (err) {
+  } catch {
     return {
       success: false,
-      error: err instanceof Error ? err.message : "Failed to dispatch Discord webhook",
+      error: "Failed to dispatch Discord webhook.",
     };
   }
 }
