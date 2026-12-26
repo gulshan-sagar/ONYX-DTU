@@ -295,7 +295,7 @@ routes.get("/:organisationId/my-teams", orgMembers, async (c) => {
   const userTeams = await db
     .select()
     .from(teams)
-    .where(sql`${teams.id} IN ${teamIds}`)
+    .where(inArray(teams.id, teamIds))
     .orderBy(desc(teams.createdAt));
 
   const enriched = await Promise.all(

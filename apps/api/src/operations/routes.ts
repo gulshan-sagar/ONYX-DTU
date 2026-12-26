@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, inArray } from "drizzle-orm";
 import {
   db,
   gamingStations,
@@ -11,6 +11,7 @@ import {
   tournamentRegistrations,
   tournaments,
   user,
+  type MembershipRole,
 } from "@onyx/db";
 import { requireOrganisationPermission } from "../auth/permissions.js";
 import { auth } from "../auth/index.js";
@@ -216,6 +217,12 @@ routes.post("/:organisationId/events/:eventId/check-in", recordCheckIn, async (c
   }
 });
 
+export function canViewParticipantEmail(
+  role: MembershipRole | undefined | null,
+): boolean {
+  return role === "owner" || role === "admin" || role === "organiser";
+}
+
 // Ground-level staff (including volunteers) view participant attendance & player assistance
 routes.get("/:organisationId/events/:eventId/participants", manageAttendance, async (c) => {
   const orgId = c.get("organisation").id;
@@ -227,12 +234,14 @@ routes.get("/:organisationId/events/:eventId/participants", manageAttendance, as
     .from(tournaments)
     .where(and(eq(tournaments.organisationId, orgId), eq(tournaments.eventId, eventId)));
 
-  if (eventTourneys.length === 0) {
+  const tourneyIds = eventTourneys.map((t) => t.id);
+  if (tourneyIds.length === 0) {
     return c.json({ participants: [] });
   }
 
-  const tourneyIds = eventTourneys.map((t) => t.id);
   const tourneyMap = new Map(eventTourneys.map((t) => [t.id, t]));
+  const callerRole = c.get("organisationMembership")?.role;
+  const includeEmail = canViewParticipantEmail(callerRole);
 
   const regs = await db
     .select()
@@ -240,7 +249,7 @@ routes.get("/:organisationId/events/:eventId/participants", manageAttendance, as
     .where(
       and(
         eq(tournamentRegistrations.organisationId, orgId),
-        sql`${tournamentRegistrations.tournamentId} IN ${tourneyIds}`,
+        inArray(tournamentRegistrations.tournamentId, tourneyIds),
         eq(tournamentRegistrations.status, "confirmed"),
       ),
     );
@@ -294,7 +303,7 @@ routes.get("/:organisationId/events/:eventId/participants", manageAttendance, as
         entryType: "individual",
         displayName: u?.displayName || u?.name || "Player",
         gamerTag: u?.gamerTag || null,
-        email: u?.email || null,
+        ...(includeEmail ? { email: u?.email || null } : {}),
         isCheckedIn: Boolean(ci),
         checkedInAt: ci?.checkedInAt ? ci.checkedInAt.toISOString() : null,
         checkInMethod: ci?.method || null,
@@ -332,7 +341,7 @@ routes.get("/:organisationId/events/:eventId/participants", manageAttendance, as
           teamName: team?.name ? (team.tag ? `[${team.tag}] ${team.name}` : team.name) : "Team",
           displayName: m.displayName || m.name || "Player",
           gamerTag: m.gamerTag || null,
-          email: m.email || null,
+          ...(includeEmail ? { email: m.email || null } : {}),
           isCheckedIn: Boolean(ci),
           checkedInAt: ci?.checkedInAt ? ci.checkedInAt.toISOString() : null,
           checkInMethod: ci?.method || null,
