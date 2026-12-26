@@ -302,7 +302,16 @@ export function ScreenshotAnalyzerView({
         }),
       });
 
-      const data = res.ok ? await res.json() : null;
+      if (!res.ok) {
+        const errBody = await res.json().catch(() => null);
+        setError(
+          (errBody && typeof errBody.error === "string" && errBody.error) ||
+            "Match verification failed. Please submit official scores via Matches.",
+        );
+        return;
+      }
+
+      const data = await res.json();
 
       // Update custom leaderboard store
       applyCustomRatingToLeaderboard(

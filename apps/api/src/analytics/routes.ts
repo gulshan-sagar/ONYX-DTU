@@ -23,16 +23,62 @@ import {
   isUuid,
 } from "../auth/role-policy.js";
 import { computeRoundRobinStandings } from "../tournaments/progression.js";
-import { createNotification } from "../services/notifications.js";
+import { rateLimiter } from "../middleware/rate-limiter.js";
 
 const routes = new Hono();
 const viewOrg = requireOrganisationPermission("org:view");
 const viewOperational = requireOrganisationPermission("analytics:view_operational");
 const verifyMatchAi = requireOrganisationPermission("analytics:match_verify_ai");
+const aiRateLimit = rateLimiter({
+  windowMs: 60_000,
+  maxRequests: 10,
+  message: "AI Analyzer rate limit exceeded. Please wait a minute.",
+});
 const viewAnalytics = requireOrganisationPermission(
   ["analytics:view_executive", "analytics:view_operational"],
   { requireAll: false },
 );
+
+export const ALLOWED_AI_MIMES = new Set(["image/jpeg", "image/png", "image/webp"]);
+export const MAX_AI_IMAGE_BYTES = 5 * 1024 * 1024;
+export const MAX_AI_PROMPT_CHARS = 4000;
+export const ALLOWED_AI_MODELS = new Set(["gemini-1.5-flash", "gemini-2.0-flash", "gemma-4-26b-a4b-it"]);
+
+export function validateAiAnalyzePayload(
+  body: unknown,
+):
+  | { ok: true; prompt: string; imageBase64: string; mimeType: string }
+  | { ok: false; status: 400 | 413; error: string } {
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return { ok: false, status: 400, error: "Request body must be a JSON object." };
+  }
+  const rec = body as Record<string, unknown>;
+  const rawPrompt = rec.prompt === undefined ? "Analyze this esports match screenshot." : rec.prompt;
+  if (typeof rawPrompt !== "string" || rawPrompt.length > MAX_AI_PROMPT_CHARS) {
+    return { ok: false, status: 400, error: `prompt must be a string up to ${MAX_AI_PROMPT_CHARS} characters.` };
+  }
+
+  const rawImage = rec.imageBase64 === undefined ? "" : rec.imageBase64;
+  if (typeof rawImage !== "string") {
+    return { ok: false, status: 400, error: "imageBase64 must be a string." };
+  }
+
+  const rawMime = rec.mimeType === undefined ? "image/jpeg" : rec.mimeType;
+  if (typeof rawMime !== "string" || !ALLOWED_AI_MIMES.has(rawMime)) {
+    return { ok: false, status: 400, error: "Unsupported image MIME type. Allowed: JPEG, PNG, WebP." };
+  }
+
+  const stripped = rawImage.replace(/^data:image\/[a-zA-Z0-9.+-]+;base64,/, "");
+  if (stripped) {
+    const padding = stripped.endsWith("==") ? 2 : stripped.endsWith("=") ? 1 : 0;
+    const estimatedBytes = Math.floor((stripped.length * 3) / 4) - padding;
+    if (estimatedBytes > MAX_AI_IMAGE_BYTES) {
+      return { ok: false, status: 413, error: "Screenshot exceeds maximum size of 5 MB." };
+    }
+  }
+
+  return { ok: true, prompt: rawPrompt, imageBase64: stripped, mimeType: rawMime };
+}
 
 // ── Overview & Analytics Aggregates ─────────────────────────────────────
 
@@ -708,121 +754,54 @@ routes.post("/:organisationId/analyzer/verify-match", verifyMatchAi, async (c) =
   const session = await auth.api.getSession({ headers: c.req.raw.headers });
   if (!session) return c.json({ error: "Authentication required" }, 401);
 
-  let body: any = {};
-  try { body = await c.req.json(); } catch { return c.json({ error: "Invalid JSON" }, 400); }
-
-  const game = typeof body.game === "string" ? body.game : "tekken7";
-  const winnerName = typeof body.winnerName === "string" ? body.winnerName : session.user.name;
-  const opponentName = typeof body.opponentName === "string" ? body.opponentName : "Campus Rival";
-  const playerScore = typeof body.playerScore === "number" ? body.playerScore : 3;
-  const opponentScore = typeof body.opponentScore === "number" ? body.opponentScore : 1;
-  const isWinner = playerScore > opponentScore;
-
-  // Retrieve player profile
-  const [profile] = await db
-    .select()
-    .from(playerProfiles)
-    .where(eq(playerProfiles.userId, session.user.id))
-    .limit(1);
-
-  const currentAccounts = (profile?.gamingAccounts as Record<string, string>) || {};
-  const currentRating = Number(currentAccounts[`${game}_elo`] || currentAccounts.eloRating || 1200);
-  const currentWins = Number(currentAccounts[`${game}_wins`] || 0);
-  const currentLosses = Number(currentAccounts[`${game}_losses`] || 0);
-
-  // Dynamic Elo calculation (K=32)
-  const opponentRating = Math.max(1000, currentRating + (Math.floor(Math.random() * 80) - 40));
-  const expected = 1 / (1 + Math.pow(10, (opponentRating - currentRating) / 400));
-  const score = isWinner ? 1 : 0;
-  const K = 32;
-  const deltaRating = Math.round(K * (score - expected));
-  const newRating = Math.max(800, currentRating + deltaRating);
-
-  const newWins = isWinner ? currentWins + 1 : currentWins;
-  const newLosses = isWinner ? currentLosses : currentLosses + 1;
-
-  const updatedAccounts = {
-    ...currentAccounts,
-    [`${game}_elo`]: String(newRating),
-    [`${game}_wins`]: String(newWins),
-    [`${game}_losses`]: String(newLosses),
-    eloRating: String(newRating),
-    lastVerifiedMatch: new Date().toISOString(),
-  };
-
-  if (profile) {
-    await db
-      .update(playerProfiles)
-      .set({
-        gamingAccounts: updatedAccounts,
-        updatedAt: new Date(),
-      })
-      .where(eq(playerProfiles.id, profile.id));
-  }
-
-  createNotification({
-    userId: session.user.id,
-    organisationId: c.req.param("organisationId"),
-    type: "rank_promotion",
-    title: isWinner ? `Rating Calibrated: +${deltaRating} Elo` : `Rating Calibrated: ${deltaRating} Elo`,
-    message: `AI Vision verified ${game.toUpperCase()} match against ${opponentName}. New campus rating: ${newRating} Elo.`,
-    actionPage: "AI Match Analyzer",
-    actionLabel: "Analyze Match",
-    actionPayload: { game, newRating },
-  }).catch(() => {});
-
-  return c.json({
-    success: true,
-    verified: true,
-    matchId: crypto.randomUUID(),
-    game,
-    winnerName,
-    opponentName,
-    playerScore,
-    opponentScore,
-    isWinner,
-    oldRating: currentRating,
-    newRating,
-    deltaRating,
-    totalWins: newWins,
-    totalLosses: newLosses,
-    confidence: "98.7%",
-    timestamp: new Date().toISOString(),
-  });
+  return c.json(
+    {
+      error:
+        "Automated Elo updates from self-reported screenshots are disabled until referee review is wired. Submit official scores via Matches.",
+    },
+    409,
+  );
 });
 
 // Server-side AI screenshot analysis proxy: protects GEMINI_API_KEY from browser exposure
-routes.post("/:organisationId/analyzer/analyze", viewOrg, async (c) => {
-  let body: any = {};
-  try { body = await c.req.json(); } catch { return c.json({ error: "Invalid JSON" }, 400); }
+routes.post("/:organisationId/analyzer/analyze", viewOrg, aiRateLimit, async (c) => {
+  let body: unknown = {};
+  try {
+    body = await c.req.json();
+  } catch {
+    return c.json({ error: "Invalid JSON" }, 400);
+  }
+
+  const validated = validateAiAnalyzePayload(body);
+  if (!validated.ok) {
+    return c.json({ error: validated.error }, validated.status);
+  }
 
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
     return c.json({ error: "AI Analyzer service is not configured on the server." }, 503);
   }
 
-  const model = process.env.GEMMA_MODEL || "gemini-1.5-flash";
-  const imageBase64 = typeof body.imageBase64 === "string" ? body.imageBase64 : "";
-  const mimeType = typeof body.mimeType === "string" ? body.mimeType : "image/jpeg";
-  const prompt = typeof body.prompt === "string" ? body.prompt : "Analyze this esports match screenshot.";
+  const configuredModel = process.env.GEMMA_MODEL?.trim() || "gemini-1.5-flash";
+  const model = ALLOWED_AI_MODELS.has(configuredModel) ? configuredModel : "gemini-1.5-flash";
 
   try {
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
     const payload = {
       contents: [
         {
           parts: [
-            ...(imageBase64
+            ...(validated.imageBase64
               ? [
                   {
                     inlineData: {
-                      mimeType,
-                      data: imageBase64.replace(/^data:image\/[a-z]+;base64,/, ""),
+                      mimeType: validated.mimeType,
+                      data: validated.imageBase64,
                     },
                   },
                 ]
               : []),
-            { text: prompt },
+            { text: validated.prompt },
           ],
         },
       ],
@@ -830,20 +809,24 @@ routes.post("/:organisationId/analyzer/analyze", viewOrg, async (c) => {
 
     const response = await fetch(endpoint, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        "x-goog-api-key": apiKey,
+      },
       body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(30_000),
     });
 
     if (!response.ok) {
-      const errText = await response.text();
-      return c.json({ error: `AI service returned error: ${response.status}`, details: errText }, 502);
+      console.error("[AI PROXY ERROR]", { status: response.status, model });
+      return c.json({ error: `AI service returned HTTP ${response.status}.` }, 502);
     }
 
     const data = await response.json();
     return c.json(data);
   } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : String(err);
-    return c.json({ error: "Failed to communicate with AI service", message: msg }, 500);
+    console.error("[AI PROXY EXCEPTION]", { name: err instanceof Error ? err.name : "Unknown" });
+    return c.json({ error: "Failed to communicate with AI service." }, 500);
   }
 });
 

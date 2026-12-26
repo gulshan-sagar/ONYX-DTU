@@ -13,11 +13,12 @@ import {
 } from "./email.js";
 import { db, organisationMemberships, organisations, playerProfiles, user } from "@onyx/db";
 import { resolveUserPermissions } from "./permissions.js";
+import { isDevUtilityEnabled } from "./dev-gate.js";
 
 const authRoutes = new Hono();
 
-// Development-only authentication utilities: completely disabled in production deployment
-const isDevAuth = process.env.NODE_ENV !== "production";
+// Development-only authentication utilities: fail-closed unless explicitly enabled outside production
+const isDevAuth = isDevUtilityEnabled(process.env, "ENABLE_DEV_AUTH_ROUTES");
 
 if (isDevAuth) {
   // Development-only endpoint to check email provider status and configuration

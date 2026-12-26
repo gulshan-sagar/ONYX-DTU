@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import { and, desc, eq, ne, or } from "drizzle-orm";
 import { isValidSocialLinks } from "./social-links.js";
-import { sendDiscordNotification } from "../services/discord.js";
+import { isValidDiscordWebhookUrl, sendDiscordNotification } from "../services/discord.js";
 import {
   db, events, organisationMemberships, organisations, playerProfiles, tournaments, user,
   type MembershipRole,
@@ -124,6 +124,22 @@ routes.patch("/:organisationId", updateOrg, async (c) => {
 
     if (hasSecuritySettings && !canManageSecuritySettings(actor.role)) {
       return c.json({ error: "Only organisation owners can modify organisation security settings." }, 403);
+    }
+
+    if ("discordWebhookUrl" in body.settings) {
+      const hook = body.settings.discordWebhookUrl;
+      if (typeof hook === "string" && hook.trim() && !isValidDiscordWebhookUrl(hook)) {
+        return c.json(
+          { error: "discordWebhookUrl must be a valid HTTPS Discord webhook URL." },
+          400,
+        );
+      }
+      if (hook !== undefined && hook !== null && typeof hook !== "string") {
+        return c.json(
+          { error: "discordWebhookUrl must be a valid HTTPS Discord webhook URL." },
+          400,
+        );
+      }
     }
 
     updates.settings = body.settings;
