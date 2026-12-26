@@ -10,13 +10,16 @@ describe("isDevUtilityEnabled (fail-closed dev/test route gate)", () => {
     expect(isDevUtilityEnabled({ NODE_ENV: "production" }, "ENABLE_DEV_AUTH_ROUTES")).toBe(false);
   });
 
-  it("returns false in production even if the explicit flag is true", () => {
-    expect(
-      isDevUtilityEnabled(
-        { NODE_ENV: "production", ENABLE_DEV_AUTH_ROUTES: "true" },
-        "ENABLE_DEV_AUTH_ROUTES",
-      ),
-    ).toBe(false);
+  it("returns false for production, staging, preview, or unset NODE_ENV even when flag is true", () => {
+    for (const nodeEnv of [undefined, "production", "staging", "preview", "custom"]) {
+      expect(
+        isDevUtilityEnabled(
+          { NODE_ENV: nodeEnv, ENABLE_DEV_AUTH_ROUTES: "true" },
+          "ENABLE_DEV_AUTH_ROUTES",
+        ),
+        `NODE_ENV=${String(nodeEnv)} must stay disabled`,
+      ).toBe(false);
+    }
   });
 
   it("returns true only outside production when the explicit flag equals 'true'", () => {

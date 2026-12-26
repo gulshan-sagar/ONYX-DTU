@@ -29,9 +29,10 @@ afterEach(() => {
 });
 
 describe("Discord webhook SSRF protection", () => {
-  it("accepts valid HTTPS Discord webhook URLs", () => {
+  it("accepts valid HTTPS Discord webhook URLs including versioned API paths", () => {
     expect(isValidDiscordWebhookUrl("https://discord.com/api/webhooks/123456789/abcdef_token")).toBe(true);
     expect(isValidDiscordWebhookUrl("https://discordapp.com/api/webhooks/123456789/abcdef_token")).toBe(true);
+    expect(isValidDiscordWebhookUrl("https://discord.com/api/v10/webhooks/123456789/abcdef_token")).toBe(true);
   });
 
   it("rejects non-HTTPS, internal IPs, spoofed hosts, non-443 ports, and non-webhook paths", () => {
@@ -42,6 +43,8 @@ describe("Discord webhook SSRF protection", () => {
       "https://discord.com.evil.com/api/webhooks/123/abc",
       "https://sub.discord.com/api/webhooks/123/abc",
       "https://discord.com/channels/123/456",
+      "https://discord.com/api/v10/channels/123/456",
+      "https://discord.com/api/webhooks/",
       "https://discord.com:8443/api/webhooks/123/abc",
       "not-a-url",
       "",

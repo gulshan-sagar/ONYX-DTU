@@ -70,7 +70,8 @@ export function validateAiAnalyzePayload(
 
   const stripped = rawImage.replace(/^data:image\/[a-zA-Z0-9.+-]+;base64,/, "");
   if (stripped) {
-    const estimatedBytes = Math.floor((stripped.length * 3) / 4);
+    const padding = stripped.endsWith("==") ? 2 : stripped.endsWith("=") ? 1 : 0;
+    const estimatedBytes = Math.floor((stripped.length * 3) / 4) - padding;
     if (estimatedBytes > MAX_AI_IMAGE_BYTES) {
       return { ok: false, status: 413, error: "Screenshot exceeds maximum size of 5 MB." };
     }

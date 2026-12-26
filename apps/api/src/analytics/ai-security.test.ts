@@ -23,6 +23,16 @@ describe("AI Analyzer security helpers", () => {
     expect(res).toMatchObject({ ok: false, status: 400 });
   });
 
+  it("accepts an image exactly at MAX_AI_IMAGE_BYTES and rejects one byte over", () => {
+    const exactBase64 = Buffer.alloc(MAX_AI_IMAGE_BYTES, 1).toString("base64");
+    const overBase64 = Buffer.alloc(MAX_AI_IMAGE_BYTES + 1, 1).toString("base64");
+    expect(validateAiAnalyzePayload({ imageBase64: exactBase64, mimeType: "image/png" }).ok).toBe(true);
+    expect(validateAiAnalyzePayload({ imageBase64: overBase64, mimeType: "image/png" })).toMatchObject({
+      ok: false,
+      status: 413,
+    });
+  });
+
   it("rejects oversized image payloads (> 5MB decoded)", () => {
     const hugeBase64 = "A".repeat(Math.ceil((MAX_AI_IMAGE_BYTES + 1024) * 4 / 3));
     const res = validateAiAnalyzePayload({ imageBase64: hugeBase64, mimeType: "image/jpeg" });

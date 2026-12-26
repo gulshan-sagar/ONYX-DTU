@@ -28,7 +28,7 @@ export function isValidDiscordWebhookUrl(raw: string): boolean {
     if (parsed.protocol !== "https:") return false;
     if (!ALLOWED_DISCORD_WEBHOOK_HOSTS.has(parsed.hostname.toLowerCase())) return false;
     if (parsed.port !== "" && parsed.port !== "443") return false;
-    if (!parsed.pathname.startsWith("/api/webhooks/")) return false;
+    if (!/^\/api\/(?:v\d+\/)?webhooks\/.+/.test(parsed.pathname)) return false;
     return true;
   } catch {
     return false;
