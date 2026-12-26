@@ -172,6 +172,39 @@ const PAGE_TITLES: Record<PageKey, string> = {
 
 const apiUrl = import.meta.env.VITE_API_URL ?? "http://localhost:8787";
 
+export function unwrapTournamentsPayload<T = any>(data: unknown): T[] {
+  if (Array.isArray(data)) return data as T[];
+  if (
+    data &&
+    typeof data === "object" &&
+    Array.isArray((data as { tournaments?: unknown }).tournaments)
+  ) {
+    return (data as { tournaments: T[] }).tournaments;
+  }
+  return [];
+}
+
+export function formatFeaturedTournamentStatus(status?: string | null): string {
+  switch (status) {
+    case "in_progress":
+      return "Live Bracket Active";
+    case "registration_open":
+      return "Registration Open";
+    case "registration_closed":
+      return "Registration Closed";
+    case "ready":
+      return "Bracket Ready";
+    case "completed":
+      return "Completed";
+    case "cancelled":
+      return "Cancelled";
+    case "draft":
+      return "Draft";
+    default:
+      return "No Active Tournament";
+  }
+}
+
 function App() {
   const [health, setHealth] = useState<Health>("checking");
   const [databaseHealth, setDatabaseHealth] = useState<Health>("checking");
@@ -273,8 +306,10 @@ function App() {
   const searchRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const mobileSearchRef = useRef<HTMLDivElement>(null);
+  const mobileSearchPanelRef = useRef<HTMLDivElement>(null);
   const profileRef = useRef<HTMLDivElement>(null);
   const notificationsRef = useRef<HTMLDivElement>(null);
+  const notificationDrawerRef = useRef<HTMLDivElement>(null);
   const orgMenuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -286,7 +321,7 @@ function App() {
     }
   }, [searchOpen]);
 
-  const [modal, setModal] = useState<"profile" | "event" | "help" | null>(null);
+  const [modal, setModal] = useState<"profile" | "help" | null>(null);
   const [me, setMe] = useState<MeResponse | null>(null);
   const [profileName, setProfileName] = useState("");
   const [gamerTag, setGamerTag] = useState("");
@@ -321,7 +356,9 @@ function App() {
       const target = e.target as Node;
       if (searchOpen) {
         const inDesktop = searchRef.current && searchRef.current.contains(target);
-        const inMobile = mobileSearchRef.current && mobileSearchRef.current.contains(target);
+        const inMobile =
+          (mobileSearchRef.current && mobileSearchRef.current.contains(target)) ||
+          (mobileSearchPanelRef.current && mobileSearchPanelRef.current.contains(target));
         if (!inDesktop && !inMobile) {
           setSearchOpen(false);
           setSearchText("");
@@ -330,7 +367,11 @@ function App() {
       if (profileMenuOpen && profileRef.current && !profileRef.current.contains(target)) {
         setProfileMenuOpen(false);
       }
-      if (notificationsOpen && notificationsRef.current && !notificationsRef.current.contains(target)) {
+      if (
+        notificationsOpen &&
+        !(notificationsRef.current && notificationsRef.current.contains(target)) &&
+        !(notificationDrawerRef.current && notificationDrawerRef.current.contains(target))
+      ) {
         setNotificationsOpen(false);
       }
       if (orgMenuOpen && orgMenuRef.current && !orgMenuRef.current.contains(target)) {
@@ -609,24 +650,8 @@ function App() {
     // Track page navigation event
     trackEvent("page_view", { page: next });
 
-    // Dynamic SEO Titles & Meta Description
-    const pageTitles: Record<string, string> = {
-      Overview: "ONYX DTU | Esports Operations Platform",
-      Tournaments: "Tournaments & Brackets | ONYX DTU",
-      Events: "Collegiate Events & LANs | ONYX DTU",
-      Leaderboard: "Campus Power Rankings & Leaderboard | ONYX DTU",
-      Matches: "Match Fixtures & Live Scoring | ONYX DTU",
-      "Gaming stations": "Academic Block 4 Gaming Stations | ONYX DTU",
-      "AI Match Analyzer": "Gemma AI Match Proof Analyzer | ONYX DTU",
-      "Broadcast Studio": "Live OBS Caster Desk | ONYX DTU",
-      Teams: "Campus Teams & Rosters | ONYX DTU",
-      "Free Agents": "Free Agents & Looking For Team | ONYX DTU",
-      Settings: "Workspace Settings | ONYX DTU",
-      "Terms of Service": "Terms of Service | ONYX DTU",
-      "Privacy Policy": "Privacy Policy | ONYX DTU",
-    };
     if (typeof document !== "undefined") {
-      document.title = pageTitles[next] || `${next} | ONYX DTU`;
+      document.title = PAGE_TITLES[next] || `${next} | ONYX DTU`;
     }
   }
 
@@ -712,10 +737,7 @@ function App() {
           revokeOtherSessions: false,
         });
         if (pwRes?.error) {
-          const errText = pwRes.error.message || "Failed to update password.";
-          if (!errText.toLowerCase().includes("session") && !errText.toLowerCase().includes("unauthorized")) {
-            throw new Error(`Password reset failed: ${errText}`);
-          }
+          throw new Error(`Password update failed: ${pwRes.error.message || "Failed to update password."}`);
         }
         setProfileCurrentPassword("");
         setProfileNewPassword("");
@@ -745,8 +767,16 @@ function App() {
   }
 
   async function signOut() {
-    await authClient.signOut();
-    setProfileMenuOpen(false);
+    try {
+      await authClient.signOut();
+    } finally {
+      localStorage.removeItem("onyx_selected_org_id");
+      localStorage.removeItem("onyx_current_avatar");
+      setSelectedOrgId("");
+      setAvatarUrl(null);
+      setMe(null);
+      setProfileMenuOpen(false);
+    }
   }
 
   const renderNav = (items: ReadonlyArray<{ label: PageKey; icon: ElementType; isLive?: boolean }>) => items.map(({ label, icon: Icon, isLive }) => (
@@ -923,7 +953,7 @@ function App() {
           </div>
 
           {/* Centered Quick Search Pill with Anchored Intelligent Dropdown */}
-          <div className="flex-1 max-w-md mx-3 hidden md:block">
+          <div className="flex-1 max-w-md mx-3 hidden md:block" ref={searchRef}>
             <GlobalSearch
               organisationId={currentOrgId}
               apiUrl={apiUrl}
@@ -1136,11 +1166,16 @@ function App() {
 
         {/* Global Live Ticker on Overview only or when needed */}
         {page === "Overview" && currentOrgId && (
-          <AnnouncementsBanner organisationId={currentOrgId} apiUrl={apiUrl} />
+          <AnnouncementsBanner
+            organisationId={currentOrgId}
+            apiUrl={apiUrl}
+            userRole={effectiveRole}
+            permissionContext={permissionContext}
+          />
         )}
 
         {searchOpen && (
-          <div className="md:hidden fixed inset-x-2 top-16 z-50">
+          <div ref={mobileSearchPanelRef} className="md:hidden fixed inset-x-2 top-16 z-50">
             <GlobalSearch
               organisationId={currentOrgId}
               apiUrl={apiUrl}
@@ -1158,32 +1193,34 @@ function App() {
         )}
 
         {notificationsOpen && (
-          <NotificationDrawer
-            onClose={() => setNotificationsOpen(false)}
-            onNavigate={(p) => navigate(p as PageKey)}
-            onNavigateTarget={(target) => {
-              if (target.tournamentId) {
-                setSelectedTournamentId(target.tournamentId);
-              }
-              if (target.matchId) {
-                setMatchNav({ tId: target.tournamentId, mId: target.matchId });
-              }
-              if (target.eventId) {
-                setSelectedEventId(target.eventId);
-              }
-              if (target.userId) {
-                openPlayerProfile({
-                  userId: target.userId,
-                  displayName: "Campus Player",
-                });
-              }
-              if (target.page) {
-                navigate(target.page as PageKey);
-              }
-            }}
-            apiUrl={apiUrl}
-            organisationId={currentOrgId}
-          />
+          <div ref={notificationDrawerRef}>
+            <NotificationDrawer
+              onClose={() => setNotificationsOpen(false)}
+              onNavigate={(p) => navigate(p as PageKey)}
+              onNavigateTarget={(target) => {
+                if (target.tournamentId) {
+                  setSelectedTournamentId(target.tournamentId);
+                }
+                if (target.matchId) {
+                  setMatchNav({ tId: target.tournamentId, mId: target.matchId });
+                }
+                if (target.eventId) {
+                  setSelectedEventId(target.eventId);
+                }
+                if (target.userId) {
+                  openPlayerProfile({
+                    userId: target.userId,
+                    displayName: "Campus Player",
+                  });
+                }
+                if (target.page) {
+                  navigate(target.page as PageKey);
+                }
+              }}
+              apiUrl={apiUrl}
+              organisationId={currentOrgId}
+            />
+          </div>
         )}
 
         {/* MAIN ROUTE CONTENT */}
@@ -1242,7 +1279,7 @@ function App() {
               userRole={effectiveRole}
               permissionContext={permissionContext}
               currentUserName={currentUserName}
-              onCreateEvent={() => navigate("Events")}
+              onSelectEvent={handleSelectEvent}
               onNavigate={navigate}
             />
           ) : page === "Broadcast Studio" ? (
@@ -1445,7 +1482,11 @@ function App() {
                   </a>
                 </small>
                 <div className="flex items-center gap-3 mt-1.5 flex-wrap">
-                  <span className="verified-label"><Check size={12}/> Email verified</span>
+                  {(me?.user?.emailVerified ?? authSession?.user?.emailVerified) ? (
+                    <span className="verified-label"><Check size={12}/> Email verified</span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--onyx-warning)]"><AlertCircle size={12}/> Email not verified</span>
+                  )}
                   {avatarUrl && (
                     <button
                       type="button"
@@ -1604,30 +1645,6 @@ function App() {
         </div>
       )}
 
-      {modal === "event" && (
-        <div className="onyx-modal-backdrop" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget) setModal(null); }}>
-          <section className="onyx-modal onyx-modal-compact" role="dialog" aria-modal="true" aria-labelledby="event-modal-title">
-            <div className="onyx-modal-heading">
-              <div>
-                <span className="onyx-modal-eyebrow">EVENT MANAGEMENT</span>
-                <h2 id="event-modal-title">Create an Event<span>.</span></h2>
-              </div>
-              <button className="onyx-icon-btn" onClick={() => setModal(null)} aria-label="Close"><X size={16}/></button>
-            </div>
-            <div className="feature-notice">
-              <CalendarDays size={20}/>
-              <strong>Event management workflow.</strong>
-              <p>Publish collegiate tournaments, LAN finals, and qualifiers with complete registration gates, brackets, and check-in controls.</p>
-            </div>
-            <div className="onyx-modal-actions">
-              <button className="onyx-btn-primary" onClick={() => { setModal(null); navigate("Events"); }}>
-                Open Events Console <ArrowUpRight size={14}/>
-              </button>
-            </div>
-          </section>
-        </div>
-      )}
-
       {modal === "help" && (
         <div className="onyx-modal-backdrop" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget) setModal(null); }}>
           <section className="onyx-modal" role="dialog" aria-modal="true" aria-labelledby="help-modal-title">
@@ -1733,7 +1750,7 @@ function App() {
         <ContactModal
           isOpen={contactModalOpen}
           onClose={() => setContactModalOpen(false)}
-          userRole={currentRole}
+          userRole={effectiveRole}
           userName={currentUserName}
           userEmail={authSession?.user?.email}
         />
@@ -1779,7 +1796,7 @@ function OverviewPage({
   userRole,
   permissionContext,
   currentUserName,
-  onCreateEvent,
+  onSelectEvent,
   onNavigate,
 }: {
   currentOrg: string;
@@ -1790,7 +1807,7 @@ function OverviewPage({
   userRole: OrganisationRole;
   permissionContext?: PermissionContext;
   currentUserName: string;
-  onCreateEvent: () => void;
+  onSelectEvent: (eventId: string, eventSlug?: string) => void;
   onNavigate: (page: PageKey) => void;
 }) {
   const role = normalizeRole(userRole);
@@ -1851,9 +1868,9 @@ function OverviewPage({
     fetch(`${apiUrl}/api/organisations/${organisationId}/tournaments`, {
       credentials: "include",
     })
-      .then((r) => (r.ok ? r.json() : []))
+      .then((r) => (r.ok ? r.json() : { tournaments: [] }))
       .then((data) => {
-        if (isMounted && Array.isArray(data)) setTournaments(data);
+        if (isMounted) setTournaments(unwrapTournamentsPayload(data));
       })
       .catch(() => {});
 
@@ -2113,7 +2130,7 @@ function OverviewPage({
                     <button
                       type="button"
                       className="onyx-btn-primary px-5 py-2.5 text-xs font-bold"
-                      onClick={() => onCreateEvent()}
+                      onClick={() => onNavigate("Tournaments")}
                     >
                       + Create Tournament
                     </button>
@@ -2557,7 +2574,11 @@ function OverviewPage({
             <div className="flex items-center gap-3 text-xs text-[var(--onyx-text-secondary)] flex-wrap">
               <span className="flex items-center gap-1.5">
                 <CalendarDays size={13} className="text-[#FF263F]" />
-                {featuredTournament?.status === "in_progress" ? "Live Competition" : "DTU Campus Calendar"}
+                {featuredTournament?.status === "in_progress"
+                  ? "Live Competition"
+                  : featuredTournament
+                  ? "DTU Campus Calendar"
+                  : "Arena Schedule"}
               </span>
               <span>·</span>
               <span className="flex items-center gap-1.5">
@@ -2565,7 +2586,7 @@ function OverviewPage({
                 {featuredTournament ? (featuredTournament.game || "Campus Bracket") : "DTU LAN Arena"}
               </span>
               <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold text-[#00D69A] bg-[rgba(0,214,154,0.12)] border border-[rgba(0,214,154,0.25)]">
-                ● {featuredTournament?.status === "in_progress" ? "Live Bracket Active" : "Registration Open"}
+                ● {formatFeaturedTournamentStatus(featuredTournament?.status)}
               </span>
             </div>
 
@@ -2743,10 +2764,7 @@ function OverviewPage({
                 <button
                   type="button"
                   className="onyx-action-tile onyx-action-tile-purple"
-                  onClick={() => {
-                    if (canCreate) onCreateEvent();
-                    else onNavigate("Tournaments");
-                  }}
+                  onClick={() => onNavigate("Tournaments")}
                 >
                   <CalendarDays size={20} />
                   <span>Create Tournament</span>
@@ -2784,11 +2802,11 @@ function OverviewPage({
                   <span>Start Broadcast</span>
                 </button>
 
-                {/* Owner/Admin Action 2: Create Event (Purple) */}
+                {/* Owner/Admin Action 2: Create Tournament (Purple) */}
                 <button
                   type="button"
                   className="onyx-action-tile onyx-action-tile-purple"
-                  onClick={() => onCreateEvent()}
+                  onClick={() => onNavigate("Tournaments")}
                 >
                   <CalendarDays size={20} />
                   <span>Create Tournament</span>
@@ -2851,7 +2869,7 @@ function OverviewPage({
                 <div
                   key={evt.id}
                   className="flex items-center justify-between p-3 rounded-xl bg-[var(--onyx-bg-elevated)] border border-[var(--onyx-border)] hover:border-[#FF263F] transition-all cursor-pointer group"
-                  onClick={() => onNavigate("Events")}
+                  onClick={() => onSelectEvent(evt.id, evt.slug)}
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <div className="w-10 h-10 rounded-lg bg-[rgba(6,182,212,0.12)] border border-[rgba(6,182,212,0.25)] flex items-center justify-center shrink-0">

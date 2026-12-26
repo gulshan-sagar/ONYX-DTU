@@ -101,10 +101,10 @@ const DEFAULT_PRIZE_POOL: EventPrizePoolData = {
   partners: ["DTU Esports Council"],
 };
 
-function getEventPrizePool(event: Event | null): EventPrizePoolData {
+export function getEventPrizePool(event: Event | null): EventPrizePoolData {
   if (!event) return DEFAULT_PRIZE_POOL;
   try {
-    const local = localStorage.getItem(`onyx_prizepool_${event.id}`) || localStorage.getItem("onyx_prizepool_active");
+    const local = localStorage.getItem(`onyx_prizepool_${event.id}`);
     if (local) {
       const parsed = JSON.parse(local);
       if (parsed && typeof parsed === "object") {
@@ -408,9 +408,8 @@ const FALLBACK_DEFAULT_EVENTS: Event[] = [
     };
 
     try {
-      // 1. Local storage persistence (keyed by event ID + fallback active key)
+      // 1. Local storage persistence (strictly scoped by event ID)
       localStorage.setItem(`onyx_prizepool_${selectedEvent.id}`, JSON.stringify(updatedData));
-      localStorage.setItem("onyx_prizepool_active", JSON.stringify(updatedData));
       setPrizeData(updatedData);
 
       // 2. Update selectedEvent and eventsList in memory immediately

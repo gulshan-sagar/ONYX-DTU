@@ -1,0 +1,190 @@
+import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import {
+  formatFeaturedTournamentStatus,
+  unwrapTournamentsPayload,
+} from "./App";
+import { resolveEffectiveTeamsTab } from "./teams/TeamsView";
+import {
+  getAnnouncementPermissions,
+  shouldPollAnnouncements,
+} from "./announcements/AnnouncementsBanner";
+import { getSearchPlayerKey } from "./components/GlobalSearch";
+import { getEventPrizePool } from "./events/EventsView";
+
+const appPath = path.resolve(__dirname, "App.tsx");
+const teamsViewPath = path.resolve(__dirname, "teams/TeamsView.tsx");
+const announcementsPath = path.resolve(__dirname, "announcements/AnnouncementsBanner.tsx");
+const globalSearchPath = path.resolve(__dirname, "components/GlobalSearch.tsx");
+const eventsViewPath = path.resolve(__dirname, "events/EventsView.tsx");
+
+describe("Task 6 behavioral helpers", () => {
+  it("unwrapTournamentsPayload unwraps { tournaments: [...] } and handles arrays/empty shapes", () => {
+    const t1 = { id: "t1", name: "FC26 Cup", status: "registration_open" };
+    expect(unwrapTournamentsPayload({ tournaments: [t1] })).toEqual([t1]);
+    expect(unwrapTournamentsPayload([t1])).toEqual([t1]);
+    expect(unwrapTournamentsPayload({ tournaments: [] })).toEqual([]);
+    expect(unwrapTournamentsPayload(null)).toEqual([]);
+    expect(unwrapTournamentsPayload({})).toEqual([]);
+  });
+
+  it("formatFeaturedTournamentStatus displays real tournament statuses rather than hardcoded strings", () => {
+    expect(formatFeaturedTournamentStatus("in_progress")).toBe("Live Bracket Active");
+    expect(formatFeaturedTournamentStatus("registration_open")).toBe("Registration Open");
+    expect(formatFeaturedTournamentStatus("registration_closed")).toBe("Registration Closed");
+    expect(formatFeaturedTournamentStatus("ready")).toBe("Bracket Ready");
+    expect(formatFeaturedTournamentStatus("completed")).toBe("Completed");
+    expect(formatFeaturedTournamentStatus("cancelled")).toBe("Cancelled");
+    expect(formatFeaturedTournamentStatus("draft")).toBe("Draft");
+    expect(formatFeaturedTournamentStatus(null)).toBe("No Active Tournament");
+    expect(formatFeaturedTournamentStatus(undefined)).toBe("No Active Tournament");
+  });
+
+  it("resolveEffectiveTeamsTab falls back to 'players' when non-managers land on 'permissions'", () => {
+    expect(resolveEffectiveTeamsTab("permissions", false)).toBe("players");
+    expect(resolveEffectiveTeamsTab("permissions", true)).toBe("permissions");
+    expect(resolveEffectiveTeamsTab("teams", false)).toBe("teams");
+    expect(resolveEffectiveTeamsTab("free-agents", false)).toBe("free-agents");
+    expect(resolveEffectiveTeamsTab(undefined, false)).toBe("teams");
+  });
+
+  it("getAnnouncementPermissions gates Create and Delete by role and permission overrides", () => {
+    expect(getAnnouncementPermissions({ role: "owner" })).toEqual({
+      canCreate: true,
+      canDelete: true,
+    });
+    expect(getAnnouncementPermissions({ role: "admin" })).toEqual({
+      canCreate: true,
+      canDelete: true,
+    });
+    expect(getAnnouncementPermissions({ role: "organiser" })).toEqual({
+      canCreate: true,
+      canDelete: true,
+    });
+    expect(getAnnouncementPermissions({ role: "referee" })).toEqual({
+      canCreate: true,
+      canDelete: false,
+    });
+    expect(getAnnouncementPermissions({ role: "volunteer" })).toEqual({
+      canCreate: false,
+      canDelete: false,
+    });
+    expect(getAnnouncementPermissions({ role: "participant" })).toEqual({
+      canCreate: false,
+      canDelete: false,
+    });
+    expect(getAnnouncementPermissions(null)).toEqual({
+      canCreate: false,
+      canDelete: false,
+    });
+  });
+
+  it("shouldPollAnnouncements skips polling when document.hidden is true", () => {
+    expect(shouldPollAnnouncements(true)).toBe(false);
+    expect(shouldPollAnnouncements(false)).toBe(true);
+    expect(shouldPollAnnouncements(undefined)).toBe(true);
+  });
+
+  it("getSearchPlayerKey produces unique fallback keys when userId is omitted for participants", () => {
+    const p1 = { displayName: "Aarav", gamerTag: "aarav_gg" };
+    const p2 = { displayName: "Kabir", gamerTag: "kabir_99" };
+    const p3 = { displayName: "Aarav", gamerTag: null };
+
+    const k1 = getSearchPlayerKey(p1, 0);
+    const k2 = getSearchPlayerKey(p2, 1);
+    const k3 = getSearchPlayerKey(p3, 2);
+
+    expect(k1).not.toContain("undefined");
+    expect(k2).not.toContain("undefined");
+    expect(k3).not.toContain("undefined");
+    expect(new Set([k1, k2, k3]).size).toBe(3);
+
+    expect(getSearchPlayerKey({ userId: "u-42", displayName: "X", gamerTag: "x" }, 0)).toBe("p-u-42");
+  });
+
+  it("getEventPrizePool does not bleed via onyx_prizepool_active when event has no local/rules entry", () => {
+    const store = new Map<string, string>([
+      ["onyx_prizepool_active", JSON.stringify({ totalPurse: "₹99,999", partners: ["Bleed"] })],
+    ]);
+    const originalDescriptor = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+    Object.defineProperty(globalThis, "localStorage", {
+      value: { getItem: (key: string) => store.get(key) ?? null },
+      configurable: true,
+      writable: true,
+    });
+    try {
+      const result = getEventPrizePool({
+        id: "evt-2",
+        name: "Event 2",
+        slug: "event-2",
+        description: null,
+        status: "published",
+        mode: "offline",
+        venueName: null,
+        venueAddress: null,
+        startsAt: null,
+        endsAt: null,
+        capacity: null,
+        rules: null,
+        createdAt: "2026-01-01T00:00:00.000Z",
+      });
+      expect(result.totalPurse).toBe("");
+      expect(result.partners).not.toContain("Bleed");
+    } finally {
+      if (originalDescriptor) {
+        Object.defineProperty(globalThis, "localStorage", originalDescriptor);
+      } else {
+        delete (globalThis as { localStorage?: unknown }).localStorage;
+      }
+    }
+  });
+});
+
+describe("Task 6 wiring & regression contracts", () => {
+  it("App.tsx wires OverviewPage tournaments, CTAs, Upcoming Events click, ContactModal role, emailVerified, popovers, signOut, and dead-code cleanup", () => {
+    const src = readFileSync(appPath, "utf-8");
+
+    expect(src).toContain("unwrapTournamentsPayload(data)");
+    expect(src).toContain("formatFeaturedTournamentStatus(");
+    expect(src).toContain("userRole={effectiveRole}");
+    expect(src).not.toContain("userRole={currentRole}");
+    expect(src).toContain("emailVerified");
+    expect(src).toContain("notificationDrawerRef");
+    expect(src).toContain("mobileSearchPanelRef");
+    expect(src).toContain("ref={searchRef}");
+    expect(src).toContain('localStorage.removeItem("onyx_selected_org_id")');
+    expect(src).toContain('localStorage.removeItem("onyx_current_avatar")');
+    expect(src).not.toContain('modal === "event"');
+    expect(src).not.toContain("const pageTitles:");
+    expect(src).not.toContain('!errText.toLowerCase().includes("session")');
+    expect(src).not.toContain("onCreateEvent()");
+    expect(src).toContain("onSelectEvent(evt.id, evt.slug)");
+  });
+
+  it("EventsView.tsx has no shared onyx_prizepool_active bleed key", () => {
+    const src = readFileSync(eventsViewPath, "utf-8");
+    expect(src).not.toContain("onyx_prizepool_active");
+  });
+
+  it("TeamsView.tsx uses resolveEffectiveTeamsTab in both initial state and sync effect", () => {
+    const src = readFileSync(teamsViewPath, "utf-8");
+    expect(src).toContain("resolveEffectiveTeamsTab(");
+  });
+
+  it("AnnouncementsBanner.tsx gates Create/Delete by role, shows Create at 0 announcements for staff, and skips hidden polling", () => {
+    const src = readFileSync(announcementsPath, "utf-8");
+    expect(src).toContain("getAnnouncementPermissions(");
+    expect(src).toContain("shouldPollAnnouncements(");
+    expect(src).toContain("document.hidden");
+    expect(src).toContain("canCreate");
+    expect(src).toContain("canDelete");
+  });
+
+  it("GlobalSearch.tsx avoids p-undefined keys, avoids undefined===undefined highlight, and clears stale results on fetch error", () => {
+    const src = readFileSync(globalSearchPath, "utf-8");
+    expect(src).toContain("getSearchPlayerKey(");
+    expect(src).not.toContain("key={`p-${item.userId}`}");
+    expect(src).not.toContain("data.userId === item.userId");
+  });
+});

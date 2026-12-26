@@ -58,12 +58,25 @@ interface OrgMemberStaff {
   gamerTag: string | null;
 }
 
+export type TeamsTab = "teams" | "players" | "permissions" | "free-agents";
+
+export function resolveEffectiveTeamsTab(
+  requestedTab: TeamsTab | undefined,
+  canManage: boolean,
+): TeamsTab {
+  const tab = requestedTab ?? "teams";
+  if (tab === "permissions" && !canManage) {
+    return "players";
+  }
+  return tab;
+}
+
 interface TeamsViewProps {
   organisationId: string;
   apiUrl: string;
   userRole?: string;
   currentUserId?: string;
-  initialTab?: "teams" | "players" | "permissions" | "free-agents";
+  initialTab?: TeamsTab;
 }
 
 export function TeamsView({
@@ -75,8 +88,8 @@ export function TeamsView({
 }: TeamsViewProps) {
   const canManage = canManageStaff(userRole);
   const isOwner = normalizeRole(userRole) === "owner";
-  const effectiveTab = initialTab === "permissions" && !canManage ? "players" : initialTab;
-  const [activeTab, setActiveTab] = useState<"teams" | "players" | "permissions" | "free-agents">(effectiveTab);
+  const effectiveTab = resolveEffectiveTeamsTab(initialTab, canManage);
+  const [activeTab, setActiveTab] = useState<TeamsTab>(effectiveTab);
   const [myTeams, setMyTeams] = useState<Team[]>([]);
   const [allTeams, setAllTeams] = useState<Team[]>([]);
   const [players, setPlayers] = useState<OrgPlayer[]>([]);
@@ -149,8 +162,8 @@ export function TeamsView({
   }, [organisationId]);
 
   useEffect(() => {
-    if (initialTab) setActiveTab(initialTab);
-  }, [initialTab]);
+    setActiveTab((prev) => resolveEffectiveTeamsTab(initialTab ?? prev, canManage));
+  }, [initialTab, canManage]);
 
   // Create Team
   const handleCreateTeam = async (e: React.FormEvent) => {

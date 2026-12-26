@@ -52,15 +52,25 @@ export interface SearchTournament {
 }
 
 export interface SearchPlayer {
-  userId: string;
-  role: string;
-  name: string;
+  userId?: string;
+  role?: string;
+  name?: string;
   displayName: string;
   gamerTag: string | null;
   avatarUrl: string | null;
   bio: string | null;
   gamingAccounts?: Record<string, string> | null;
   score?: number;
+}
+
+export function getSearchPlayerKey(
+  player: Pick<SearchPlayer, "userId" | "gamerTag" | "displayName">,
+  index: number,
+): string {
+  if (player.userId) return `p-${player.userId}`;
+  const tag = player.gamerTag ? player.gamerTag.trim().toLowerCase() : "";
+  const name = player.displayName ? player.displayName.trim().toLowerCase() : "player";
+  return `p-${tag || name}-${index}`;
 }
 
 export interface GlobalSearchProps {
@@ -199,24 +209,36 @@ export function GlobalSearch({
       clearTimeout(debounceTimerRef.current);
     }
 
+    const controller = new AbortController();
     debounceTimerRef.current = setTimeout(async () => {
       try {
         const url = `${apiUrl}/api/organisations/${organisationId}/search?q=${encodeURIComponent(trimmed)}&limit=15`;
-        const res = await fetch(url, { credentials: "include" });
+        const res = await fetch(url, { credentials: "include", signal: controller.signal });
         if (res.ok) {
           const data = await res.json();
           setEventsResult(data.results?.events || []);
           setTournamentsResult(data.results?.tournaments || []);
           setPlayersResult(data.results?.players || []);
+        } else {
+          setEventsResult([]);
+          setTournamentsResult([]);
+          setPlayersResult([]);
         }
       } catch (err) {
-        console.warn("Global search fetch failed; fallback to local", err);
+        if ((err as { name?: string })?.name === "AbortError") return;
+        console.warn("Global search fetch failed; clearing stale results", err);
+        setEventsResult([]);
+        setTournamentsResult([]);
+        setPlayersResult([]);
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
       }
     }, 180);
 
     return () => {
+      controller.abort();
       if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
     };
   }, [searchText, organisationId, apiUrl]);
@@ -397,9 +419,9 @@ export function GlobalSearch({
   };
 
   // Render Tournament item
-  const renderTournamentCard = (item: SearchTournament, index: number) => {
+  const renderTournamentCard = (item: SearchTournament, _index: number) => {
     const badgeStyle = getGameBadgeStyle(item.gameTitle || item.game);
-    const isHighlighted = visibleItems[highlightedIndex]?.type === "tournament" && visibleItems[highlightedIndex]?.data.id === item.id;
+    const isHighlighted = visibleItems[highlightedIndex]?.type === "tournament" && visibleItems[highlightedIndex]?.data === item;
 
     return (
       <button
@@ -467,8 +489,8 @@ export function GlobalSearch({
   };
 
   // Render Event item
-  const renderEventCard = (item: SearchEvent, index: number) => {
-    const isHighlighted = visibleItems[highlightedIndex]?.type === "event" && visibleItems[highlightedIndex]?.data.id === item.id;
+  const renderEventCard = (item: SearchEvent, _index: number) => {
+    const isHighlighted = visibleItems[highlightedIndex]?.type === "event" && visibleItems[highlightedIndex]?.data === item;
 
     return (
       <button
@@ -526,13 +548,13 @@ export function GlobalSearch({
 
   // Render Player item
   const renderPlayerCard = (item: SearchPlayer, index: number) => {
-    const isHighlighted = visibleItems[highlightedIndex]?.type === "player" && visibleItems[highlightedIndex]?.data.userId === item.userId;
+    const isHighlighted = visibleItems[highlightedIndex]?.type === "player" && visibleItems[highlightedIndex]?.data === item;
     const avatarSrc = resolveAvatarSrc(item.avatarUrl);
 
     return (
       <button
         type="button"
-        key={`p-${item.userId}`}
+        key={getSearchPlayerKey(item, index)}
         onClick={() => executeItemAction({ type: "player", data: item })}
         className={`onyx-search-item w-full flex items-center justify-between p-2.5 px-3 rounded-xl transition-all text-left ${
           isHighlighted ? "bg-[rgba(255,38,63,0.18)] text-[var(--onyx-text-primary)]" : ""
