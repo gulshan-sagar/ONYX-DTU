@@ -12,7 +12,7 @@
  * - Result correction with audit trail
  */
 import { Hono } from "hono";
-import { and, asc, desc, eq, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import {
   db,
   matches,
@@ -20,6 +20,7 @@ import {
   matchResults,
   playerProfiles,
   resultAuditLog,
+  teamMembers,
   teams,
   tournamentRegistrations,
   tournamentRounds,
@@ -43,6 +44,7 @@ const generateFixtures = requireOrganisationPermission("matches:generate_fixture
 const rescheduleMatches = requireOrganisationPermission("matches:reschedule");
 const submitMatchScore = requireOrganisationPermission("matches:score_submit");
 const verifyMatchScore = requireOrganisationPermission("matches:score_verify");
+const disputeMatch = requireOrganisationPermission("matches:dispute");
 const correctMatchResult = requireOrganisationPermission("matches:correct");
 
 async function getSession(headers: Headers) {
@@ -1260,10 +1262,11 @@ routes.post(
 /**
  * POST /:organisationId/tournaments/:tournamentId/matches/:matchId/dispute
  * Flag a match as disputed with reason and details.
+ * Allowed for match staff (matches:score_verify / referee+) or participants in that specific match.
  */
 routes.post(
   "/:organisationId/tournaments/:tournamentId/matches/:matchId/dispute",
-  viewMatches,
+  disputeMatch,
   async (c) => {
     const session = await getSession(c.req.raw.headers);
     if (!session) return c.json({ error: "Authentication required." }, 401);
@@ -1282,27 +1285,86 @@ routes.post(
 
     const disputeReason = body.reason.trim();
     const organisationId = c.get("organisation").id;
+    const membership = c.get("organisationMembership");
+    const hasPerm = c.get("hasPermission");
+    const isMatchStaff = Boolean(
+      (typeof hasPerm === "function" && hasPerm("matches:score_verify")) ||
+        (membership && ["owner", "admin", "organiser", "referee"].includes(membership.role)),
+    );
 
     try {
       const outcome = await db.transaction(async (tx) => {
         const [match] = await tx
-          .select()
+          .select({ id: matches.id, status: matches.status })
           .from(matches)
+          .innerJoin(tournaments, eq(matches.tournamentId, tournaments.id))
           .where(
             and(
               eq(matches.id, matchId),
               eq(matches.tournamentId, tournamentId),
               eq(matches.organisationId, organisationId),
+              eq(tournaments.organisationId, organisationId),
             ),
           )
           .limit(1);
 
         if (!match) return { error: "Match not found.", status: 404 as const };
 
+        if (match.status === "bye" || match.status === "cancelled") {
+          return { error: "Cannot dispute a bye or cancelled match.", status: 409 as const };
+        }
+
+        if (!isMatchStaff) {
+          const participantRegs = await tx
+            .select({
+              participantUserId: tournamentRegistrations.participantUserId,
+              teamId: tournamentRegistrations.teamId,
+              captainUserId: teams.captainUserId,
+            })
+            .from(matchParticipants)
+            .innerJoin(
+              tournamentRegistrations,
+              eq(matchParticipants.registrationId, tournamentRegistrations.id),
+            )
+            .leftJoin(teams, eq(tournamentRegistrations.teamId, teams.id))
+            .where(eq(matchParticipants.matchId, match.id));
+
+          let isMatchParticipant = participantRegs.some(
+            (p) => p.participantUserId === session.user.id || p.captainUserId === session.user.id,
+          );
+
+          if (!isMatchParticipant) {
+            const teamIds = participantRegs
+              .map((p) => p.teamId)
+              .filter((id): id is string => Boolean(id));
+
+            if (teamIds.length > 0) {
+              const [teamMember] = await tx
+                .select({ id: teamMembers.id })
+                .from(teamMembers)
+                .where(
+                  and(
+                    inArray(teamMembers.teamId, teamIds),
+                    eq(teamMembers.userId, session.user.id),
+                  ),
+                )
+                .limit(1);
+              isMatchParticipant = Boolean(teamMember);
+            }
+          }
+
+          if (!isMatchParticipant) {
+            return {
+              error: "Only match participants or tournament staff can dispute this match.",
+              status: 403 as const,
+            };
+          }
+        }
+
         const [result] = await tx
           .select()
           .from(matchResults)
-          .where(eq(matchResults.matchId, matchId))
+          .where(eq(matchResults.matchId, match.id))
           .limit(1);
 
         if (result) {
@@ -1316,14 +1378,14 @@ routes.post(
             .where(eq(matchResults.id, result.id));
         } else {
           await tx.insert(matchResults).values({
-            matchId,
+            matchId: match.id,
             status: "disputed",
             notes: `Disputed: ${disputeReason}`,
           });
         }
 
         await tx.insert(resultAuditLog).values({
-          matchId,
+          matchId: match.id,
           action: "disputed",
           performedByUserId: session.user.id,
           reason: disputeReason,

@@ -1290,6 +1290,7 @@ function App() {
               organisationId={currentOrgId}
               apiUrl={apiUrl}
               userRole={effectiveRole}
+              permissionContext={permissionContext}
               initialTournamentId={matchNav?.tId}
               initialMatchId={matchNav?.mId}
             />

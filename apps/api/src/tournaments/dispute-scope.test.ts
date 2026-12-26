@@ -29,6 +29,7 @@ vi.mock("@onyx/db", () => ({
   matchResults: { id: "match_results.id", matchId: "match_results.match_id", status: "match_results.status" },
   playerProfiles: {},
   resultAuditLog: {},
+  teamMembers: {},
   teams: {},
   tournamentRegistrations: {},
   tournamentRounds: {},

@@ -257,6 +257,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<OrganisationRole, readonly Permiss
     "registrations:view_own",
     "registrations:create",
     "matches:view",
+    "matches:dispute",
     "stations:view",
     "announcements:view",
     "search:query",
