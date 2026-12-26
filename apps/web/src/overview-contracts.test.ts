@@ -11,7 +11,7 @@ import {
   shouldPollAnnouncements,
 } from "./announcements/AnnouncementsBanner";
 import { getSearchPlayerKey } from "./components/GlobalSearch";
-import { getEventPrizePool } from "./events/EventsView";
+import { getEventPrizePool, resolveEventSelectionForInitialId } from "./events/EventsView";
 
 const appPath = path.resolve(__dirname, "App.tsx");
 const teamsViewPath = path.resolve(__dirname, "teams/TeamsView.tsx");
@@ -77,6 +77,81 @@ describe("Task 6 behavioral helpers", () => {
     expect(getAnnouncementPermissions(null)).toEqual({
       canCreate: false,
       canDelete: false,
+    });
+  });
+
+  it("getAnnouncementPermissions honors PermissionContext grants and revokes overrides", () => {
+    expect(
+      getAnnouncementPermissions({
+        role: "participant",
+        permissions: ["+announcements:create"],
+      }),
+    ).toEqual({
+      canCreate: true,
+      canDelete: false,
+    });
+
+    expect(
+      getAnnouncementPermissions({
+        role: "organiser",
+        permissions: ["-announcements:delete"],
+      }),
+    ).toEqual({
+      canCreate: true,
+      canDelete: false,
+    });
+
+    expect(
+      getAnnouncementPermissions({
+        role: "referee",
+        effectivePermissions: ["announcements:view", "announcements:create", "announcements:delete"],
+      }),
+    ).toEqual({
+      canCreate: true,
+      canDelete: true,
+    });
+  });
+
+  it("resolveEventSelectionForInitialId switches on initialEventId updates without overwriting manual selection", () => {
+    const events = [
+      { id: "evt-1", slug: "event-1" },
+      { id: "evt-2", slug: "event-2" },
+    ];
+
+    // Initial selection on mount
+    const first = resolveEventSelectionForInitialId({
+      initialEventId: "evt-2",
+      lastAppliedInitialEventId: undefined,
+      events,
+      currentSelectedEventId: null,
+    });
+    expect(first).toEqual({
+      nextEvent: events[1],
+      nextAppliedInitialEventId: "evt-2",
+    });
+
+    // Unrelated re-render / list reload after user manually clicked evt-1 must not reset to evt-2
+    const manualPreserved = resolveEventSelectionForInitialId({
+      initialEventId: "evt-2",
+      lastAppliedInitialEventId: first.nextAppliedInitialEventId,
+      events,
+      currentSelectedEventId: "evt-1",
+    });
+    expect(manualPreserved).toEqual({
+      nextEvent: null,
+      nextAppliedInitialEventId: "evt-2",
+    });
+
+    // External navigation updates initialEventId while EventsView stays mounted
+    const externalUpdate = resolveEventSelectionForInitialId({
+      initialEventId: "event-1",
+      lastAppliedInitialEventId: manualPreserved.nextAppliedInitialEventId,
+      events,
+      currentSelectedEventId: "evt-2",
+    });
+    expect(externalUpdate).toEqual({
+      nextEvent: events[0],
+      nextAppliedInitialEventId: "event-1",
     });
   });
 
@@ -162,9 +237,10 @@ describe("Task 6 wiring & regression contracts", () => {
     expect(src).toContain("onSelectEvent(evt.id, evt.slug)");
   });
 
-  it("EventsView.tsx has no shared onyx_prizepool_active bleed key", () => {
+  it("EventsView.tsx has no shared onyx_prizepool_active bleed key and syncs initialEventId via resolveEventSelectionForInitialId", () => {
     const src = readFileSync(eventsViewPath, "utf-8");
     expect(src).not.toContain("onyx_prizepool_active");
+    expect(src).toContain("resolveEventSelectionForInitialId(");
   });
 
   it("TeamsView.tsx uses resolveEffectiveTeamsTab in both initial state and sync effect", () => {

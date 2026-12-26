@@ -133,6 +133,39 @@ describe("Task 6 organisationRoutes event & member contracts", () => {
     mocks.revokes = new Set();
   });
 
+  describe("GET /:organisationId/events", () => {
+    it("filters draft events for non-management callers", async () => {
+      mocks.role = "participant";
+      let capturedEventsWhere: unknown = null;
+      mocks.select.mockReturnValueOnce(
+        makeSelectChain([], { captureWhere: (w) => { capturedEventsWhere = w; } }),
+      );
+
+      const res = await organisationRoutes.request(`/${ORG_ID}/events`);
+      expect(res.status).toBe(200);
+      const serialized = JSON.stringify(capturedEventsWhere);
+      expect(serialized).toContain("events.organisation_id");
+      expect(serialized).toContain("events.status");
+      expect(serialized).toContain("draft");
+    });
+
+    it("allows management callers to view draft events", async () => {
+      mocks.role = "organiser";
+      let capturedEventsWhere: unknown = null;
+      mocks.select.mockReturnValueOnce(
+        makeSelectChain([{ id: EVENT_ID, organisationId: ORG_ID, status: "draft" }], {
+          captureWhere: (w) => { capturedEventsWhere = w; },
+        }),
+      );
+
+      const res = await organisationRoutes.request(`/${ORG_ID}/events`);
+      expect(res.status).toBe(200);
+      const serialized = JSON.stringify(capturedEventsWhere);
+      expect(serialized).toContain("events.organisation_id");
+      expect(serialized).not.toContain("draft");
+    });
+  });
+
   describe("GET /:organisationId/events/:eventId", () => {
     it("returns 404 when event does not belong to organisation", async () => {
       mocks.select.mockReturnValueOnce(makeSelectChain([]));
@@ -274,10 +307,65 @@ describe("Task 6 organisationRoutes event & member contracts", () => {
         body: JSON.stringify({ capacity: 0 }),
       });
       expect(resBadCap.status).toBe(400);
+
+      mocks.select.mockReturnValueOnce(makeSelectChain([existing]));
+      const resNegCap = await organisationRoutes.request(`/${ORG_ID}/events/${EVENT_ID}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ capacity: -1 }),
+      });
+      expect(resNegCap.status).toBe(400);
+    });
+
+    it("rejects duplicate slug with 409 and clears whitespace-only venueName/venueAddress to null", async () => {
+      mocks.role = "organiser";
+      const existing = {
+        id: EVENT_ID,
+        organisationId: ORG_ID,
+        status: "draft",
+        slug: "old-slug",
+        startsAt: null,
+        endsAt: null,
+      };
+
+      mocks.select
+        .mockReturnValueOnce(makeSelectChain([existing]))
+        .mockReturnValueOnce(makeSelectChain([{ id: "99999999-9999-4999-8999-999999999999" }]));
+      const resDup = await organisationRoutes.request(`/${ORG_ID}/events/${EVENT_ID}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ slug: "taken-slug" }),
+      });
+      expect(resDup.status).toBe(409);
+
+      const updateChain = makeUpdateChain([{ ...existing, venueName: null, venueAddress: null }]);
+      mocks.select.mockReturnValueOnce(makeSelectChain([existing]));
+      mocks.update.mockReturnValueOnce(updateChain);
+
+      const resClear = await organisationRoutes.request(`/${ORG_ID}/events/${EVENT_ID}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ venueName: "   ", venueAddress: "\t " }),
+      });
+      expect(resClear.status).toBe(200);
+      expect(updateChain.getCapturedSet()).toMatchObject({
+        venueName: null,
+        venueAddress: null,
+      });
     });
   });
 
   describe("POST /:organisationId/members", () => {
+    it("rejects empty or whitespace identifier with 400", async () => {
+      mocks.role = "owner";
+      const res = await organisationRoutes.request(`/${ORG_ID}/members`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ identifier: "   ", role: "participant" }),
+      });
+      expect(res.status).toBe(400);
+      expect(mocks.select).not.toHaveBeenCalled();
+    });
     it("looks up user emails case-insensitively", async () => {
       mocks.role = "owner";
       let capturedUserWhere: unknown = null;

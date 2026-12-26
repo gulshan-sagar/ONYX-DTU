@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   CalendarDays,
   Plus,
@@ -181,6 +181,29 @@ interface UserTeam {
   isCaptain: boolean;
 }
 
+export function resolveEventSelectionForInitialId<T extends { id: string; slug: string }>(params: {
+  initialEventId?: string;
+  lastAppliedInitialEventId?: string;
+  events: T[];
+  currentSelectedEventId?: string | null;
+}): { nextEvent: T | null; nextAppliedInitialEventId: string | undefined } {
+  const { initialEventId, lastAppliedInitialEventId, events, currentSelectedEventId } = params;
+  if (!initialEventId || events.length === 0) {
+    return { nextEvent: null, nextAppliedInitialEventId: lastAppliedInitialEventId };
+  }
+  if (initialEventId === lastAppliedInitialEventId) {
+    return { nextEvent: null, nextAppliedInitialEventId: lastAppliedInitialEventId };
+  }
+  const match = events.find((e) => e.id === initialEventId || e.slug === initialEventId);
+  if (!match) {
+    return { nextEvent: null, nextAppliedInitialEventId: lastAppliedInitialEventId };
+  }
+  if (match.id === currentSelectedEventId) {
+    return { nextEvent: null, nextAppliedInitialEventId: initialEventId };
+  }
+  return { nextEvent: match, nextAppliedInitialEventId: initialEventId };
+}
+
 interface EventsViewProps {
   organisationId: string;
   apiUrl: string;
@@ -195,6 +218,7 @@ export function EventsView({ organisationId, apiUrl, userRole, onNavigateToTourn
   const [eventsList, setEventsList] = useState<Event[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedEvent, setSelectedEvent] = useState<Event | null>(null);
+  const lastAppliedInitialEventIdRef = useRef<string | undefined>(undefined);
   const [eventTournaments, setEventTournaments] = useState<Tournament[]>([]);
   const [userTeams, setUserTeams] = useState<UserTeam[]>([]);
   const [createModalOpen, setCreateModalOpen] = useState(false);
@@ -279,28 +303,41 @@ const FALLBACK_DEFAULT_EVENTS: Event[] = [
 ];
 
   useEffect(() => {
-    if (initialEventId && eventsList.length > 0) {
-      const match = eventsList.find((e) => e.id === initialEventId || e.slug === initialEventId);
-      if (match) {
-        setSelectedEvent(match);
-      }
+    if (!initialEventId) {
+      lastAppliedInitialEventIdRef.current = undefined;
+      return;
     }
-  }, [initialEventId, eventsList]);
+    const { nextEvent, nextAppliedInitialEventId } = resolveEventSelectionForInitialId({
+      initialEventId,
+      lastAppliedInitialEventId: lastAppliedInitialEventIdRef.current,
+      events: eventsList,
+      currentSelectedEventId: selectedEvent?.id,
+    });
+    lastAppliedInitialEventIdRef.current = nextAppliedInitialEventId;
+    if (nextEvent) {
+      setSelectedEvent(nextEvent);
+    }
+  }, [initialEventId, eventsList, selectedEvent?.id]);
 
   const loadEvents = async () => {
     try {
       setLoading(true);
       const res = await api("/events");
       if (res.events && res.events.length > 0) {
-        setEventsList(res.events);
-        if (initialEventId) {
-          const match = res.events.find((e: Event) => e.id === initialEventId || e.slug === initialEventId);
-          if (match) {
-            setSelectedEvent(match);
-            return;
-          }
+        const typedEvents = res.events as Event[];
+        setEventsList(typedEvents);
+        const { nextEvent, nextAppliedInitialEventId } = resolveEventSelectionForInitialId({
+          initialEventId,
+          lastAppliedInitialEventId: lastAppliedInitialEventIdRef.current,
+          events: typedEvents,
+          currentSelectedEventId: selectedEvent?.id,
+        });
+        lastAppliedInitialEventIdRef.current = nextAppliedInitialEventId;
+        if (nextEvent) {
+          setSelectedEvent(nextEvent);
+          return;
         }
-        if (!selectedEvent) setSelectedEvent(res.events[0]);
+        if (!selectedEvent) setSelectedEvent(typedEvents[0]);
       } else {
         setEventsList(FALLBACK_DEFAULT_EVENTS);
         if (!selectedEvent) setSelectedEvent(FALLBACK_DEFAULT_EVENTS[0]);
@@ -356,6 +393,7 @@ const FALLBACK_DEFAULT_EVENTS: Event[] = [
   };
 
   useEffect(() => {
+    lastAppliedInitialEventIdRef.current = undefined;
     loadEvents();
     loadUserTeams();
   }, [organisationId]);
