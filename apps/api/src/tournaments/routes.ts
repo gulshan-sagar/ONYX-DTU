@@ -8,16 +8,13 @@ import {
   teamMembers,
   teams,
   tournamentRegistrations,
+  tournamentRounds,
   tournaments,
   type Tournament,
 } from "@onyx/db";
 import { auth } from "../auth/index.js";
-import { requireOrganisationRole } from "../auth/permissions.js";
-import {
-  ALL_ORGANISATION_ROLES,
-  EVENT_MANAGEMENT_ROLES,
-  isUuid,
-} from "../auth/role-policy.js";
+import { requireOrganisationPermission } from "../auth/permissions.js";
+import { isUuid } from "../auth/role-policy.js";
 import {
   isEntryType,
   isPlainObject,
@@ -29,8 +26,18 @@ import {
 import { createNotification } from "../services/notifications.js";
 
 const routes = new Hono();
-const orgMembers = requireOrganisationRole(ALL_ORGANISATION_ROLES);
-const organisers = requireOrganisationRole(EVENT_MANAGEMENT_ROLES);
+const viewTeams = requireOrganisationPermission("teams:view");
+const createTeams = requireOrganisationPermission("teams:create");
+const viewTournaments = requireOrganisationPermission("tournaments:view");
+const createTournaments = requireOrganisationPermission("tournaments:create");
+const updateTournaments = requireOrganisationPermission("tournaments:update");
+const deleteTournaments = requireOrganisationPermission("tournaments:delete");
+const viewAllRegistrations = requireOrganisationPermission("registrations:view_all");
+const createRegistrations = requireOrganisationPermission("registrations:create");
+const manageOrViewOwnRegistrations = requireOrganisationPermission(
+  ["registrations:view_own", "registrations:manage"],
+  { requireAll: false },
+);
 
 async function getSession(headers: Headers) {
   return auth.api.getSession({ headers });
@@ -46,7 +53,7 @@ function isUniqueViolation(error: unknown): boolean {
 }
 
 // Create a team within an organisation. The authenticated creator becomes captain.
-routes.post("/:organisationId/teams", orgMembers, async (c) => {
+routes.post("/:organisationId/teams", createTeams, async (c) => {
   const session = await getSession(c.req.raw.headers);
   if (!session) {
     return c.json({ error: "Authentication required." }, 401);
@@ -124,7 +131,7 @@ routes.post("/:organisationId/teams", orgMembers, async (c) => {
 });
 
 // Only the captain can add an existing organisation member to their team.
-routes.post("/:organisationId/teams/:teamId/members", orgMembers, async (c) => {
+routes.post("/:organisationId/teams/:teamId/members", createTeams, async (c) => {
   const session = await getSession(c.req.raw.headers);
   if (!session) {
     return c.json({ error: "Authentication required." }, 401);
@@ -229,7 +236,7 @@ routes.post("/:organisationId/teams/:teamId/members", orgMembers, async (c) => {
 });
 
 // List all teams in an organisation with their members and captain
-routes.get("/:organisationId/teams", orgMembers, async (c) => {
+routes.get("/:organisationId/teams", viewTeams, async (c) => {
   const organisationId = c.get("organisation").id;
 
   const orgTeams = await db
@@ -270,7 +277,7 @@ routes.get("/:organisationId/teams", orgMembers, async (c) => {
 });
 
 // List teams belonging to the authenticated caller
-routes.get("/:organisationId/my-teams", orgMembers, async (c) => {
+routes.get("/:organisationId/my-teams", viewTeams, async (c) => {
   const session = await getSession(c.req.raw.headers);
   if (!session) return c.json({ error: "Authentication required." }, 401);
 
@@ -326,7 +333,7 @@ routes.get("/:organisationId/my-teams", orgMembers, async (c) => {
 });
 
 // Captain removes a member from their team
-routes.delete("/:organisationId/teams/:teamId/members/:memberUserId", orgMembers, async (c) => {
+routes.delete("/:organisationId/teams/:teamId/members/:memberUserId", createTeams, async (c) => {
   const session = await getSession(c.req.raw.headers);
   if (!session) return c.json({ error: "Authentication required." }, 401);
 
@@ -358,7 +365,7 @@ routes.delete("/:organisationId/teams/:teamId/members/:memberUserId", orgMembers
 });
 
 // Organisers create tournaments attached to an event in the same organisation.
-routes.post("/:organisationId/tournaments", organisers, async (c) => {
+routes.post("/:organisationId/tournaments", createTournaments, async (c) => {
   const session = await getSession(c.req.raw.headers);
   if (!session) {
     return c.json({ error: "Authentication required." }, 401);
@@ -602,9 +609,10 @@ routes.post("/:organisationId/tournaments", organisers, async (c) => {
 });
 
 // Organisation members can view tournaments belonging to their organisation.
-routes.get("/:organisationId/tournaments", orgMembers, async (c) => {
-  const actor = c.get("organisationMembership");
-  const isStaff = ["owner", "admin", "organiser"].includes(actor.role);
+routes.get("/:organisationId/tournaments", viewTournaments, async (c) => {
+  const isStaff =
+    c.get("hasPermission")("tournaments:update") ||
+    c.get("hasPermission")("tournaments:create");
   const conditions = [eq(tournaments.organisationId, c.get("organisation").id)];
   if (!isStaff) {
     conditions.push(ne(tournaments.status, "draft"));
@@ -619,10 +627,451 @@ routes.get("/:organisationId/tournaments", orgMembers, async (c) => {
   return c.json({ tournaments: result });
 });
 
-// Admin/organiser registration list. Account identifiers are not returned.
+// View a single tournament scoped to the organisation; drafts are hidden from non-staff.
+routes.get("/:organisationId/tournaments/:tournamentId", viewTournaments, async (c) => {
+  const tournamentId = c.req.param("tournamentId");
+  if (!isUuid(tournamentId)) {
+    return c.json({ error: "A valid tournamentId UUID is required." }, 400);
+  }
+
+  const organisationId = c.get("organisation").id;
+  const [tournament] = await db
+    .select()
+    .from(tournaments)
+    .where(
+      and(
+        eq(tournaments.id, tournamentId),
+        eq(tournaments.organisationId, organisationId),
+      ),
+    )
+    .limit(1);
+
+  if (!tournament) {
+    return c.json(
+      { error: "Tournament not found in this organisation." },
+      404,
+    );
+  }
+
+  const isStaff =
+    c.get("hasPermission")("tournaments:update") ||
+    c.get("hasPermission")("tournaments:create");
+  if (!isStaff && tournament.status === "draft") {
+    return c.json(
+      { error: "Tournament not found in this organisation." },
+      404,
+    );
+  }
+
+  return c.json({ tournament });
+});
+
+// Update tournament details. Structural fields (game/format/entryType) lock once registrations or fixtures exist.
+routes.patch("/:organisationId/tournaments/:tournamentId", updateTournaments, async (c) => {
+  const tournamentId = c.req.param("tournamentId");
+  if (!isUuid(tournamentId)) {
+    return c.json({ error: "A valid tournamentId UUID is required." }, 400);
+  }
+
+  let body: unknown;
+  try {
+    body = await c.req.json();
+  } catch {
+    return c.json({ error: "Request body must be valid JSON." }, 400);
+  }
+
+  if (!isPlainObject(body)) {
+    return c.json({ error: "Request body must be a JSON object." }, 400);
+  }
+
+  const organisationId = c.get("organisation").id;
+  const [existing] = await db
+    .select()
+    .from(tournaments)
+    .where(
+      and(
+        eq(tournaments.id, tournamentId),
+        eq(tournaments.organisationId, organisationId),
+      ),
+    )
+    .limit(1);
+
+  if (!existing) {
+    return c.json(
+      { error: "Tournament not found in this organisation." },
+      404,
+    );
+  }
+
+  if ("game" in body && !isSupportedGame(body.game)) {
+    return c.json(
+      { error: "Unsupported game. Use tekken7, fc26 or mortal_kombat1." },
+      400,
+    );
+  }
+
+  if ("format" in body && !isSupportedFormat(body.format)) {
+    return c.json({ error: "Unsupported tournament format." }, 400);
+  }
+
+  if ("entryType" in body && !isEntryType(body.entryType)) {
+    return c.json({ error: "entryType must be individual or team." }, 400);
+  }
+
+  const structuralChanged =
+    ("game" in body && body.game !== existing.game) ||
+    ("format" in body && body.format !== existing.format) ||
+    ("entryType" in body && body.entryType !== existing.entryType);
+
+  if (structuralChanged) {
+    const [existingReg] = await db
+      .select({ id: tournamentRegistrations.id })
+      .from(tournamentRegistrations)
+      .where(
+        and(
+          eq(tournamentRegistrations.tournamentId, existing.id),
+          ne(tournamentRegistrations.status, "cancelled"),
+        ),
+      )
+      .limit(1);
+
+    if (existingReg) {
+      return c.json(
+        {
+          error:
+            "Cannot change game, format, or entryType once registrations or fixtures exist.",
+        },
+        409,
+      );
+    }
+
+    const [existingRound] = await db
+      .select({ id: tournamentRounds.id })
+      .from(tournamentRounds)
+      .where(eq(tournamentRounds.tournamentId, existing.id))
+      .limit(1);
+
+    if (existingRound) {
+      return c.json(
+        {
+          error:
+            "Cannot change game, format, or entryType once registrations or fixtures exist.",
+        },
+        409,
+      );
+    }
+  }
+
+  const updates: Record<string, unknown> = { updatedAt: new Date() };
+
+  if ("name" in body) {
+    const tournamentName =
+      typeof body.name === "string" ? body.name.trim() : "";
+    if (tournamentName.length < 2 || tournamentName.length > 120) {
+      return c.json(
+        { error: "Tournament name must contain 2 to 120 characters." },
+        400,
+      );
+    }
+    updates.name = tournamentName;
+  }
+
+  if ("slug" in body) {
+    const slug =
+      typeof body.slug === "string" ? slugifyTournamentName(body.slug) : "";
+    if (!slug) {
+      return c.json({ error: "A valid tournament slug is required." }, 400);
+    }
+    updates.slug = slug;
+  }
+
+  if ("game" in body) updates.game = body.game;
+  if ("format" in body) updates.format = body.format;
+  if ("entryType" in body) updates.entryType = body.entryType;
+
+  if ("capacity" in body) {
+    if (
+      body.capacity !== null &&
+      (!Number.isInteger(body.capacity) ||
+        Number(body.capacity) < 2 ||
+        Number(body.capacity) > 10000)
+    ) {
+      return c.json(
+        {
+          error:
+            "Capacity must be a whole number from 2 to 10,000, or null.",
+        },
+        400,
+      );
+    }
+    updates.capacity = body.capacity as number | null;
+  }
+
+  if ("settings" in body) {
+    if (
+      !isPlainObject(body.settings) ||
+      Object.keys(body.settings).length > 50 ||
+      JSON.stringify(body.settings).length > 10000
+    ) {
+      return c.json(
+        {
+          error:
+            "settings must be an object with at most 50 keys and no more than 10 KB.",
+        },
+        400,
+      );
+    }
+    updates.settings = body.settings;
+  }
+
+  let nextOpensAt = existing.registrationOpensAt;
+  if ("registrationOpensAt" in body) {
+    const parsed = parseOptionalDate(body.registrationOpensAt);
+    if (parsed === undefined) {
+      return c.json(
+        {
+          error:
+            "Registration dates must be valid ISO date strings or null.",
+        },
+        400,
+      );
+    }
+    nextOpensAt = parsed;
+    updates.registrationOpensAt = parsed;
+  }
+
+  let nextClosesAt = existing.registrationClosesAt;
+  if ("registrationClosesAt" in body) {
+    const parsed = parseOptionalDate(body.registrationClosesAt);
+    if (parsed === undefined) {
+      return c.json(
+        {
+          error:
+            "Registration dates must be valid ISO date strings or null.",
+        },
+        400,
+      );
+    }
+    nextClosesAt = parsed;
+    updates.registrationClosesAt = parsed;
+  }
+
+  if (nextOpensAt && nextClosesAt && nextClosesAt <= nextOpensAt) {
+    return c.json(
+      { error: "Registration closing time must be after opening time." },
+      400,
+    );
+  }
+
+  const effectiveEntryType = (updates.entryType ?? existing.entryType) as
+    | "individual"
+    | "team";
+
+  if (effectiveEntryType === "team") {
+    if (
+      "minTeamSize" in body ||
+      "maxTeamSize" in body ||
+      updates.entryType === "team"
+    ) {
+      const minTeamSize =
+        "minTeamSize" in body
+          ? Number(body.minTeamSize)
+          : (existing.minTeamSize ?? 2);
+      const maxTeamSize =
+        "maxTeamSize" in body
+          ? Number(body.maxTeamSize)
+          : (existing.maxTeamSize ?? 5);
+
+      if (
+        !Number.isInteger(minTeamSize) ||
+        !Number.isInteger(maxTeamSize) ||
+        minTeamSize < 2 ||
+        maxTeamSize < minTeamSize ||
+        maxTeamSize > 20
+      ) {
+        return c.json(
+          {
+            error:
+              "Team size must be valid: minimum at least 2, maximum no greater than 20.",
+          },
+          400,
+        );
+      }
+
+      updates.minTeamSize = minTeamSize;
+      updates.maxTeamSize = maxTeamSize;
+    }
+  } else {
+    if (
+      ("minTeamSize" in body &&
+        body.minTeamSize !== null &&
+        body.minTeamSize !== undefined) ||
+      ("maxTeamSize" in body &&
+        body.maxTeamSize !== null &&
+        body.maxTeamSize !== undefined)
+    ) {
+      return c.json(
+        { error: "Team size applies only to team tournaments." },
+        400,
+      );
+    }
+    if (updates.entryType === "individual") {
+      updates.minTeamSize = null;
+      updates.maxTeamSize = null;
+    }
+  }
+
+  if (Object.keys(updates).length === 1) {
+    return c.json(
+      { error: "Provide at least one supported tournament field to update." },
+      400,
+    );
+  }
+
+  try {
+    const [updated] = await db
+      .update(tournaments)
+      .set(updates as never)
+      .where(
+        and(
+          eq(tournaments.id, existing.id),
+          eq(tournaments.organisationId, organisationId),
+        ),
+      )
+      .returning();
+
+    return c.json({ tournament: updated });
+  } catch (error) {
+    if (isUniqueViolation(error)) {
+      return c.json(
+        {
+          error:
+            "A tournament with this slug already exists in this organisation.",
+        },
+        409,
+      );
+    }
+    throw error;
+  }
+});
+
+// Delete a draft tournament. Non-draft tournaments cannot be deleted.
+routes.delete("/:organisationId/tournaments/:tournamentId", deleteTournaments, async (c) => {
+  const tournamentId = c.req.param("tournamentId");
+  if (!isUuid(tournamentId)) {
+    return c.json({ error: "A valid tournamentId UUID is required." }, 400);
+  }
+
+  const organisationId = c.get("organisation").id;
+  const [existing] = await db
+    .select()
+    .from(tournaments)
+    .where(
+      and(
+        eq(tournaments.id, tournamentId),
+        eq(tournaments.organisationId, organisationId),
+      ),
+    )
+    .limit(1);
+
+  if (!existing) {
+    return c.json(
+      { error: "Tournament not found in this organisation." },
+      404,
+    );
+  }
+
+  if (existing.status !== "draft") {
+    return c.json({ error: "Only draft tournaments can be deleted." }, 409);
+  }
+
+  await db
+    .delete(tournaments)
+    .where(
+      and(
+        eq(tournaments.id, existing.id),
+        eq(tournaments.organisationId, organisationId),
+      ),
+    );
+
+  return c.json({ success: true });
+});
+
+// Transition tournament from draft or registration_closed -> registration_open.
+routes.post(
+  "/:organisationId/tournaments/:tournamentId/open-registration",
+  updateTournaments,
+  async (c) => {
+    const tournamentId = c.req.param("tournamentId");
+    if (!isUuid(tournamentId)) {
+      return c.json({ error: "A valid tournamentId UUID is required." }, 400);
+    }
+
+    const organisationId = c.get("organisation").id;
+    const [tournament] = await db
+      .select()
+      .from(tournaments)
+      .where(
+        and(
+          eq(tournaments.id, tournamentId),
+          eq(tournaments.organisationId, organisationId),
+        ),
+      )
+      .limit(1);
+
+    if (!tournament) {
+      return c.json(
+        { error: "Tournament not found in this organisation." },
+        404,
+      );
+    }
+
+    if (
+      tournament.status !== "draft" &&
+      tournament.status !== "registration_closed"
+    ) {
+      return c.json(
+        {
+          error: `Cannot open registration. Current status: ${tournament.status}`,
+        },
+        409,
+      );
+    }
+
+    const [updated] = await db
+      .update(tournaments)
+      .set({
+        status: "registration_open",
+        publishedAt: tournament.publishedAt ?? new Date(),
+        updatedAt: new Date(),
+      })
+      .where(
+        and(
+          eq(tournaments.id, tournament.id),
+          eq(tournaments.organisationId, organisationId),
+        ),
+      )
+      .returning();
+
+    createNotification({
+      organisationId: updated.organisationId,
+      targetRole: "all",
+      type: "tournament_update",
+      title: `Tournament Open: ${updated.name}`,
+      message: `Registrations are now live for ${updated.name} (${updated.game.toUpperCase()}). Secure your bracket spot!`,
+      actionPage: "Tournaments",
+      actionLabel: "View Brackets",
+      actionPayload: { tournamentId: updated.id },
+    }).catch(() => {});
+
+    return c.json({ tournament: updated });
+  },
+);
+
+// Admin/organiser/referee registration list. Account identifiers are not returned.
 routes.get(
   "/:organisationId/tournaments/:tournamentId/registrations",
-  organisers,
+  viewAllRegistrations,
   async (c) => {
     const tournamentId = c.req.param("tournamentId");
     if (!isUuid(tournamentId)) {
@@ -682,7 +1131,7 @@ routes.get(
 // Locking the tournament row serialises capacity checks for concurrent submissions.
 routes.post(
   "/:organisationId/tournaments/:tournamentId/register",
-  orgMembers,
+  createRegistrations,
   async (c) => {
     const session = await getSession(c.req.raw.headers);
     if (!session) {
@@ -930,7 +1379,7 @@ routes.post(
 // ── Participant Registrations & Cancellation ──────────────────────────
 
 // List caller's active tournament registrations across the organisation
-routes.get("/:organisationId/my-registrations", orgMembers, async (c) => {
+routes.get("/:organisationId/my-registrations", manageOrViewOwnRegistrations, async (c) => {
   const session = await getSession(c.req.raw.headers);
   if (!session) return c.json({ error: "Authentication required." }, 401);
 
@@ -999,7 +1448,7 @@ routes.get("/:organisationId/my-registrations", orgMembers, async (c) => {
 // Cancel a registration and automatically promote the next waitlisted entry
 routes.post(
   "/:organisationId/tournaments/:tournamentId/registrations/:registrationId/cancel",
-  orgMembers,
+  manageOrViewOwnRegistrations,
   async (c) => {
     const session = await getSession(c.req.raw.headers);
     if (!session) return c.json({ error: "Authentication required." }, 401);
@@ -1038,8 +1487,8 @@ routes.post(
     if (!targetReg) return c.json({ error: "Registration not found." }, 404);
 
     // Permission check
-    const isOwnerOrAdmin = ["owner", "admin", "organiser"].includes(c.get("organisationMembership").role);
-    let isAuthorized = isOwnerOrAdmin || targetReg.participantUserId === session.user.id;
+    const canManageRegistrations = c.get("hasPermission")("registrations:manage");
+    let isAuthorized = canManageRegistrations || targetReg.participantUserId === session.user.id;
 
     if (!isAuthorized && targetReg.entryType === "team" && targetReg.teamId) {
       const [team] = await db.select().from(teams).where(eq(teams.id, targetReg.teamId)).limit(1);
