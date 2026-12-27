@@ -501,11 +501,16 @@ routes.patch(
     }
 
     const slot = body.slot;
-    const registrationId = body.registrationId;
+    const rawRegistrationId = body.registrationId;
     if (slot !== 1 && slot !== 2) {
       return c.json({ error: "slot must be 1 or 2." }, 400);
     }
-    if (registrationId !== null && (typeof registrationId !== "string" || !isUuid(registrationId))) {
+    let registrationId: string | null;
+    if (rawRegistrationId === null) {
+      registrationId = null;
+    } else if (typeof rawRegistrationId === "string" && isUuid(rawRegistrationId)) {
+      registrationId = rawRegistrationId;
+    } else {
       return c.json({ error: "registrationId must be a valid UUID or null." }, 400);
     }
 
