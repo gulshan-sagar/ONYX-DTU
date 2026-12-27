@@ -470,11 +470,21 @@ const FALLBACK_DEFAULT_EVENTS: Event[] = [
 
   useEffect(() => {
     if (!mobileDetailsOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") setMobileDetailsOpen(false);
     };
+    const onResize = () => {
+      if (window.innerWidth >= 1024) setMobileDetailsOpen(false);
+    };
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    window.addEventListener("resize", onResize);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("resize", onResize);
+    };
   }, [mobileDetailsOpen]);
 
   const handleOpenPrizeModal = () => {
@@ -767,6 +777,527 @@ const FALLBACK_DEFAULT_EVENTS: Event[] = [
 
   const awardsInfo = deriveAwardsRecognition(prizeData);
 
+  const renderEventDetailsBody = (event: Event, isMobileModal: boolean) => {
+    const softBorder = isMobileModal ? "1px solid transparent" : "1px solid var(--onyx-border)";
+    const softDivider = isMobileModal ? "1px solid rgba(148, 163, 184, 0.12)" : "1px solid var(--onyx-border)";
+
+    return (
+      <div className="space-y-5">
+        {/* Event Hero Card */}
+        <div
+          className={isMobileModal ? "space-y-4" : "onyx-card rounded-2xl p-6"}
+          style={
+            isMobileModal
+              ? undefined
+              : {
+                  background: "var(--onyx-bg-surface)",
+                  border: "1px solid var(--onyx-border)",
+                  boxShadow: "var(--onyx-shadow-card)",
+                }
+          }
+        >
+          <div
+            className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4"
+            style={{ borderBottom: softDivider }}
+          >
+            <div>
+              {!isMobileModal && (
+                <span
+                  className="text-[10px] font-bold tracking-wider uppercase block"
+                  style={{ color: "var(--onyx-accent)" }}
+                >
+                  EVENT DETAILS • {event.mode.toUpperCase()}
+                </span>
+              )}
+              <h2
+                className="text-xl sm:text-2xl font-bold mt-1 tracking-tight"
+                style={{ color: "var(--onyx-text-primary)" }}
+              >
+                {event.name}
+              </h2>
+            </div>
+
+            {canCreate && (
+              <div className="flex items-center gap-2 flex-wrap">
+                <button
+                  onClick={handleDownloadAttendanceCSV}
+                  disabled={actionLoading}
+                  title="Download verified participant roster with check-in status"
+                  className="onyx-btn-secondary"
+                >
+                  <Download className="w-3.5 h-3.5" style={{ color: "var(--onyx-accent)" }} />
+                  <span>Attendance Sheet (CSV)</span>
+                </button>
+
+                {event.status === "draft" && (
+                  <>
+                    <button
+                      onClick={() => openEditModal(event)}
+                      disabled={actionLoading}
+                      className="onyx-btn-secondary"
+                    >
+                      <Edit3 className="w-3.5 h-3.5" />
+                      <span>Edit Draft</span>
+                    </button>
+                    <button
+                      onClick={() => handlePublishEvent(event.id)}
+                      disabled={actionLoading}
+                      className="onyx-btn-primary"
+                      style={{
+                        backgroundColor: "var(--onyx-success)",
+                        borderColor: "var(--onyx-success)",
+                        color: "#FFFFFF",
+                      }}
+                    >
+                      <Send className="w-3.5 h-3.5" />
+                      <span>Publish Event</span>
+                    </button>
+                    <button
+                      onClick={() => handleDeleteEvent(event.id)}
+                      disabled={actionLoading}
+                      className="onyx-btn-danger"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>Delete</span>
+                    </button>
+                  </>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Spatial Grid Stat Tiles */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+            <div
+              className="p-3 rounded-xl"
+              style={{
+                background: "var(--onyx-bg-elevated)",
+                border: softBorder,
+              }}
+            >
+              <span
+                className="text-[10px] block mb-1 uppercase tracking-wider font-medium"
+                style={{ color: "var(--onyx-text-tertiary)" }}
+              >
+                Status
+              </span>
+              <div className="flex items-center">
+                {getStatusBadge(event.status)}
+              </div>
+            </div>
+
+            <div
+              className="p-3 rounded-xl"
+              style={{
+                background: "var(--onyx-bg-elevated)",
+                border: softBorder,
+              }}
+            >
+              <span
+                className="text-[10px] block mb-1 uppercase tracking-wider font-medium"
+                style={{ color: "var(--onyx-text-tertiary)" }}
+              >
+                Venue
+              </span>
+              <strong
+                className="truncate block font-semibold"
+                style={{ color: "var(--onyx-text-primary)" }}
+              >
+                {event.venueName || "DTU Campus Stage"}
+              </strong>
+            </div>
+
+            <div
+              className="p-3 rounded-xl"
+              style={{
+                background: "var(--onyx-bg-elevated)",
+                border: softBorder,
+              }}
+            >
+              <span
+                className="text-[10px] block mb-1 uppercase tracking-wider font-medium"
+                style={{ color: "var(--onyx-text-tertiary)" }}
+              >
+                Mode
+              </span>
+              <strong
+                className="capitalize block font-semibold"
+                style={{ color: "var(--onyx-text-primary)" }}
+              >
+                {event.mode}
+              </strong>
+            </div>
+
+            <div
+              className="p-3 rounded-xl"
+              style={{
+                background: "var(--onyx-bg-elevated)",
+                border: softBorder,
+              }}
+            >
+              <span
+                className="text-[10px] block mb-1 uppercase tracking-wider font-medium"
+                style={{ color: "var(--onyx-text-tertiary)" }}
+              >
+                Capacity
+              </span>
+              <strong
+                className="block font-semibold"
+                style={{ color: "var(--onyx-text-primary)" }}
+              >
+                {event.capacity ? `${event.capacity} Players` : "Open / Unlimited"}
+              </strong>
+            </div>
+          </div>
+
+          {/* Event Description */}
+          {event.description && (
+            <div
+              className="p-3.5 rounded-xl text-xs leading-relaxed"
+              style={{
+                background: "var(--onyx-bg-elevated)",
+                border: softBorder,
+                color: "var(--onyx-text-secondary)",
+              }}
+            >
+              <span
+                className="text-[10px] font-bold uppercase tracking-wider block mb-1"
+                style={{ color: "var(--onyx-text-muted)" }}
+              >
+                Event Overview
+              </span>
+              <p>{event.description}</p>
+            </div>
+          )}
+
+          {/* Complete Event Prize Pool & Game Rewards Showcase */}
+          <div
+            className="p-4 sm:p-5 rounded-2xl flex flex-col gap-4 text-xs transition-all relative overflow-hidden"
+            style={{
+              background: "var(--onyx-bg-elevated)",
+              border: softBorder,
+              boxShadow: isMobileModal ? "none" : "0 4px 20px -2px rgba(0, 0, 0, 0.25)",
+            }}
+          >
+            {/* Subtle Ambient Champagne / Muted Teal Glow Accent */}
+            <div
+              className="absolute -top-12 -right-12 w-48 h-48 rounded-full pointer-events-none opacity-15"
+              style={{
+                background: "radial-gradient(circle, var(--onyx-accent-champagne) 0%, transparent 70%)",
+              }}
+            />
+
+            {/* Top Row: Badge, Total Purse, Tagline & Owner/Admin Edit Trigger */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 flex-wrap">
+              <div className="flex items-center gap-3 flex-wrap">
+                <span className="onyx-badge onyx-badge-champagne font-mono font-bold text-[10px] uppercase tracking-wider flex items-center gap-1.5 px-3 py-1">
+                  <Trophy className="w-3.5 h-3.5 text-[var(--onyx-accent-champagne)]" />
+                  EVENT PRIZE POOL
+                </span>
+                <div className="flex items-baseline gap-2 flex-wrap">
+                  {prizeData.totalPurse ? (
+                    <span
+                      className="text-lg font-black tracking-tight font-mono"
+                      style={{ color: "var(--onyx-accent-champagne)" }}
+                    >
+                      {prizeData.totalPurse}
+                    </span>
+                  ) : (
+                    <span
+                      className="text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full font-mono"
+                      style={{
+                        background: "rgba(120, 170, 164, 0.18)",
+                        color: "var(--onyx-accent)",
+                        border: isMobileModal ? "none" : "1px solid rgba(120, 170, 164, 0.35)",
+                      }}
+                    >
+                      Digital Game Rewards Pool
+                    </span>
+                  )}
+                  <span
+                    className="text-xs font-medium"
+                    style={{ color: "var(--onyx-text-secondary)" }}
+                  >
+                    {prizeData.tagline}
+                  </span>
+                </div>
+              </div>
+
+              {/* Owner & Admin Only Edit Trigger */}
+              {canEditPrize && (
+                <button
+                  onClick={handleOpenPrizeModal}
+                  className="onyx-btn-secondary text-xs px-3.5 py-1.5 rounded-lg flex items-center gap-2 font-semibold transition-all hover:scale-[1.02] active:scale-[0.98]"
+                  style={{
+                    border: "1px solid var(--onyx-accent-champagne)",
+                    color: "var(--onyx-accent-champagne)",
+                  }}
+                  title="Owner and Admin Only: Edit Prize Purse & Upload Game Rewards"
+                >
+                  <Edit3 className="w-3.5 h-3.5" />
+                  Edit Prize Pool &amp; Rewards
+                </button>
+              )}
+            </div>
+
+            {/* Middle Row: Prize Distribution Breakdown */}
+            {awardsInfo.showDistribution && (
+              <div
+                className="p-3 rounded-xl flex items-center gap-2.5 text-xs flex-wrap"
+                style={{
+                  background: "var(--onyx-bg-surface)",
+                  border: softBorder,
+                }}
+              >
+                <span
+                  className="font-bold uppercase text-[9px] tracking-wider px-2 py-0.5 rounded shrink-0"
+                  style={{
+                    background: "rgba(120, 170, 164, 0.15)",
+                    color: "var(--onyx-accent)",
+                  }}
+                >
+                  Distribution
+                </span>
+                <span style={{ color: "var(--onyx-text-secondary)" }}>
+                  {prizeData.distribution}
+                </span>
+              </div>
+            )}
+
+            {/* Awards & Recognition Card (dynamically synced with Event Prize Pool) */}
+            {(prizeData.rewardGamesImage || prizeData.gameRewardsDescription || prizeData.totalPurse || awardsInfo.showDistribution || canEditPrize) && (
+              <div
+                className="p-4 rounded-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-4"
+                style={{
+                  background: "linear-gradient(135deg, rgba(120, 170, 164, 0.08) 0%, rgba(198, 182, 144, 0.05) 100%)",
+                  border: isMobileModal ? "1px solid transparent" : "1px solid rgba(120, 170, 164, 0.25)",
+                }}
+              >
+                <div className="flex-1 space-y-1">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <Gamepad2 className="w-4 h-4 text-[var(--onyx-accent)]" />
+                    <span className="font-bold text-xs uppercase tracking-wider" style={{ color: "var(--onyx-text-primary)" }}>
+                      {awardsInfo.title}
+                    </span>
+                    <span
+                      className="text-[9px] font-mono px-2 py-0.5 rounded-full font-bold uppercase tracking-wider"
+                      style={{ background: "rgba(120, 170, 164, 0.2)", color: "var(--onyx-accent)" }}
+                    >
+                      {awardsInfo.badgeLabel}
+                    </span>
+                  </div>
+                  <p className="text-[11px] leading-relaxed" style={{ color: "var(--onyx-text-secondary)" }}>
+                    {awardsInfo.description}
+                  </p>
+                  {awardsInfo.summaryLine && awardsInfo.description !== awardsInfo.summaryLine && (
+                    <p className="text-[11px] font-medium leading-relaxed" style={{ color: "var(--onyx-accent-champagne)" }}>
+                      {awardsInfo.summaryLine}
+                    </p>
+                  )}
+                  {!prizeData.rewardGamesImage && canEditPrize && (
+                    <p className="text-[10px] italic" style={{ color: "var(--onyx-text-muted)" }}>
+                      Owner/Admin: Click &ldquo;Edit Prize Pool &amp; Rewards&rdquo; or the button to upload the flyer/image showing available games.
+                    </p>
+                  )}
+                </div>
+
+                {/* Uploaded Games List Image Preview & Lightbox Trigger */}
+                {prizeData.rewardGamesImage ? (
+                  <div
+                    onClick={() => setLightboxImage(prizeData.rewardGamesImage!)}
+                    className="relative group cursor-pointer overflow-hidden rounded-xl shrink-0 transition-transform hover:scale-[1.03] active:scale-[0.98]"
+                    style={{
+                      border: softBorder,
+                      boxShadow: "0 6px 16px rgba(0,0,0,0.3)",
+                    }}
+                    title="Click to zoom and view full list of reward games"
+                  >
+                    <img
+                      src={prizeData.rewardGamesImage}
+                      alt="Available Game Rewards List"
+                      className="w-44 sm:w-56 h-28 object-cover rounded-xl transition-all duration-300 group-hover:brightness-110"
+                    />
+                    <div className="absolute inset-0 bg-black/40 group-hover:bg-black/20 flex items-center justify-center transition-all opacity-90 group-hover:opacity-100">
+                      <span className="px-2.5 py-1 rounded-md text-[10px] font-semibold text-white bg-black/60 backdrop-blur-sm flex items-center gap-1.5 border border-white/20">
+                        <ZoomIn className="w-3 h-3 text-[var(--onyx-accent)]" />
+                        View Games List
+                      </span>
+                    </div>
+                  </div>
+                ) : canEditPrize ? (
+                  <button
+                    onClick={handleOpenPrizeModal}
+                    className="text-xs px-3.5 py-2 rounded-xl flex items-center gap-2 border border-dashed transition-all hover:bg-[var(--onyx-bg-surface)] shrink-0"
+                    style={{
+                      borderColor: "var(--onyx-accent)",
+                      color: "var(--onyx-accent)",
+                    }}
+                  >
+                    <UploadCloud className="w-4 h-4 text-[var(--onyx-accent)]" />
+                    <span>+ Upload Games Image</span>
+                  </button>
+                ) : null}
+              </div>
+            )}
+
+            {/* Bottom Row: Official Partners / Sponsors */}
+            {prizeData.partners && prizeData.partners.length > 0 && (
+              <div className="flex items-center gap-2 text-[11px] flex-wrap pt-2" style={{ borderTop: softDivider }}>
+                <span
+                  className="font-semibold uppercase text-[9px] tracking-wider"
+                  style={{ color: "var(--onyx-text-muted)" }}
+                >
+                  Partners:
+                </span>
+                {prizeData.partners.map((partner, idx) => (
+                  <span
+                    key={idx}
+                    className="px-2.5 py-0.5 rounded-md font-medium text-[11px]"
+                    style={{
+                      background: "var(--onyx-bg-surface)",
+                      border: softBorder,
+                      color: "var(--onyx-text-secondary)",
+                    }}
+                  >
+                    {partner}
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Linked Tournaments & Direct Registration Area */}
+        <div className="space-y-3 pt-1">
+          <div className="flex items-center justify-between flex-wrap gap-2">
+            <div>
+              <h3
+                className="text-sm font-bold flex items-center gap-2"
+                style={{ color: "var(--onyx-text-primary)" }}
+              >
+                <Trophy className="w-4 h-4" style={{ color: "var(--onyx-highlight)" }} />
+                Linked Tournaments &amp; Registrations
+              </h3>
+              <p className="text-[11px] mt-0.5" style={{ color: "var(--onyx-text-secondary)" }}>
+                Select any tournament below to register yourself or your squad directly.
+              </p>
+            </div>
+            {onNavigateToTournaments && (
+              <button
+                onClick={onNavigateToTournaments}
+                className="text-xs font-semibold inline-flex items-center gap-1 transition"
+                style={{ color: "var(--onyx-accent)" }}
+              >
+                <span>Tournament Bracket View</span>
+                <span>→</span>
+              </button>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+            {eventTournaments.map((t) => (
+              <div
+                key={t.id}
+                className={isMobileModal ? "rounded-xl p-4 flex flex-col justify-between space-y-3.5 transition-all" : "onyx-card rounded-xl p-4 flex flex-col justify-between space-y-3.5 transition-all"}
+                style={{
+                  background: isMobileModal ? "var(--onyx-bg-elevated)" : "var(--onyx-bg-surface)",
+                  border: softBorder,
+                }}
+              >
+                <div>
+                  <div className="flex items-center justify-between mb-2">
+                    <span
+                      className="text-[10px] font-bold uppercase tracking-wider"
+                      style={{ color: "var(--onyx-accent)" }}
+                    >
+                      {t.game}
+                    </span>
+                    <span
+                      className="text-[10px] font-medium capitalize px-2 py-0.5 rounded-md"
+                      style={{
+                        background: isMobileModal ? "rgba(255, 255, 255, 0.05)" : "var(--onyx-bg-elevated)",
+                        border: softBorder,
+                        color: "var(--onyx-text-secondary)",
+                      }}
+                    >
+                      {t.format.replace("_", " ")}
+                    </span>
+                  </div>
+
+                  <h4
+                    className="font-semibold text-sm"
+                    style={{ color: "var(--onyx-text-primary)" }}
+                  >
+                    {t.name}
+                  </h4>
+
+                  <div
+                    className="mt-2.5 text-[11px] flex items-center gap-2 flex-wrap"
+                    style={{ color: "var(--onyx-text-secondary)" }}
+                  >
+                    <span>
+                      Entry: <strong style={{ color: "var(--onyx-text-primary)" }} className="capitalize">{t.entryType}</strong>
+                    </span>
+                    <span>•</span>
+                    <span>
+                      Capacity: <strong style={{ color: "var(--onyx-text-primary)" }}>{t.capacity || "Unlimited"}</strong>
+                    </span>
+                  </div>
+                </div>
+
+                {/* Register Button or status pill */}
+                <div>
+                  {t.status === "registration_open" ? (
+                    <button
+                      onClick={() => {
+                        setRegisteringTournament(t);
+                        setSelectedTeamId("");
+                      }}
+                      className="onyx-btn-primary w-full py-2 text-xs flex items-center justify-center gap-1.5"
+                    >
+                      <Zap className="w-3.5 h-3.5" />
+                      <span>Register Now</span>
+                    </button>
+                  ) : (
+                    <div
+                      className="py-2 px-3 text-center text-[11px] font-medium rounded-lg capitalize"
+                      style={{
+                        background: isMobileModal ? "rgba(255, 255, 255, 0.04)" : "var(--onyx-bg-elevated)",
+                        border: softBorder,
+                        color: "var(--onyx-text-secondary)",
+                      }}
+                    >
+                      Status: {t.status.replace("_", " ")}
+                    </div>
+                  )}
+                </div>
+              </div>
+            ))}
+
+            {eventTournaments.length === 0 && (
+              <div
+                className="md:col-span-2 p-8 text-center rounded-xl border border-dashed text-xs"
+                style={{
+                  borderColor: "var(--onyx-border-strong)",
+                  background: isMobileModal ? "var(--onyx-bg-elevated)" : "var(--onyx-bg-surface)",
+                  color: "var(--onyx-text-secondary)",
+                }}
+              >
+                <Trophy className="w-8 h-8 mx-auto mb-2 opacity-40" style={{ color: "var(--onyx-text-muted)" }} />
+                <p className="font-semibold" style={{ color: "var(--onyx-text-primary)" }}>
+                  No tournaments linked to this event yet
+                </p>
+                <p className="mt-1" style={{ color: "var(--onyx-text-secondary)" }}>
+                  Organizers can create and bind a tournament to this event from the Tournaments tab.
+                </p>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  };
+
   return (
     <div className="onyx-page-transition space-y-6">
       {/* Header */}
@@ -953,552 +1484,10 @@ const FALLBACK_DEFAULT_EVENTS: Event[] = [
           </div>
         </div>
 
-        {/* Right Column: Selected Event Details & Registration Area (Desktop inline; Mobile opens as dialog) */}
-        <div
-          className={
-            mobileDetailsOpen && selectedEvent
-              ? "fixed inset-0 z-50 lg:static lg:z-auto lg:col-span-2 bg-black/75 backdrop-blur-md lg:bg-transparent lg:backdrop-blur-none p-3 sm:p-5 lg:p-0 overflow-y-auto lg:overflow-visible flex lg:block items-start justify-center"
-              : "hidden lg:block lg:col-span-2 space-y-4"
-          }
-          onClick={(e) => {
-            if (mobileDetailsOpen && e.target === e.currentTarget) {
-              setMobileDetailsOpen(false);
-            }
-          }}
-        >
+        {/* Right Column: Selected Event Details & Registration Area (Desktop inline) */}
+        <div className="hidden lg:block lg:col-span-2 space-y-4">
           {selectedEvent ? (
-            <div
-              className={
-                mobileDetailsOpen
-                  ? "w-full max-w-2xl lg:max-w-none space-y-5 my-auto lg:my-0 pb-20 lg:pb-0"
-                  : "space-y-5"
-              }
-              role={mobileDetailsOpen ? "dialog" : undefined}
-              aria-modal={mobileDetailsOpen ? "true" : undefined}
-              aria-label={mobileDetailsOpen ? `Event details: ${selectedEvent.name}` : undefined}
-            >
-              {/* Mobile Dialog Close Header */}
-              {mobileDetailsOpen && (
-                <div className="lg:hidden sticky top-0 z-10 flex items-center justify-between px-4 py-3 rounded-2xl bg-[var(--onyx-bg-elevated)] border border-[var(--onyx-border)] shadow-lg">
-                  <span className="text-xs font-bold uppercase tracking-wider text-[var(--onyx-accent)] truncate pr-2">
-                    Event Details
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setMobileDetailsOpen(false)}
-                    className="onyx-icon-btn shrink-0"
-                    aria-label="Close event details"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
-                </div>
-              )}
-              {/* Event Hero Card */}
-              <div
-                className="onyx-card rounded-2xl p-6"
-                style={{
-                  background: "var(--onyx-bg-surface)",
-                  border: "1px solid var(--onyx-border)",
-                  boxShadow: "var(--onyx-shadow-card)",
-                }}
-              >
-                <div
-                  className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-5 pb-4"
-                  style={{ borderBottom: "1px solid var(--onyx-border)" }}
-                >
-                  <div>
-                    <span
-                      className="text-[10px] font-bold tracking-wider uppercase block"
-                      style={{ color: "var(--onyx-accent)" }}
-                    >
-                      EVENT DETAILS • {selectedEvent.mode.toUpperCase()}
-                    </span>
-                    <h2
-                      className="text-xl sm:text-2xl font-bold mt-1 tracking-tight"
-                      style={{ color: "var(--onyx-text-primary)" }}
-                    >
-                      {selectedEvent.name}
-                    </h2>
-                  </div>
-
-                  {canCreate && (
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <button
-                        onClick={handleDownloadAttendanceCSV}
-                        disabled={actionLoading}
-                        title="Download verified participant roster with check-in status"
-                        className="onyx-btn-secondary"
-                      >
-                        <Download className="w-3.5 h-3.5" style={{ color: "var(--onyx-accent)" }} />
-                        <span>Attendance Sheet (CSV)</span>
-                      </button>
-
-                      {selectedEvent.status === "draft" && (
-                        <>
-                          <button
-                            onClick={() => openEditModal(selectedEvent)}
-                            disabled={actionLoading}
-                            className="onyx-btn-secondary"
-                          >
-                            <Edit3 className="w-3.5 h-3.5" />
-                            <span>Edit Draft</span>
-                          </button>
-                          <button
-                            onClick={() => handlePublishEvent(selectedEvent.id)}
-                            disabled={actionLoading}
-                            className="onyx-btn-primary"
-                            style={{
-                              backgroundColor: "var(--onyx-success)",
-                              borderColor: "var(--onyx-success)",
-                              color: "#FFFFFF",
-                            }}
-                          >
-                            <Send className="w-3.5 h-3.5" />
-                            <span>Publish Event</span>
-                          </button>
-                          <button
-                            onClick={() => handleDeleteEvent(selectedEvent.id)}
-                            disabled={actionLoading}
-                            className="onyx-btn-danger"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                            <span>Delete</span>
-                          </button>
-                        </>
-                      )}
-                    </div>
-                  )}
-                </div>
-
-                {/* Spatial Grid Stat Tiles */}
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs mb-4">
-                  <div
-                    className="p-3 rounded-xl"
-                    style={{
-                      background: "var(--onyx-bg-elevated)",
-                      border: "1px solid var(--onyx-border)",
-                    }}
-                  >
-                    <span
-                      className="text-[10px] block mb-1 uppercase tracking-wider font-medium"
-                      style={{ color: "var(--onyx-text-tertiary)" }}
-                    >
-                      Status
-                    </span>
-                    <div className="flex items-center">
-                      {getStatusBadge(selectedEvent.status)}
-                    </div>
-                  </div>
-
-                  <div
-                    className="p-3 rounded-xl"
-                    style={{
-                      background: "var(--onyx-bg-elevated)",
-                      border: "1px solid var(--onyx-border)",
-                    }}
-                  >
-                    <span
-                      className="text-[10px] block mb-1 uppercase tracking-wider font-medium"
-                      style={{ color: "var(--onyx-text-tertiary)" }}
-                    >
-                      Venue
-                    </span>
-                    <strong
-                      className="truncate block font-semibold"
-                      style={{ color: "var(--onyx-text-primary)" }}
-                    >
-                      {selectedEvent.venueName || "DTU Campus Stage"}
-                    </strong>
-                  </div>
-
-                  <div
-                    className="p-3 rounded-xl"
-                    style={{
-                      background: "var(--onyx-bg-elevated)",
-                      border: "1px solid var(--onyx-border)",
-                    }}
-                  >
-                    <span
-                      className="text-[10px] block mb-1 uppercase tracking-wider font-medium"
-                      style={{ color: "var(--onyx-text-tertiary)" }}
-                    >
-                      Mode
-                    </span>
-                    <strong
-                      className="capitalize block font-semibold"
-                      style={{ color: "var(--onyx-text-primary)" }}
-                    >
-                      {selectedEvent.mode}
-                    </strong>
-                  </div>
-
-                  <div
-                    className="p-3 rounded-xl"
-                    style={{
-                      background: "var(--onyx-bg-elevated)",
-                      border: "1px solid var(--onyx-border)",
-                    }}
-                  >
-                    <span
-                      className="text-[10px] block mb-1 uppercase tracking-wider font-medium"
-                      style={{ color: "var(--onyx-text-tertiary)" }}
-                    >
-                      Capacity
-                    </span>
-                    <strong
-                      className="block font-semibold"
-                      style={{ color: "var(--onyx-text-primary)" }}
-                    >
-                      {selectedEvent.capacity ? `${selectedEvent.capacity} Players` : "Open / Unlimited"}
-                    </strong>
-                  </div>
-                </div>
-
-                {/* Event Description */}
-                {selectedEvent.description && (
-                  <div
-                    className="p-3.5 rounded-xl text-xs leading-relaxed mb-4"
-                    style={{
-                      background: "var(--onyx-bg-elevated)",
-                      border: "1px solid var(--onyx-border)",
-                      color: "var(--onyx-text-secondary)",
-                    }}
-                  >
-                    <span
-                      className="text-[10px] font-bold uppercase tracking-wider block mb-1"
-                      style={{ color: "var(--onyx-text-muted)" }}
-                    >
-                      Event Overview
-                    </span>
-                    <p>{selectedEvent.description}</p>
-                  </div>
-                )}
-
-                {/* Complete Event Prize Pool & Game Rewards Showcase */}
-                <div
-                  className="p-5 rounded-2xl flex flex-col gap-4 text-xs transition-all relative overflow-hidden"
-                  style={{
-                    background: "var(--onyx-bg-elevated)",
-                    border: "1px solid var(--onyx-border)",
-                    boxShadow: "0 4px 20px -2px rgba(0, 0, 0, 0.25)",
-                  }}
-                >
-                  {/* Subtle Ambient Champagne / Muted Teal Glow Accent */}
-                  <div
-                    className="absolute -top-12 -right-12 w-48 h-48 rounded-full pointer-events-none opacity-15"
-                    style={{
-                      background: "radial-gradient(circle, var(--onyx-accent-champagne) 0%, transparent 70%)",
-                    }}
-                  />
-
-                  {/* Top Row: Badge, Total Purse, Tagline & Owner/Admin Edit Trigger */}
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 flex-wrap">
-                    <div className="flex items-center gap-3 flex-wrap">
-                      <span className="onyx-badge onyx-badge-champagne font-mono font-bold text-[10px] uppercase tracking-wider flex items-center gap-1.5 px-3 py-1">
-                        <Trophy className="w-3.5 h-3.5 text-[var(--onyx-accent-champagne)]" />
-                        EVENT PRIZE POOL
-                      </span>
-                      <div className="flex items-baseline gap-2 flex-wrap">
-                        {prizeData.totalPurse ? (
-                          <span
-                            className="text-lg font-black tracking-tight font-mono"
-                            style={{ color: "var(--onyx-accent-champagne)" }}
-                          >
-                            {prizeData.totalPurse}
-                          </span>
-                        ) : (
-                          <span
-                            className="text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full font-mono"
-                            style={{
-                              background: "rgba(120, 170, 164, 0.18)",
-                              color: "var(--onyx-accent)",
-                              border: "1px solid rgba(120, 170, 164, 0.35)",
-                            }}
-                          >
-                            Digital Game Rewards Pool
-                          </span>
-                        )}
-                        <span
-                          className="text-xs font-medium"
-                          style={{ color: "var(--onyx-text-secondary)" }}
-                        >
-                          {prizeData.tagline}
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Owner & Admin Only Edit Trigger */}
-                    {canEditPrize && (
-                      <button
-                        onClick={handleOpenPrizeModal}
-                        className="onyx-btn-secondary text-xs px-3.5 py-1.5 rounded-lg flex items-center gap-2 font-semibold transition-all hover:scale-[1.02] active:scale-[0.98]"
-                        style={{
-                          border: "1px solid var(--onyx-accent-champagne)",
-                          color: "var(--onyx-accent-champagne)",
-                        }}
-                        title="Owner and Admin Only: Edit Prize Purse & Upload Game Rewards"
-                      >
-                        <Edit3 className="w-3.5 h-3.5" />
-                        Edit Prize Pool &amp; Rewards
-                      </button>
-                    )}
-                  </div>
-
-                  {/* Middle Row: Prize Distribution Breakdown */}
-                  {awardsInfo.showDistribution && (
-                    <div
-                      className="p-3 rounded-xl flex items-center gap-2.5 text-xs flex-wrap"
-                      style={{
-                        background: "var(--onyx-bg-surface)",
-                        border: "1px solid var(--onyx-border)",
-                      }}
-                    >
-                      <span
-                        className="font-bold uppercase text-[9px] tracking-wider px-2 py-0.5 rounded shrink-0"
-                        style={{
-                          background: "rgba(120, 170, 164, 0.15)",
-                          color: "var(--onyx-accent)",
-                        }}
-                      >
-                        Distribution
-                      </span>
-                      <span style={{ color: "var(--onyx-text-secondary)" }}>
-                        {prizeData.distribution}
-                      </span>
-                    </div>
-                  )}
-
-                  {/* Awards & Recognition Card (dynamically synced with Event Prize Pool) */}
-                  {(prizeData.rewardGamesImage || prizeData.gameRewardsDescription || prizeData.totalPurse || awardsInfo.showDistribution || canEditPrize) && (
-                    <div
-                      className="p-4 rounded-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-4"
-                      style={{
-                        background: "linear-gradient(135deg, rgba(120, 170, 164, 0.08) 0%, rgba(198, 182, 144, 0.05) 100%)",
-                        border: "1px solid rgba(120, 170, 164, 0.25)",
-                      }}
-                    >
-                      <div className="flex-1 space-y-1">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <Gamepad2 className="w-4 h-4 text-[var(--onyx-accent)]" />
-                          <span className="font-bold text-xs uppercase tracking-wider" style={{ color: "var(--onyx-text-primary)" }}>
-                            {awardsInfo.title}
-                          </span>
-                          <span
-                            className="text-[9px] font-mono px-2 py-0.5 rounded-full font-bold uppercase tracking-wider"
-                            style={{ background: "rgba(120, 170, 164, 0.2)", color: "var(--onyx-accent)" }}
-                          >
-                            {awardsInfo.badgeLabel}
-                          </span>
-                        </div>
-                        <p className="text-[11px] leading-relaxed" style={{ color: "var(--onyx-text-secondary)" }}>
-                          {awardsInfo.description}
-                        </p>
-                        {awardsInfo.summaryLine && awardsInfo.description !== awardsInfo.summaryLine && (
-                          <p className="text-[11px] font-medium leading-relaxed" style={{ color: "var(--onyx-accent-champagne)" }}>
-                            {awardsInfo.summaryLine}
-                          </p>
-                        )}
-                        {!prizeData.rewardGamesImage && canEditPrize && (
-                          <p className="text-[10px] italic" style={{ color: "var(--onyx-text-muted)" }}>
-                            Owner/Admin: Click &ldquo;Edit Prize Pool &amp; Rewards&rdquo; or the button to upload the flyer/image showing available games.
-                          </p>
-                        )}
-                      </div>
-
-                      {/* Uploaded Games List Image Preview & Lightbox Trigger */}
-                      {prizeData.rewardGamesImage ? (
-                        <div
-                          onClick={() => setLightboxImage(prizeData.rewardGamesImage!)}
-                          className="relative group cursor-pointer overflow-hidden rounded-xl shrink-0 transition-transform hover:scale-[1.03] active:scale-[0.98]"
-                          style={{
-                            border: "1px solid var(--onyx-border)",
-                            boxShadow: "0 6px 16px rgba(0,0,0,0.3)",
-                          }}
-                          title="Click to zoom and view full list of reward games"
-                        >
-                          <img
-                            src={prizeData.rewardGamesImage}
-                            alt="Available Game Rewards List"
-                            className="w-44 sm:w-56 h-28 object-cover rounded-xl transition-all duration-300 group-hover:brightness-110"
-                          />
-                          <div className="absolute inset-0 bg-black/40 group-hover:bg-black/20 flex items-center justify-center transition-all opacity-90 group-hover:opacity-100">
-                            <span className="px-2.5 py-1 rounded-md text-[10px] font-semibold text-white bg-black/60 backdrop-blur-sm flex items-center gap-1.5 border border-white/20">
-                              <ZoomIn className="w-3 h-3 text-[var(--onyx-accent)]" />
-                              View Games List
-                            </span>
-                          </div>
-                        </div>
-                      ) : canEditPrize ? (
-                        <button
-                          onClick={handleOpenPrizeModal}
-                          className="text-xs px-3.5 py-2 rounded-xl flex items-center gap-2 border border-dashed transition-all hover:bg-[var(--onyx-bg-surface)] shrink-0"
-                          style={{
-                            borderColor: "var(--onyx-accent)",
-                            color: "var(--onyx-accent)",
-                          }}
-                        >
-                          <UploadCloud className="w-4 h-4 text-[var(--onyx-accent)]" />
-                          <span>+ Upload Games Image</span>
-                        </button>
-                      ) : null}
-                    </div>
-                  )}
-
-                  {/* Bottom Row: Official Partners / Sponsors */}
-                  {prizeData.partners && prizeData.partners.length > 0 && (
-                    <div className="flex items-center gap-2 text-[11px] flex-wrap pt-1 border-t border-[var(--onyx-border)]/50">
-                      <span
-                        className="font-semibold uppercase text-[9px] tracking-wider"
-                        style={{ color: "var(--onyx-text-muted)" }}
-                      >
-                        Partners:
-                      </span>
-                      {prizeData.partners.map((partner, idx) => (
-                        <span
-                          key={idx}
-                          className="px-2.5 py-0.5 rounded-md font-medium text-[11px]"
-                          style={{
-                            background: "var(--onyx-bg-surface)",
-                            border: "1px solid var(--onyx-border)",
-                            color: "var(--onyx-text-secondary)",
-                          }}
-                        >
-                          {partner}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {/* Linked Tournaments & Direct Registration Area */}
-              <div className="space-y-3 pt-2">
-                <div className="flex items-center justify-between flex-wrap gap-2">
-                  <div>
-                    <h3
-                      className="text-sm font-bold flex items-center gap-2"
-                      style={{ color: "var(--onyx-text-primary)" }}
-                    >
-                      <Trophy className="w-4 h-4" style={{ color: "var(--onyx-highlight)" }} />
-                      Linked Tournaments & Registrations
-                    </h3>
-                    <p className="text-[11px] mt-0.5" style={{ color: "var(--onyx-text-secondary)" }}>
-                      Select any tournament below to register yourself or your squad directly.
-                    </p>
-                  </div>
-                  {onNavigateToTournaments && (
-                    <button
-                      onClick={onNavigateToTournaments}
-                      className="text-xs font-semibold inline-flex items-center gap-1 transition"
-                      style={{ color: "var(--onyx-accent)" }}
-                    >
-                      <span>Tournament Bracket View</span>
-                      <span>→</span>
-                    </button>
-                  )}
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {eventTournaments.map((t) => (
-                    <div
-                      key={t.id}
-                      className="onyx-card rounded-xl p-4 flex flex-col justify-between space-y-3.5 transition-all"
-                      style={{
-                        background: "var(--onyx-bg-surface)",
-                        border: "1px solid var(--onyx-border)",
-                      }}
-                    >
-                      <div>
-                        <div className="flex items-center justify-between mb-2">
-                          <span
-                            className="text-[10px] font-bold uppercase tracking-wider"
-                            style={{ color: "var(--onyx-accent)" }}
-                          >
-                            {t.game}
-                          </span>
-                          <span
-                            className="text-[10px] font-medium capitalize px-2 py-0.5 rounded-md"
-                            style={{
-                              background: "var(--onyx-bg-elevated)",
-                              border: "1px solid var(--onyx-border)",
-                              color: "var(--onyx-text-secondary)",
-                            }}
-                          >
-                            {t.format.replace("_", " ")}
-                          </span>
-                        </div>
-
-                        <h4
-                          className="font-semibold text-sm"
-                          style={{ color: "var(--onyx-text-primary)" }}
-                        >
-                          {t.name}
-                        </h4>
-
-                        <div
-                          className="mt-2.5 text-[11px] flex items-center gap-2 flex-wrap"
-                          style={{ color: "var(--onyx-text-secondary)" }}
-                        >
-                          <span>
-                            Entry: <strong style={{ color: "var(--onyx-text-primary)" }} className="capitalize">{t.entryType}</strong>
-                          </span>
-                          <span>•</span>
-                          <span>
-                            Capacity: <strong style={{ color: "var(--onyx-text-primary)" }}>{t.capacity || "Unlimited"}</strong>
-                          </span>
-                        </div>
-                      </div>
-
-                      {/* Register Button or status pill */}
-                      <div>
-                        {t.status === "registration_open" ? (
-                          <button
-                            onClick={() => {
-                              setRegisteringTournament(t);
-                              setSelectedTeamId("");
-                            }}
-                            className="onyx-btn-primary w-full py-2 text-xs flex items-center justify-center gap-1.5"
-                          >
-                            <Zap className="w-3.5 h-3.5" />
-                            <span>Register Now</span>
-                          </button>
-                        ) : (
-                          <div
-                            className="py-2 px-3 text-center text-[11px] font-medium rounded-lg capitalize"
-                            style={{
-                              background: "var(--onyx-bg-elevated)",
-                              border: "1px solid var(--onyx-border)",
-                              color: "var(--onyx-text-secondary)",
-                            }}
-                          >
-                            Status: {t.status.replace("_", " ")}
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  ))}
-
-                  {eventTournaments.length === 0 && (
-                    <div
-                      className="md:col-span-2 p-8 text-center rounded-xl border border-dashed text-xs"
-                      style={{
-                        borderColor: "var(--onyx-border-strong)",
-                        background: "var(--onyx-bg-surface)",
-                        color: "var(--onyx-text-secondary)",
-                      }}
-                    >
-                      <Trophy className="w-8 h-8 mx-auto mb-2 opacity-40" style={{ color: "var(--onyx-text-muted)" }} />
-                      <p className="font-semibold" style={{ color: "var(--onyx-text-primary)" }}>
-                        No tournaments linked to this event yet
-                      </p>
-                      <p className="mt-1" style={{ color: "var(--onyx-text-secondary)" }}>
-                        Organizers can create and bind a tournament to this event from the Tournaments tab.
-                      </p>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
+            renderEventDetailsBody(selectedEvent, false)
           ) : (
             <div
               className="p-12 text-center rounded-2xl border text-xs flex flex-col items-center justify-center"
@@ -1520,6 +1509,69 @@ const FALLBACK_DEFAULT_EVENTS: Event[] = [
           )}
         </div>
       </div>
+
+      {/* Mobile Event Details Dialog (portaled to body with full-viewport deep blur above topbar & bottom pill) */}
+      {mobileDetailsOpen &&
+        selectedEvent &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[100] lg:hidden flex items-center justify-center p-3 sm:p-5 overflow-hidden"
+            style={{
+              background: "rgba(5, 7, 12, 0.72)",
+              backdropFilter: "blur(32px) saturate(150%)",
+              WebkitBackdropFilter: "blur(32px) saturate(150%)",
+            }}
+            onClick={(e) => {
+              if (e.target === e.currentTarget) {
+                setMobileDetailsOpen(false);
+              }
+            }}
+          >
+            <div
+              className="w-full max-w-lg max-h-[88vh] flex flex-col rounded-[24px] overflow-hidden"
+              style={{
+                background: "var(--onyx-bg-surface)",
+                border: "1px solid rgba(148, 163, 184, 0.08)",
+                boxShadow: "0 32px 80px -16px rgba(0, 0, 0, 0.75)",
+              }}
+              role="dialog"
+              aria-modal="true"
+              aria-label={`Event details: ${selectedEvent.name}`}
+              onClick={(e) => e.stopPropagation()}
+            >
+              {/* Integrated Header */}
+              <div
+                className="shrink-0 flex items-center justify-between px-5 py-3.5"
+                style={{ borderBottom: "1px solid rgba(148, 163, 184, 0.1)" }}
+              >
+                <span
+                  className="text-[10px] font-bold uppercase tracking-wider truncate pr-3"
+                  style={{ color: "var(--onyx-accent)" }}
+                >
+                  Event Details • {selectedEvent.mode.toUpperCase()}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setMobileDetailsOpen(false)}
+                  className="w-8 h-8 rounded-full flex items-center justify-center shrink-0 transition-colors hover:bg-white/10"
+                  style={{
+                    background: "rgba(148, 163, 184, 0.12)",
+                    color: "var(--onyx-text-primary)",
+                  }}
+                  aria-label="Close event details"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              {/* Scrollable Body */}
+              <div className="flex-1 overflow-y-auto px-5 pt-4 pb-6 onyx-tactile-scroll">
+                {renderEventDetailsBody(selectedEvent, true)}
+              </div>
+            </div>
+          </div>,
+          document.body,
+        )}
 
       {/* Modal: Create Event */}
       {createModalOpen && (
