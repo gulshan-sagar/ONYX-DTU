@@ -27,7 +27,7 @@ export function StickyMobileCTA({
   return (
     <nav
       aria-label="Mobile Navigation Quick Bar"
-      className="md:hidden fixed bottom-0 left-0 right-0 z-40 px-3 pb-[max(10px,env(safe-area-inset-bottom))] pt-2 backdrop-blur-lg"
+      className="md:hidden fixed bottom-0 left-0 right-0 z-20 px-3 pb-[max(10px,env(safe-area-inset-bottom))] pt-2 backdrop-blur-lg"
       style={{
         background: "var(--onyx-bg-glass-strong, rgba(14, 20, 30, 0.92))",
         borderTop: "1px solid var(--onyx-border)",

@@ -435,6 +435,19 @@ export function TournamentsView({ organisationId, apiUrl, userRole, onSelectMatc
   }, [organisationId]);
 
   useEffect(() => {
+    if (!registeringTournament && !rosterModalOpen && !editModalOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        if (registeringTournament) setRegisteringTournament(null);
+        else if (rosterModalOpen) closeRosterModal();
+        else if (editModalOpen) setEditModalOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [registeringTournament, rosterModalOpen, editModalOpen]);
+
+  useEffect(() => {
     if (selectedTournament) {
       loadTournamentDetails(selectedTournament);
     }
@@ -1786,9 +1799,15 @@ export function TournamentsView({ organisationId, apiUrl, userRole, onSelectMatc
         createPortal(
           <div
             className="onyx-modal-backdrop"
+            role="presentation"
             onClick={(e) => e.target === e.currentTarget && setRegisteringTournament(null)}
           >
-          <div className="onyx-modal onyx-modal-compact onyx-modal-panel">
+          <div
+            className="onyx-modal onyx-modal-compact onyx-modal-panel"
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Register for ${registeringTournament.name}`}
+          >
             <div
               className="flex items-center justify-between pb-3.5 mb-4"
               style={{ borderBottom: "1px solid var(--onyx-border)" }}
@@ -1921,13 +1940,21 @@ export function TournamentsView({ organisationId, apiUrl, userRole, onSelectMatc
           document.body,
         )}
 
-      {/* Modal: Organiser Registrants & Waitlist Roster */}
-      {rosterModalOpen && selectedTournament && (
-        <div
-          className="onyx-modal-backdrop"
-          onClick={(e) => e.target === e.currentTarget && closeRosterModal()}
-        >
-          <div className="onyx-modal onyx-modal-panel space-y-4">
+      {/* Modal: Organiser Registrants & Waitlist Roster (portaled to body for viewport centering) */}
+      {rosterModalOpen &&
+        selectedTournament &&
+        createPortal(
+          <div
+            className="onyx-modal-backdrop"
+            role="presentation"
+            onClick={(e) => e.target === e.currentTarget && closeRosterModal()}
+          >
+          <div
+            className="onyx-modal onyx-modal-panel space-y-4"
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Registrants and waitlist for ${selectedTournament.name}`}
+          >
             <div className="flex items-center justify-between pb-3 border-b border-[var(--onyx-border)]">
               <div>
                 <span className="onyx-modal-eyebrow">ORGANISER ROSTER</span>
@@ -2014,7 +2041,7 @@ export function TournamentsView({ organisationId, apiUrl, userRole, onSelectMatc
                   return (
                     <div
                       key={r.id}
-                      className="p-3 rounded-xl border border-[var(--onyx-border)] bg-[var(--onyx-bg-elevated)] flex items-center justify-between gap-3 text-xs"
+                      className="p-3 rounded-xl border border-[var(--onyx-border)] bg-[var(--onyx-bg-elevated)] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs"
                     >
                       <div className="min-w-0">
                         <div className="font-semibold text-[var(--onyx-text-primary)] truncate">
@@ -2064,8 +2091,9 @@ export function TournamentsView({ organisationId, apiUrl, userRole, onSelectMatc
               )}
             </div>
           </div>
-        </div>
-      )}
+          </div>,
+          document.body,
+        )}
 
       {/* Modal: Edit Tournament */}
       {editModalOpen && selectedTournament && (

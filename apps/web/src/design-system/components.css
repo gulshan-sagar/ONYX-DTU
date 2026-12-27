@@ -2022,9 +2022,32 @@ html, body {
 }
 
 @media (max-width: 767px) {
+  .onyx-topbar {
+    padding: 0 10px;
+    gap: 6px;
+    overflow: hidden;
+  }
+
+  .onyx-topbar-actions {
+    gap: 4px;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
   .onyx-topbar-search {
     padding: 7px 12px;
     max-width: 100%;
+  }
+
+  .onyx-tab {
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .onyx-page-transition {
+    padding-bottom: 88px;
   }
 
   .onyx-card,
@@ -2032,6 +2055,22 @@ html, body {
     backdrop-filter: blur(10px) !important;
     -webkit-backdrop-filter: blur(10px) !important;
   }
+}
+
+/* Light Mode contrast polish: prevent dark rose-gray top haze from dimming text */
+[data-appearance="light"] .onyx-topbar {
+  background: rgba(255, 255, 255, 0.72) !important;
+  backdrop-filter: blur(12px) !important;
+  -webkit-backdrop-filter: blur(12px) !important;
+}
+
+[data-appearance="light"] .onyx-page-transition h1,
+[data-appearance="light"] .onyx-page-transition h2 {
+  color: #0f172a;
+}
+
+[data-appearance="light"] .onyx-page-transition p {
+  color: #334155;
 }
 
 /* Floaty liquid tactile hover with NO borders and NO clipped outer glow */
