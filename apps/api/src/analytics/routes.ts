@@ -774,7 +774,8 @@ routes.post("/:organisationId/analyzer/analyze", viewOrg, aiRateLimit, async (c)
 
   const validated = validateAiAnalyzePayload(body);
   if (!validated.ok) {
-    return c.json({ error: validated.error }, validated.status);
+    const failure = validated as { ok: false; status: 400 | 413; error: string };
+    return c.json({ error: failure.error }, failure.status);
   }
 
   const apiKey = process.env.GEMINI_API_KEY;

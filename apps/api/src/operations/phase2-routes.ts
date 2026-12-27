@@ -395,7 +395,8 @@ routes.post("/:organisationId/station-bookings", viewStations, async (c) => {
   }
   const interval = validateBookingInterval(body.startsAt, body.endsAt);
   if (!interval.valid) {
-    return c.json({ error: interval.error }, 400);
+    const failure = interval as { valid: false; error: string };
+    return c.json({ error: failure.error }, 400);
   }
 
   const outcome = await db.transaction(async (tx) => {
