@@ -54,6 +54,8 @@ export function useAutoSlidingTabs() {
 
     const bindAllTracks = () => {
       document.querySelectorAll<HTMLElement>(".onyx-tabs").forEach((track) => {
+        // Skip tracks that are already managed directly by useSlidingPill()
+        if (track.querySelector("[data-pill-active]")) return;
         if (!track.hasAttribute(TRACK_BOUND_ATTR)) {
           track.setAttribute(TRACK_BOUND_ATTR, "true");
           if (typeof ResizeObserver !== "undefined") {
