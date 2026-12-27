@@ -351,15 +351,21 @@ export function OfflineOperationsView({
   return (
     <div className="onyx-page-transition space-y-6">
       {/* Header */}
-      <div className="p-6 sm:p-7 rounded-2xl border border-[var(--onyx-border)] bg-[var(--onyx-bg-surface)] shadow-[var(--onyx-shadow-card)] backdrop-blur-[24px] relative overflow-hidden onyx-floating-card">
+      <div className="onyx-card p-6 sm:p-7 relative overflow-hidden">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-1.5">
-            <div className="flex items-center gap-2">
-              <span className="px-2.5 py-1 rounded-full bg-[var(--onyx-accent-bg)] text-[var(--onyx-accent)] border border-[var(--onyx-accent)]/20 font-mono text-[10px] font-bold tracking-widest uppercase flex items-center gap-1.5 shadow-xs">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="px-2.5 py-1 rounded-full bg-[var(--onyx-accent-bg)] text-[var(--onyx-accent)] border border-[var(--onyx-accent)]/25 font-mono text-[10px] font-bold tracking-widest uppercase flex items-center gap-1.5">
                 <Gamepad2 className="w-3.5 h-3.5" />
                 LAN ARENA OPERATIONS
               </span>
-              <span className="px-2.5 py-1 rounded-full bg-[var(--onyx-bg-elevated)] border border-[var(--onyx-border)] text-xs font-mono font-medium text-[var(--onyx-text-secondary)] shadow-xs">
+              <span
+                className="px-2.5 py-1 rounded-full border text-xs font-mono font-medium text-[var(--onyx-text-secondary)]"
+                style={{
+                  background: "color-mix(in srgb, var(--onyx-text-primary) 5%, transparent)",
+                  borderColor: "color-mix(in srgb, var(--onyx-text-primary) 12%, transparent)",
+                }}
+              >
                 {venueConfig.labBadge}
               </span>
             </div>
@@ -459,7 +465,7 @@ export function OfflineOperationsView({
         <div className="space-y-6">
           {/* Station Metrics Strip */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div className="p-4 rounded-xl border border-[var(--onyx-border)] bg-[var(--onyx-bg-surface)] shadow-[var(--onyx-shadow-card)]">
+            <div className="onyx-card p-4">
               <span className="text-[10px] font-bold text-[var(--onyx-text-secondary)] uppercase tracking-wider block">
                 Total Setups
               </span>
@@ -469,7 +475,7 @@ export function OfflineOperationsView({
               <span className="text-[10px] text-[var(--onyx-text-muted)] mt-0.5 block">Configured stations</span>
             </div>
 
-            <div className="p-4 rounded-xl border border-[var(--onyx-border)] bg-[var(--onyx-bg-surface)] shadow-[var(--onyx-shadow-card)]">
+            <div className="onyx-card p-4">
               <span className="text-[10px] font-bold text-[var(--onyx-success)] uppercase tracking-wider block">
                 Available
               </span>
@@ -479,7 +485,7 @@ export function OfflineOperationsView({
               <span className="text-[10px] text-[var(--onyx-text-muted)] mt-0.5 block">Ready for play</span>
             </div>
 
-            <div className="p-4 rounded-xl border border-[var(--onyx-border)] bg-[var(--onyx-bg-surface)] shadow-[var(--onyx-shadow-card)]">
+            <div className="onyx-card p-4">
               <span className="text-[10px] font-bold text-[var(--onyx-accent)] uppercase tracking-wider block">
                 In Use
               </span>
@@ -489,7 +495,7 @@ export function OfflineOperationsView({
               <span className="text-[10px] text-[var(--onyx-text-muted)] mt-0.5 block">Active fixtures</span>
             </div>
 
-            <div className="p-4 rounded-xl border border-[var(--onyx-border)] bg-[var(--onyx-bg-surface)] shadow-[var(--onyx-shadow-card)]">
+            <div className="onyx-card p-4">
               <span className="text-[10px] font-bold text-[var(--onyx-warning)] uppercase tracking-wider block">
                 Maintenance
               </span>
@@ -523,8 +529,14 @@ export function OfflineOperationsView({
           </div>
 
           {stations.length === 0 ? (
-            <div className="p-10 text-center rounded-2xl border border-[var(--onyx-border)] bg-[var(--onyx-bg-surface)] shadow-[var(--onyx-shadow-card)]">
-              <div className="w-12 h-12 rounded-xl bg-[var(--onyx-bg-elevated)] border border-[var(--onyx-border)] mx-auto mb-3 flex items-center justify-center text-[var(--onyx-accent)]">
+            <div className="onyx-card p-10 text-center">
+              <div
+                className="w-12 h-12 rounded-2xl border mx-auto mb-3 flex items-center justify-center text-[var(--onyx-accent)]"
+                style={{
+                  background: "color-mix(in srgb, var(--onyx-text-primary) 5%, transparent)",
+                  borderColor: "color-mix(in srgb, var(--onyx-text-primary) 12%, transparent)",
+                }}
+              >
                 <Gamepad2 className="w-6 h-6" />
               </div>
               <p className="text-sm font-semibold text-[var(--onyx-text-primary)]">No Gaming Stations Configured</p>
@@ -546,12 +558,18 @@ export function OfflineOperationsView({
               {stations.map((st) => (
                 <div
                   key={st.id}
-                  className="p-5 rounded-2xl border border-[var(--onyx-border)] bg-[var(--onyx-bg-surface)] hover:border-[var(--onyx-border-strong)] transition-all shadow-[var(--onyx-shadow-card)] flex flex-col justify-between gap-4 onyx-living-bulge"
+                  className="onyx-card p-5 transition-all flex flex-col justify-between gap-4"
                 >
                   <div className="space-y-3">
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex items-center gap-2.5">
-                        <div className="w-8 h-8 rounded-lg bg-[var(--onyx-bg-elevated)] border border-[var(--onyx-border)] flex items-center justify-center">
+                        <div
+                          className="w-8 h-8 rounded-xl border flex items-center justify-center"
+                          style={{
+                            background: "color-mix(in srgb, var(--onyx-text-primary) 5%, transparent)",
+                            borderColor: "color-mix(in srgb, var(--onyx-text-primary) 12%, transparent)",
+                          }}
+                        >
                           {getStationIcon(st.stationType)}
                         </div>
                         <div>
@@ -567,7 +585,13 @@ export function OfflineOperationsView({
                       {getStatusBadge(st.status)}
                     </div>
 
-                    <div className="text-xs text-[var(--onyx-text-secondary)] space-y-1.5 bg-[var(--onyx-bg-elevated)] p-3 rounded-xl border border-[var(--onyx-border)] font-mono">
+                    <div
+                      className="text-xs text-[var(--onyx-text-secondary)] space-y-1.5 p-3 rounded-2xl border font-mono"
+                      style={{
+                        background: "color-mix(in srgb, var(--onyx-text-primary) 4%, transparent)",
+                        borderColor: "color-mix(in srgb, var(--onyx-text-primary) 10%, transparent)",
+                      }}
+                    >
                       <div className="flex items-center justify-between text-[11px]">
                         <span className="text-[var(--onyx-text-tertiary)] uppercase text-[9px] font-bold">Hardware</span>
                         <span className="text-[var(--onyx-text-primary)] font-semibold">{formatStationTypeName(st.stationType)}</span>
@@ -583,7 +607,7 @@ export function OfflineOperationsView({
                   <div className="flex items-center justify-between pt-3 border-t border-[var(--onyx-border)]">
                     <button
                       onClick={() => handleToggleStationStatus(st)}
-                      className={`text-xs px-3 py-1.5 rounded-lg transition font-medium border ${
+                      className={`text-xs px-3.5 py-1.5 rounded-full transition font-semibold border cursor-pointer ${
                         st.status === "available"
                           ? "bg-[var(--onyx-warning-bg)] text-[var(--onyx-warning)] border-[var(--onyx-warning-border)] hover:opacity-90"
                           : "bg-[var(--onyx-success-bg)] text-[var(--onyx-success)] border-[var(--onyx-success-border)] hover:opacity-90"
@@ -611,14 +635,14 @@ export function OfflineOperationsView({
         <div className="space-y-6">
           {/* Event Picker & Stats Bar */}
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-            <div className="p-5 rounded-2xl border border-[var(--onyx-border)] bg-[var(--onyx-bg-surface)] shadow-[var(--onyx-shadow-card)] backdrop-blur-[24px] onyx-floating-card onyx-living-bulge md:col-span-1 flex flex-col justify-between">
+            <div className="onyx-card p-5 md:col-span-1 flex flex-col justify-between">
               <label className="text-[10px] font-bold text-[var(--onyx-text-secondary)] uppercase tracking-wider block mb-1.5">
                 Active Event
               </label>
               <select
                 value={selectedEventId}
                 onChange={(e) => setSelectedEventId(e.target.value)}
-                className="onyx-input text-xs"
+                className="onyx-select text-xs"
               >
                 {events.map((ev) => (
                   <option key={ev.id} value={ev.id}>
@@ -628,7 +652,7 @@ export function OfflineOperationsView({
               </select>
             </div>
 
-            <div className="p-5 rounded-2xl border border-[var(--onyx-border)] bg-[var(--onyx-bg-surface)] shadow-[var(--onyx-shadow-card)] backdrop-blur-[24px] onyx-floating-card onyx-living-bulge flex items-center justify-between">
+            <div className="onyx-card p-5 flex items-center justify-between">
               <div>
                 <span className="text-[10px] font-bold text-[var(--onyx-text-secondary)] uppercase tracking-wider block">
                   Registered
@@ -638,12 +662,18 @@ export function OfflineOperationsView({
                 </div>
                 <span className="text-[10px] text-[var(--onyx-text-muted)] mt-0.5 block">Total roster entries</span>
               </div>
-              <div className="w-10 h-10 rounded-xl bg-[var(--onyx-bg-elevated)] border border-[var(--onyx-border)] flex items-center justify-center text-[var(--onyx-text-tertiary)] shadow-xs">
+              <div
+                className="w-10 h-10 rounded-xl border flex items-center justify-center text-[var(--onyx-text-tertiary)]"
+                style={{
+                  background: "color-mix(in srgb, var(--onyx-text-primary) 5%, transparent)",
+                  borderColor: "color-mix(in srgb, var(--onyx-text-primary) 12%, transparent)",
+                }}
+              >
                 <Users className="w-5 h-5" />
               </div>
             </div>
 
-            <div className="p-5 rounded-2xl border border-[var(--onyx-border)] bg-[var(--onyx-bg-surface)] shadow-[var(--onyx-shadow-card)] backdrop-blur-[24px] onyx-floating-card onyx-living-bulge flex items-center justify-between">
+            <div className="onyx-card p-5 flex items-center justify-between">
               <div>
                 <span className="text-[10px] font-bold text-[var(--onyx-success)] uppercase tracking-wider block">
                   Checked In
@@ -653,12 +683,12 @@ export function OfflineOperationsView({
                 </div>
                 <span className="text-[10px] text-[var(--onyx-text-muted)] mt-0.5 block">Present on campus</span>
               </div>
-              <div className="w-10 h-10 rounded-xl bg-[var(--onyx-success-bg)] border border-[var(--onyx-success-border)] flex items-center justify-center text-[var(--onyx-success)] shadow-xs">
+              <div className="w-10 h-10 rounded-xl bg-[var(--onyx-success-bg)] border border-[var(--onyx-success-border)] flex items-center justify-center text-[var(--onyx-success)]">
                 <CheckCircle2 className="w-5 h-5" />
               </div>
             </div>
 
-            <div className="p-5 rounded-2xl border border-[var(--onyx-border)] bg-[var(--onyx-bg-surface)] shadow-[var(--onyx-shadow-card)] backdrop-blur-[24px] onyx-floating-card onyx-living-bulge flex items-center justify-between">
+            <div className="onyx-card p-5 flex items-center justify-between">
               <div>
                 <span className="text-[10px] font-bold text-[var(--onyx-accent)] uppercase tracking-wider block">
                   Turnout Rate
@@ -668,14 +698,14 @@ export function OfflineOperationsView({
                 </div>
                 <span className="text-[10px] text-[var(--onyx-text-muted)] mt-0.5 block">Of total registrations</span>
               </div>
-              <div className="w-10 h-10 rounded-xl bg-[var(--onyx-accent-bg)] border border-[var(--onyx-accent)]/20 flex items-center justify-center text-[var(--onyx-accent)] shadow-xs">
+              <div className="w-10 h-10 rounded-xl bg-[var(--onyx-accent-bg)] border border-[var(--onyx-accent)]/20 flex items-center justify-center text-[var(--onyx-accent)]">
                 <Clock className="w-5 h-5" />
               </div>
             </div>
           </div>
 
           {/* Instant QR / Code Scanner Simulation Box */}
-          <div className="p-5 sm:p-6 rounded-2xl border border-[var(--onyx-border)] bg-[var(--onyx-bg-surface)] shadow-[var(--onyx-shadow-card)] backdrop-blur-[24px] onyx-floating-card onyx-living-bulge">
+          <div className="onyx-card p-5 sm:p-6">
             <div className="flex items-center gap-2 mb-3 text-[var(--onyx-accent)] text-xs font-bold uppercase tracking-wider">
               <QrCode className="w-4 h-4" />
               Instant QR & User ID Check-In
@@ -700,7 +730,7 @@ export function OfflineOperationsView({
           </div>
 
           {/* Participant Attendance Table */}
-          <div className="rounded-2xl border border-[var(--onyx-border)] bg-[var(--onyx-bg-surface)] shadow-[var(--onyx-shadow-card)] backdrop-blur-[24px] overflow-hidden onyx-floating-card">
+          <div className="onyx-card overflow-hidden">
             <div className="p-4 border-b border-[var(--onyx-border)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-2 flex-1 max-w-sm">
                 <Search className="w-4 h-4 text-[var(--onyx-text-tertiary)] shrink-0" />
@@ -761,7 +791,12 @@ export function OfflineOperationsView({
 
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="bg-[var(--onyx-bg-elevated)] text-[var(--onyx-text-secondary)] border-b border-[var(--onyx-border)] text-[10px] uppercase tracking-wider font-bold">
+                <thead
+                  className="text-[var(--onyx-text-secondary)] border-b border-[var(--onyx-border)] text-[10px] uppercase tracking-wider font-bold"
+                  style={{
+                    background: "color-mix(in srgb, var(--onyx-text-primary) 4%, transparent)",
+                  }}
+                >
                   <tr>
                     <th className="py-3 px-4">Player</th>
                     <th className="py-3 px-4">Tournament</th>

@@ -411,8 +411,8 @@ export function StationBookingTab({
 
   return (
     <div className="space-y-6">
-      {/* Venue Banner with 24px Contour Blur & Tactile Pop-Out */}
-      <div className="p-6 sm:p-7 rounded-2xl border border-[var(--onyx-border)] bg-[var(--onyx-bg-surface)] shadow-[var(--onyx-shadow-card)] backdrop-blur-[24px] onyx-floating-card relative overflow-hidden">
+      {/* Venue Banner */}
+      <div className="onyx-card p-6 sm:p-7 relative overflow-hidden">
         {/* Subtle decorative glow */}
         <div className="absolute -right-20 -top-20 w-80 h-80 rounded-full bg-[var(--onyx-accent)]/10 blur-3xl pointer-events-none" />
 
@@ -495,7 +495,7 @@ export function StationBookingTab({
         </div>
       )}
 
-      {/* Stations Grid with 24px Contour Blur & Tactile Pop-Out */}
+      {/* Stations Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
         {stations.map((st) => {
           const activeBooking = bookings.find(
@@ -508,16 +508,18 @@ export function StationBookingTab({
           return (
             <div
               key={st.id || st.num}
-              className={`p-5 rounded-2xl border transition-all flex flex-col justify-between space-y-3.5 onyx-floating-card onyx-living-bulge backdrop-blur-[24px] relative overflow-hidden group ${
-                isBusy
-                  ? "border-[var(--onyx-border)] bg-[var(--onyx-bg-elevated)]/60 shadow-sm"
-                  : "border-[var(--onyx-border)] bg-[var(--onyx-bg-surface)] hover:border-[var(--onyx-border-strong)] shadow-[var(--onyx-shadow-card)]"
-              }`}
+              className="onyx-card p-5 transition-all flex flex-col justify-between space-y-3.5 relative overflow-hidden group"
             >
               <div className="space-y-3 relative z-10">
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-2.5">
-                    <div className="w-8 h-8 rounded-lg bg-[var(--onyx-bg-elevated)] border border-[var(--onyx-border)] flex items-center justify-center shrink-0 shadow-xs">
+                    <div
+                      className="w-8 h-8 rounded-xl border flex items-center justify-center shrink-0"
+                      style={{
+                        background: "color-mix(in srgb, var(--onyx-text-primary) 5%, transparent)",
+                        borderColor: "color-mix(in srgb, var(--onyx-text-primary) 12%, transparent)",
+                      }}
+                    >
                       {getDeviceIcon(st.type)}
                     </div>
                     <div>
@@ -563,7 +565,13 @@ export function StationBookingTab({
                 </div>
 
                 {/* Hardware Spec Description */}
-                <div className="text-[11px] text-[var(--onyx-text-primary)] font-mono bg-[var(--onyx-bg-elevated)] p-3 rounded-xl border border-[var(--onyx-border)] leading-relaxed shadow-xs">
+                <div
+                  className="text-[11px] text-[var(--onyx-text-primary)] font-mono p-3 rounded-2xl border leading-relaxed"
+                  style={{
+                    background: "color-mix(in srgb, var(--onyx-text-primary) 4%, transparent)",
+                    borderColor: "color-mix(in srgb, var(--onyx-text-primary) 10%, transparent)",
+                  }}
+                >
                   {st.spec}
                 </div>
 
@@ -632,7 +640,7 @@ export function StationBookingTab({
 
       {/* Active Bookings List */}
       {bookings.length > 0 && (
-        <div className="p-6 rounded-2xl border border-[var(--onyx-border)] bg-[var(--onyx-bg-surface)] shadow-[var(--onyx-shadow-card)] backdrop-blur-[24px] onyx-floating-card space-y-4">
+        <div className="onyx-card p-6 space-y-4">
           <div className="flex items-center justify-between pb-3 border-b border-[var(--onyx-border)]">
             <h3 className="text-sm font-bold text-[var(--onyx-text-primary)] flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4 text-[var(--onyx-success)]" />
