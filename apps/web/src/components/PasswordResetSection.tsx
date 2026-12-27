@@ -11,6 +11,8 @@ import {
   AlertCircle,
   LoaderCircle,
   Lock,
+  ChevronDown,
+  ChevronUp,
 } from "lucide-react";
 import { authClient } from "../auth/auth-client";
 import { soundFX } from "../audio/soundFX";
@@ -51,6 +53,9 @@ export function PasswordResetSection({
 
   const confirmPassword = propConfirmPassword !== undefined ? propConfirmPassword : localConfirmPassword;
   const setConfirmPassword = propSetConfirmPassword || setLocalConfirmPassword;
+
+  // Collapse behind a single "Forgot Password" button in compact mode (Your Profile modal)
+  const [isExpanded, setIsExpanded] = useState(!compact);
 
   // Active method: "immediate" (Case 1) or "email" (Case 2)
   const [activeMethod, setActiveMethod] = useState<"immediate" | "email">("immediate");
@@ -174,6 +179,33 @@ export function PasswordResetSection({
     }
   }
 
+  if (compact && !isExpanded) {
+    return (
+      <div className="mb-4">
+        <button
+          type="button"
+          onClick={() => {
+            soundFX.playClick();
+            setIsExpanded(true);
+          }}
+          className="onyx-btn-secondary !rounded-2xl w-full flex items-center justify-between px-4 py-3 text-xs font-semibold cursor-pointer"
+          aria-expanded={false}
+        >
+          <span className="flex items-center gap-2.5">
+            <span
+              className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0"
+              style={{ backgroundColor: "var(--onyx-accent-bg)", color: "var(--onyx-accent)" }}
+            >
+              <KeyRound className="w-3.5 h-3.5" />
+            </span>
+            <span className="text-[var(--onyx-text-primary)]">Forgot Password</span>
+          </span>
+          <ChevronDown className="w-4 h-4 text-[var(--onyx-text-tertiary)]" />
+        </button>
+      </div>
+    );
+  }
+
   return (
     <div
       className={`rounded-2xl border transition-all ${
@@ -210,6 +242,23 @@ export function PasswordResetSection({
           </div>
         </div>
 
+        {/* Collapse toggle in compact mode */}
+        <div className="flex items-center gap-2 flex-wrap">
+        {compact && (
+          <button
+            type="button"
+            onClick={() => {
+              soundFX.playClick();
+              setIsExpanded(false);
+            }}
+            className="onyx-icon-btn !w-7 !h-7"
+            title="Hide Forgot Password options"
+            aria-label="Collapse Forgot Password section"
+            aria-expanded={true}
+          >
+            <ChevronUp className="w-3.5 h-3.5" />
+          </button>
+        )}
         {/* Method Toggle Buttons with Smooth Sliding Accent Liquid Glass Pill */}
         <div
           ref={methodTrackRef}
@@ -265,6 +314,7 @@ export function PasswordResetSection({
             <Mail className="w-3 h-3" />
             <span>Forgot Password? (Email Link)</span>
           </button>
+        </div>
         </div>
       </div>
 
