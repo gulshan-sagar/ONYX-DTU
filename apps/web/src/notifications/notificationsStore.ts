@@ -286,36 +286,51 @@ export async function markAllNotificationsAsRead(): Promise<void> {
 }
 
 /**
- * Delete a single notification (persisted in DB)
+ * Delete a single notification (persisted permanently in DB).
+ * Bumps currentFetchToken so any in-flight GET cannot resurrect the deleted item.
  */
 export async function deleteNotification(id: string): Promise<void> {
+  currentFetchToken++;
+  const previous = inMemoryNotifications;
   const updated = inMemoryNotifications.filter((n) => n.id !== id);
   persistCache(updated);
 
   try {
-    await fetch(`${configuredApiUrl}/api/notifications/${id}`, {
+    const res = await fetch(`${configuredApiUrl}/api/notifications/${id}`, {
       method: "DELETE",
       credentials: "include",
     });
+    if (!res.ok && res.status !== 404) {
+      persistCache(previous);
+      console.error("[ONYX Notifications] Delete rejected by server:", res.status);
+    }
   } catch (e) {
+    persistCache(previous);
     console.error("[ONYX Notifications] Failed to persist notification delete:", e);
   }
 }
 
 /**
- * Clear all notifications for the user (persisted in DB)
+ * Clear all notifications for the user (persisted permanently in DB).
+ * Bumps currentFetchToken so any in-flight GET cannot resurrect cleared items.
+ * Omits organisationId filter so null-org welcome notifications are cleared too.
  */
 export async function clearAllNotifications(): Promise<void> {
+  currentFetchToken++;
+  const previous = inMemoryNotifications;
   persistCache([]);
 
   try {
-    await fetch(`${configuredApiUrl}/api/notifications/clear-all`, {
+    const res = await fetch(`${configuredApiUrl}/api/notifications/clear-all`, {
       method: "DELETE",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ organisationId: configuredOrgId }),
       credentials: "include",
     });
+    if (!res.ok) {
+      persistCache(previous);
+      console.error("[ONYX Notifications] Clear-all rejected by server:", res.status);
+    }
   } catch (e) {
+    persistCache(previous);
     console.error("[ONYX Notifications] Failed to persist clear all:", e);
   }
 }

@@ -483,4 +483,11 @@ describe("notificationsStore runtime isolation & SSE cleanup", () => {
     expect(removeDocListener).toHaveBeenCalledTimes(1);
     expect(instances[1].close).toHaveBeenCalledTimes(1);
   });
+
+  it("deleteNotification and clearAllNotifications bump fetch token and omit DELETE body on clear-all", () => {
+    const storeSrc = readFileSync(notificationsStorePath, "utf-8");
+    expect(storeSrc).toMatch(/export async function deleteNotification[\s\S]*?currentFetchToken\+\+/);
+    expect(storeSrc).toMatch(/export async function clearAllNotifications[\s\S]*?currentFetchToken\+\+/);
+    expect(storeSrc).not.toMatch(/\/api\/notifications\/clear-all[\s\S]{0,160}body:/);
+  });
 });

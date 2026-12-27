@@ -120,7 +120,7 @@ notificationRoutes.delete("/:id", async (c) => {
 });
 
 // ── DELETE /api/notifications/clear-all ────────────────────────────────
-// Clear all notifications for the authenticated user
+// Clear all notifications for the authenticated user (including org-less ones when no orgId filter is given)
 notificationRoutes.delete("/clear-all", async (c) => {
   const session = await getSession(c.req.raw.headers);
   if (!session?.user) {
@@ -132,7 +132,8 @@ notificationRoutes.delete("/clear-all", async (c) => {
     body = await c.req.json();
   } catch {}
 
-  const orgId = body?.organisationId && isUuid(body.organisationId) ? body.organisationId : undefined;
+  const rawOrgId = c.req.query("organisationId") ?? body?.organisationId;
+  const orgId = rawOrgId && isUuid(rawOrgId) ? rawOrgId : undefined;
   const count = await clearAllNotifications(session.user.id, orgId);
 
   return c.json({ success: true, clearedCount: count });
