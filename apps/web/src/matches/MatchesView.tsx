@@ -766,8 +766,8 @@ export function MatchesView({
 
       {/* 2. Operational Metrics Overview */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-        <div className="p-3.5 rounded-xl border border-[var(--onyx-border)] bg-[var(--onyx-bg-surface)] flex items-center gap-3">
-          <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-[var(--onyx-accent-bg)] text-[var(--onyx-accent)] shrink-0">
+        <div className="onyx-card !p-3.5 flex items-center gap-3">
+          <div className="w-8 h-8 rounded-xl flex items-center justify-center bg-[var(--onyx-accent-bg)] text-[var(--onyx-accent)] shrink-0">
             <Layers className="w-4 h-4" />
           </div>
           <div>
@@ -776,8 +776,8 @@ export function MatchesView({
           </div>
         </div>
 
-        <div className="p-3.5 rounded-xl border border-[var(--onyx-border)] bg-[var(--onyx-bg-surface)] flex items-center gap-3">
-          <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-[rgba(255,38,63,0.15)] text-[var(--onyx-accent)] shrink-0">
+        <div className="onyx-card !p-3.5 flex items-center gap-3">
+          <div className="w-8 h-8 rounded-xl flex items-center justify-center bg-[rgba(255,38,63,0.15)] text-[var(--onyx-accent)] shrink-0">
             <Radio className="w-4 h-4 onyx-beacon-live" />
           </div>
           <div>
@@ -788,8 +788,8 @@ export function MatchesView({
           </div>
         </div>
 
-        <div className="p-3.5 rounded-xl border border-[var(--onyx-border)] bg-[var(--onyx-bg-surface)] flex items-center gap-3">
-          <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-[var(--onyx-success-bg)] text-[var(--onyx-success)] shrink-0">
+        <div className="onyx-card !p-3.5 flex items-center gap-3">
+          <div className="w-8 h-8 rounded-xl flex items-center justify-center bg-[var(--onyx-success-bg)] text-[var(--onyx-success)] shrink-0">
             <CheckCircle2 className="w-4 h-4" />
           </div>
           <div>
@@ -799,17 +799,22 @@ export function MatchesView({
         </div>
 
         <div
-          className={`p-3.5 rounded-xl border flex items-center gap-3 ${
+          className="onyx-card !p-3.5 flex items-center gap-3"
+          style={
             metrics.disputed > 0
-              ? "border-[var(--onyx-warning-border)] bg-[var(--onyx-warning-bg)]/20"
-              : "border-[var(--onyx-border)] bg-[var(--onyx-bg-surface)]"
-          }`}
+              ? {
+                  borderColor: "var(--onyx-warning-border)",
+                  boxShadow:
+                    "inset 0 2px 6px rgba(0, 0, 0, 0.24), inset 0 -2px 10px rgba(245, 166, 35, 0.20)",
+                }
+              : undefined
+          }
         >
           <div
-            className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
+            className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
               metrics.disputed > 0
                 ? "bg-[var(--onyx-warning-bg)] text-[var(--onyx-warning)]"
-                : "bg-[var(--onyx-bg-elevated)] text-[var(--onyx-text-tertiary)]"
+                : "bg-white/[0.06] text-[var(--onyx-text-tertiary)]"
             }`}
           >
             <AlertTriangle className="w-4 h-4" />
@@ -826,8 +831,8 @@ export function MatchesView({
           </div>
         </div>
 
-        <div className="p-3.5 rounded-xl border border-[var(--onyx-border)] bg-[var(--onyx-bg-surface)] flex items-center gap-3 col-span-2 sm:col-span-1">
-          <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-[var(--onyx-bg-elevated)] text-[var(--onyx-text-secondary)] shrink-0">
+        <div className="onyx-card !p-3.5 flex items-center gap-3 col-span-2 sm:col-span-1">
+          <div className="w-8 h-8 rounded-xl flex items-center justify-center bg-white/[0.06] text-[var(--onyx-text-secondary)] shrink-0">
             <Gamepad2 className="w-4 h-4 text-[var(--onyx-accent)]" />
           </div>
           <div>
@@ -841,7 +846,7 @@ export function MatchesView({
       {renderFeedbackBanner()}
 
       {/* 4. Controls Bar: Tournament Selector & Filter Pills */}
-      <div className="p-4 rounded-2xl border border-[var(--onyx-border)] bg-[var(--onyx-bg-surface)] flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4 shadow-sm">
+      <div className="onyx-card !p-4 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
         {/* Tournament Selector */}
         <div className="flex flex-col sm:flex-row sm:items-center gap-2.5">
           <label className="text-xs font-bold text-[var(--onyx-text-secondary)] tracking-wider uppercase flex items-center gap-1.5 shrink-0">
@@ -938,13 +943,22 @@ export function MatchesView({
           return (
             <div
               key={m.id}
-              className={`p-4 sm:p-5 rounded-2xl border transition-all duration-200 flex flex-col justify-between onyx-living-bulge ${
+              className="onyx-card !p-4 sm:!p-5 transition-all duration-200 flex flex-col justify-between"
+              style={
                 isLive
-                  ? "border-[var(--onyx-accent)] shadow-[0_4px_20px_rgba(255,38,63,0.15)] bg-[var(--onyx-bg-surface)]"
+                  ? {
+                      borderColor: "var(--onyx-accent)",
+                      boxShadow:
+                        "inset 0 2px 6px rgba(0, 0, 0, 0.24), inset 0 -2px 12px color-mix(in srgb, var(--onyx-accent) 26%, transparent), 0 0 18px color-mix(in srgb, var(--onyx-accent) 18%, transparent)",
+                    }
                   : isDisputed
-                  ? "border-[var(--onyx-warning-border)] bg-[var(--onyx-bg-surface)]"
-                  : "border-[var(--onyx-border)] bg-[var(--onyx-bg-surface)] hover:border-[var(--onyx-border-strong)] hover:shadow-md"
-              }`}
+                  ? {
+                      borderColor: "var(--onyx-warning-border)",
+                      boxShadow:
+                        "inset 0 2px 6px rgba(0, 0, 0, 0.24), inset 0 -2px 12px rgba(245, 166, 35, 0.20)",
+                    }
+                  : undefined
+              }
             >
               <div>
                 {/* Card Top: Number, Round & Status Badge */}
@@ -1212,8 +1226,8 @@ export function MatchesView({
 
       {/* Empty State */}
       {filteredMatches.length === 0 && !loading && (
-        <div className="p-16 text-center border border-dashed border-[var(--onyx-border-strong)] rounded-2xl bg-[var(--onyx-bg-surface)] flex flex-col items-center justify-center space-y-3">
-          <div className="w-12 h-12 rounded-2xl bg-[var(--onyx-bg-elevated)] border border-[var(--onyx-border)] flex items-center justify-center text-[var(--onyx-text-tertiary)]">
+        <div className="onyx-card !p-16 text-center flex flex-col items-center justify-center space-y-3">
+          <div className="w-12 h-12 rounded-2xl bg-[var(--onyx-accent-bg)] border border-[color-mix(in_srgb,var(--onyx-accent)_25%,transparent)] flex items-center justify-center text-[var(--onyx-accent)]">
             <Swords className="w-6 h-6 text-[var(--onyx-accent)]" />
           </div>
           <div className="max-w-md">
