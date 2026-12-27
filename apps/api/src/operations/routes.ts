@@ -824,7 +824,8 @@ routes.post("/:organisationId/events/:eventId/check-in", recordCheckIn, async (c
   });
 
   if (!resolved.ok) {
-    return c.json({ error: resolved.error }, resolved.status);
+    const failure = resolved as { ok: false; error: string; status: 400 | 404 | 409 };
+    return c.json({ error: failure.error }, failure.status);
   }
 
   const method = typeof b.method === "string" && ["manual", "qr"].includes(b.method) ? b.method : "manual";
