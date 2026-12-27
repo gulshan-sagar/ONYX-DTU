@@ -1272,7 +1272,7 @@ export function TeamsView({
                       <select
                         value={teamEventId}
                         onChange={(e) => setTeamEventId(e.target.value)}
-                        className="onyx-select w-full cursor-pointer"
+                        className="onyx-input cursor-pointer"
                       >
                         <option value="">Any / Unbound</option>
                         {eventsList.map((ev) => (
@@ -1372,7 +1372,7 @@ export function TeamsView({
                     required
                     value={reassignDestTeamId}
                     onChange={(e) => setReassignDestTeamId(e.target.value)}
-                    className="onyx-select w-full cursor-pointer"
+                    className="onyx-input cursor-pointer"
                   >
                     <option value="">-- Select target team --</option>
                     {allTeams

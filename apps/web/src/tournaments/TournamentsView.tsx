@@ -1628,13 +1628,19 @@ export function TournamentsView({ organisationId, apiUrl, userRole, onSelectMatc
         </div>
       )}
 
-      {/* Modal: Create Tournament */}
-      {createModalOpen && (
-        <div
-          className="onyx-modal-backdrop"
-          onClick={(e) => e.target === e.currentTarget && setCreateModalOpen(false)}
-        >
-          <div className="onyx-modal space-y-4">
+      {/* Modal: Create Tournament (portaled to document.body for crisp viewport centering & backdrop blur) */}
+      {createModalOpen &&
+        createPortal(
+          <div
+            className="onyx-modal-backdrop fixed inset-0 z-[120] flex items-center justify-center p-4"
+            style={{
+              background: "rgba(5, 7, 12, 0.58)",
+              backdropFilter: "blur(32px) saturate(165%)",
+              WebkitBackdropFilter: "blur(32px) saturate(165%)",
+            }}
+            onClick={(e) => e.target === e.currentTarget && setCreateModalOpen(false)}
+          >
+          <div className="onyx-modal onyx-modal-panel space-y-4 max-h-[90vh] overflow-y-auto onyx-tactile-scroll">
             <div className="flex items-center justify-between pb-3 border-b border-[var(--onyx-border)]">
               <h2 className="text-base font-bold text-[var(--onyx-text-primary)] flex items-center gap-2">
                 <Trophy className="w-4 h-4 text-[var(--onyx-accent)]" />
@@ -1777,7 +1783,7 @@ export function TournamentsView({ organisationId, apiUrl, userRole, onSelectMatc
                     <select
                       value={createTeamSizeRule}
                       onChange={(e) => setCreateTeamSizeRule(e.target.value as TeamSizeRule)}
-                      className="onyx-select w-full cursor-pointer"
+                      className="onyx-input cursor-pointer"
                     >
                       <option value="any">Any Size</option>
                       <option value="even">Even Only (2, 4, 6...)</option>
@@ -1819,8 +1825,9 @@ export function TournamentsView({ organisationId, apiUrl, userRole, onSelectMatc
               </div>
             </form>
           </div>
-        </div>
-      )}
+          </div>,
+          document.body,
+        )}
 
       {/* Modal: In-Page Tournament Registration (portaled to document.body so viewport centering isn't trapped by page transforms) */}
       {registeringTournament &&
@@ -2150,13 +2157,20 @@ export function TournamentsView({ organisationId, apiUrl, userRole, onSelectMatc
           document.body,
         )}
 
-      {/* Modal: Edit Tournament */}
-      {editModalOpen && selectedTournament && (
-        <div
-          className="onyx-modal-backdrop"
-          onClick={(e) => e.target === e.currentTarget && setEditModalOpen(false)}
-        >
-          <div className="onyx-modal onyx-modal-panel space-y-4">
+      {/* Modal: Edit Tournament (portaled to document.body for crisp viewport centering & backdrop blur) */}
+      {editModalOpen &&
+        selectedTournament &&
+        createPortal(
+          <div
+            className="onyx-modal-backdrop fixed inset-0 z-[120] flex items-center justify-center p-4"
+            style={{
+              background: "rgba(5, 7, 12, 0.58)",
+              backdropFilter: "blur(32px) saturate(165%)",
+              WebkitBackdropFilter: "blur(32px) saturate(165%)",
+            }}
+            onClick={(e) => e.target === e.currentTarget && setEditModalOpen(false)}
+          >
+          <div className="onyx-modal onyx-modal-panel space-y-4 max-h-[90vh] overflow-y-auto onyx-tactile-scroll">
             <div className="flex items-center justify-between pb-3 border-b border-[var(--onyx-border)]">
               <div>
                 <span className="onyx-modal-eyebrow">TOURNAMENT SETTINGS</span>
@@ -2291,7 +2305,7 @@ export function TournamentsView({ organisationId, apiUrl, userRole, onSelectMatc
                     <select
                       value={editTeamSizeRule}
                       onChange={(e) => setEditTeamSizeRule(e.target.value as TeamSizeRule)}
-                      className="onyx-select w-full cursor-pointer"
+                      className="onyx-input cursor-pointer"
                     >
                       <option value="any">Any Size</option>
                       <option value="even">Even Only (2, 4, 6...)</option>
@@ -2319,8 +2333,9 @@ export function TournamentsView({ organisationId, apiUrl, userRole, onSelectMatc
               </div>
             </form>
           </div>
-        </div>
-      )}
+          </div>,
+          document.body,
+        )}
 
       {podiumModalOpen && selectedTournament && (
         <PodiumModal

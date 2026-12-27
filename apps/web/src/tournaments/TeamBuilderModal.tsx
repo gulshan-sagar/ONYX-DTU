@@ -418,7 +418,7 @@ export function TeamBuilderModal({
                   : "Search Players by Username or Gamer Tag"}
               </label>
               <div className="relative">
-                <Search className="w-4 h-4 text-[var(--onyx-text-tertiary)] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <Search className="w-4 h-4 text-[var(--onyx-text-tertiary)] pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   autoComplete="off"
@@ -430,7 +430,7 @@ export function TeamBuilderModal({
                       ? "Type username, gamer tag, or email..."
                       : "Type username or gamer tag (no email)..."
                   }
-                  className="onyx-input !rounded-full w-full pl-10 pr-4 py-2 text-xs"
+                  className="onyx-input !rounded-full w-full !pl-10 !pr-4 py-2 text-xs"
                 />
               </div>
             </div>
