@@ -12,7 +12,11 @@ import {
   shouldPollAnnouncements,
 } from "./announcements/AnnouncementsBanner";
 import { getSearchPlayerKey } from "./components/GlobalSearch";
-import { getEventPrizePool, resolveEventSelectionForInitialId } from "./events/EventsView";
+import {
+  deriveAwardsRecognition,
+  getEventPrizePool,
+  resolveEventSelectionForInitialId,
+} from "./events/EventsView";
 
 const appPath = path.resolve(__dirname, "App.tsx");
 const teamsViewPath = path.resolve(__dirname, "teams/TeamsView.tsx");
@@ -291,5 +295,46 @@ describe("Task 6 wiring & regression contracts", () => {
     expect(appSrc).toContain("meLoadError");
     expect(appSrc).toContain("resolveWorkspaceLoadState(");
     expect(appSrc).toContain("Retry");
+  });
+
+  it("deriveAwardsRecognition syncs Awards & Recognition dynamically with prize pool edits and hides stray punctuation", () => {
+    const emptyWithDot = deriveAwardsRecognition({
+      totalPurse: "",
+      tagline: "",
+      distribution: ".",
+      gameRewardsTitle: "Awards & Recognition",
+      gameRewardsDescription: "Official certificates, badges, and recognition are awarded upon tournament conclusion.",
+      rewardGamesImage: null,
+      partners: ["DTU Esports Council"],
+    });
+    expect(emptyWithDot.showDistribution).toBe(false);
+    expect(emptyWithDot.badgeLabel).toBe("Certificates & Recognition");
+
+    const cashUpdated = deriveAwardsRecognition({
+      totalPurse: "₹50,000 INR",
+      tagline: "Total Cash Purse",
+      distribution: "1st: ₹25,000 • 2nd: ₹15,000 • 3rd: ₹10,000",
+      gameRewardsTitle: "Awards & Recognition",
+      gameRewardsDescription: "Official certificates, badges, and recognition are awarded upon tournament conclusion.",
+      rewardGamesImage: null,
+      partners: ["DTU Esports Council"],
+    });
+    expect(cashUpdated.showDistribution).toBe(true);
+    expect(cashUpdated.badgeLabel).toBe("Cash Prize & Awards");
+    expect(cashUpdated.description).toContain("₹50,000 INR");
+    expect(cashUpdated.description).toContain("1st: ₹25,000");
+
+    const cashAndGames = deriveAwardsRecognition({
+      totalPurse: "₹20,000 INR",
+      tagline: "Cash + Game Keys",
+      distribution: "1st: ₹10,000",
+      gameRewardsTitle: "Bonus AAA Keys",
+      gameRewardsDescription: "Top 3 receive Steam game keys.",
+      rewardGamesImage: null,
+      partners: ["DTU Esports Council"],
+    });
+    expect(cashAndGames.badgeLabel).toBe("Cash Prize & Game Rewards");
+    expect(cashAndGames.title).toBe("Bonus AAA Keys");
+    expect(cashAndGames.summaryLine).toBe("Winners share ₹20,000 INR (1st: ₹10,000).");
   });
 });
