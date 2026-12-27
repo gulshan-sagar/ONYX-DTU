@@ -104,7 +104,7 @@ function TactileSliderInput({
           <Minus className="w-3.5 h-3.5" />
         </button>
 
-        <div className="flex-1 relative flex items-center">
+        <div className="flex-1 min-w-[80px] relative flex items-center">
           <input
             type="range"
             min={min}
@@ -138,7 +138,7 @@ function TactileSliderInput({
               onChange(Math.max(min, Math.min(max, val)));
             }
           }}
-          className="onyx-input !h-7 !py-0 !px-1.5 !rounded-full w-16 text-center font-mono font-bold text-xs"
+          className="onyx-input !h-7 !w-16 !py-0 !px-1.5 !rounded-full shrink-0 text-center font-mono font-bold text-xs"
         />
       </div>
     </div>
