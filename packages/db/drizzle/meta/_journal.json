@@ -71,6 +71,13 @@
       "when": 1798395000000,
       "tag": "0009_team_invites_event_binding",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798400000000,
+      "tag": "0010_notifications_sync",
+      "breakpoints": true
     }
   ]
 }

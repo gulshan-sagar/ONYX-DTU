@@ -10,7 +10,9 @@
     "test": "pnpm --filter @onyx/api test && pnpm --filter @onyx/web test",
     "format": "prettier --write .",
     "db:generate": "pnpm --filter @onyx/db db:generate",
-    "db:migrate": "pnpm --filter @onyx/db db:migrate"
+    "db:migrate": "pnpm --filter @onyx/db db:migrate",
+    "db:check": "pnpm --filter @onyx/db db:check",
+    "db:verify": "pnpm --filter @onyx/db db:verify"
   },
   "devDependencies": {
     "prettier": "^3.5.3",
