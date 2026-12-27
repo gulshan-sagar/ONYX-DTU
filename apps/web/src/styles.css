@@ -468,15 +468,21 @@
 /* Floating menus */
 .floating-menu, .top-popover, .profile-popover, .org-popover, .notification-popover {
   position: absolute; z-index: 100;
-  background: linear-gradient(165deg, rgba(14, 22, 34, 0.56) 0%, rgba(8, 13, 21, 0.46) 100%) !important;
-  border: 1px solid rgba(255, 255, 255, 0.14) !important;
-  border-radius: 22px;
-  backdrop-filter: blur(32px) saturate(210%) !important;
-  -webkit-backdrop-filter: blur(32px) saturate(210%) !important;
-  box-shadow: 0 24px 60px -10px rgba(0, 0, 0, 0.68),
-              0 0 22px var(--theme-glow, rgba(255, 38, 63, 0.12)),
-              inset 0 1px 0.5px rgba(255, 255, 255, 0.20),
-              inset 0 -1px 1.5px rgba(0, 0, 0, 0.35) !important;
+  background: linear-gradient(
+    165deg,
+    rgba(255, 255, 255, 0.10) 0%,
+    rgba(16, 25, 38, 0.36) 45%,
+    rgba(10, 16, 26, 0.28) 100%
+  ) !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+  border-radius: 24px;
+  backdrop-filter: blur(36px) saturate(220%) brightness(1.06) !important;
+  -webkit-backdrop-filter: blur(36px) saturate(220%) brightness(1.06) !important;
+  box-shadow: 0 24px 60px -10px rgba(0, 0, 0, 0.58),
+              0 0 24px -4px color-mix(in srgb, var(--onyx-accent) 18%, transparent),
+              inset 0 1.5px 1px rgba(255, 255, 255, 0.32),
+              inset 0 -1px 0.5px rgba(255, 255, 255, 0.14),
+              inset 0 -2px 8px color-mix(in srgb, var(--onyx-accent) 10%, transparent) !important;
   color: var(--onyx-text-primary);
 }
 [data-appearance="light"] .floating-menu,
@@ -1300,16 +1306,22 @@ footer span:first-child,
 .top-popover,
 .onyx-search-dialog-panel,
 .onyx-search-popover {
-  background: linear-gradient(165deg, rgba(14, 22, 34, 0.56) 0%, rgba(8, 13, 21, 0.46) 100%) !important;
-  border: 1px solid rgba(255, 255, 255, 0.14) !important;
-  border-radius: 22px !important;
-  backdrop-filter: blur(32px) saturate(210%) !important;
-  -webkit-backdrop-filter: blur(32px) saturate(210%) !important;
+  background: linear-gradient(
+    165deg,
+    rgba(255, 255, 255, 0.10) 0%,
+    rgba(16, 25, 38, 0.36) 45%,
+    rgba(10, 16, 26, 0.28) 100%
+  ) !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+  border-radius: 24px !important;
+  backdrop-filter: blur(36px) saturate(220%) brightness(1.06) !important;
+  -webkit-backdrop-filter: blur(36px) saturate(220%) brightness(1.06) !important;
   box-shadow:
-    0 24px 60px -10px rgba(0, 0, 0, 0.68),
-    0 0 22px -4px var(--theme-glow, rgba(255, 38, 63, 0.14)),
-    inset 0 1px 0.5px rgba(255, 255, 255, 0.22),
-    inset 0 -1px 1.5px rgba(0, 0, 0, 0.35) !important;
+    0 24px 60px -10px rgba(0, 0, 0, 0.58),
+    0 0 24px -4px color-mix(in srgb, var(--onyx-accent) 18%, transparent),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.32),
+    inset 0 -1px 0.5px rgba(255, 255, 255, 0.14),
+    inset 0 -2px 8px color-mix(in srgb, var(--onyx-accent) 10%, transparent) !important;
   color: var(--onyx-text-primary);
 }
 

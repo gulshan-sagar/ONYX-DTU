@@ -170,8 +170,8 @@ export function ContactModal({
       <div
         className="onyx-modal-panel onyx-tactile-scroll w-full max-w-2xl max-h-[90vh] overflow-y-auto p-5 sm:p-7 space-y-6 rounded-3xl"
         style={{
-          background: "linear-gradient(165deg, rgba(14, 22, 34, 0.48) 0%, rgba(8, 13, 21, 0.38) 100%)",
-          borderColor: "rgba(255, 255, 255, 0.16)",
+          background: "linear-gradient(165deg, rgba(255, 255, 255, 0.10) 0%, rgba(16, 25, 38, 0.36) 45%, rgba(10, 16, 26, 0.28) 100%)",
+          borderColor: "rgba(255, 255, 255, 0.22)",
           borderWidth: "1px",
           borderStyle: "solid",
           backdropFilter: "blur(24px) saturate(190%)",
