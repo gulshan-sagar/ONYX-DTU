@@ -2308,11 +2308,13 @@ function OverviewPage({
     }
 
     let isMounted = true;
+    const controller = new AbortController();
     setDataLoading(true);
 
     // Fetch tournaments list (viewable across all roles)
     fetch(`${apiUrl}/api/organisations/${organisationId}/tournaments`, {
       credentials: "include",
+      signal: controller.signal,
     })
       .then((r) => (r.ok ? r.json() : { tournaments: [] }))
       .then((data) => {
@@ -2323,6 +2325,7 @@ function OverviewPage({
     // Fetch events list (viewable across all roles)
     fetch(`${apiUrl}/api/organisations/${organisationId}/events`, {
       credentials: "include",
+      signal: controller.signal,
     })
       .then((r) => (r.ok ? r.json() : { events: [] }))
       .then((data) => {
@@ -2338,6 +2341,7 @@ function OverviewPage({
       setStatsLoading(true);
       fetch(`${apiUrl}/api/organisations/${organisationId}/analytics/overview`, {
         credentials: "include",
+        signal: controller.signal,
       })
         .then((r) => {
           if (!r.ok) throw new Error("Analytics unavailable");
@@ -2355,7 +2359,7 @@ function OverviewPage({
           }
         })
         .catch(() => {
-          if (isMounted) {
+          if (isMounted && !controller.signal.aborted) {
             setStats({
               activeEvents: 0,
               registeredPlayers: 0,
@@ -2372,10 +2376,16 @@ function OverviewPage({
       // Participant-only player data (no administrative analytics exposed)
       setStatsLoading(true);
       Promise.all([
-        fetch(`${apiUrl}/api/organisations/${organisationId}/my-teams`, { credentials: "include" })
+        fetch(`${apiUrl}/api/organisations/${organisationId}/my-teams`, {
+          credentials: "include",
+          signal: controller.signal,
+        })
           .then((r) => (r.ok ? r.json() : { teams: [] }))
           .catch(() => ({ teams: [] })),
-        fetch(`${apiUrl}/api/organisations/${organisationId}/my-registrations`, { credentials: "include" })
+        fetch(`${apiUrl}/api/organisations/${organisationId}/my-registrations`, {
+          credentials: "include",
+          signal: controller.signal,
+        })
           .then((r) => (r.ok ? r.json() : { registrations: [] }))
           .catch(() => ({ registrations: [] })),
       ])
@@ -2394,6 +2404,7 @@ function OverviewPage({
 
     return () => {
       isMounted = false;
+      controller.abort();
     };
   }, [organisationId, userRole, isParticipant]);
 

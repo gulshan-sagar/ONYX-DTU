@@ -217,30 +217,73 @@ routes.get("/:organisationId/team-invitations", viewTeams, async (c) => {
     )
     .orderBy(desc(teamInvitations.createdAt));
 
-  const incoming = await Promise.all(
-    incomingRows.map(async (row) => {
-      const memberRows = await db
-        .select({ id: teamMembers.id })
-        .from(teamMembers)
-        .where(eq(teamMembers.teamId, row.teamId));
-      const locked = await isTeamEventLocked(orgId, row.eventId);
-      return {
-        id: row.id,
-        teamId: row.teamId,
-        teamName: row.teamName,
-        teamTag: row.teamTag,
-        eventId: row.eventId,
-        eventName: row.eventName,
-        targetSize: row.targetSize,
-        currentMemberCount: memberRows.length,
-        eventLocked: locked,
-        inviterName: row.inviterDisplayName || row.inviterName || "Captain",
-        inviterGamerTag: row.inviterGamerTag || null,
-        message: row.message,
-        createdAt: row.createdAt,
-      };
-    }),
+  // Batched lookup of member counts & event lock status (eliminates N+1 DB calls)
+  const incomingTeamIds = Array.from(new Set(incomingRows.map((r) => r.teamId)));
+  const incomingEventIds = Array.from(
+    new Set(incomingRows.map((r) => r.eventId).filter((id): id is string => Boolean(id))),
   );
+
+  const [memberRowsAll, eventRowsAll, activeTourneysAll] =
+    incomingRows.length > 0
+      ? await Promise.all([
+          db
+            .select({ teamId: teamMembers.teamId })
+            .from(teamMembers)
+            .where(inArray(teamMembers.teamId, incomingTeamIds)),
+          incomingEventIds.length > 0
+            ? db
+                .select({ id: events.id, status: events.status, startsAt: events.startsAt })
+                .from(events)
+                .where(and(eq(events.organisationId, orgId), inArray(events.id, incomingEventIds)))
+            : Promise.resolve([]),
+          incomingEventIds.length > 0
+            ? db
+                .select({ eventId: tournaments.eventId })
+                .from(tournaments)
+                .where(
+                  and(
+                    eq(tournaments.organisationId, orgId),
+                    inArray(tournaments.eventId, incomingEventIds),
+                    inArray(tournaments.status, ["in_progress", "completed"]),
+                  ),
+                )
+            : Promise.resolve([]),
+        ])
+      : [[], [], []];
+
+  const memberCountByTeam = new Map<string, number>();
+  for (const m of memberRowsAll) {
+    memberCountByTeam.set(m.teamId, (memberCountByTeam.get(m.teamId) ?? 0) + 1);
+  }
+  const eventById = new Map(eventRowsAll.map((e) => [e.id, e]));
+  const lockedEventIds = new Set(activeTourneysAll.map((t) => t.eventId));
+  const now = new Date();
+
+  const incoming = incomingRows.map((row) => {
+    const ev = row.eventId ? eventById.get(row.eventId) : undefined;
+    const locked = Boolean(
+      row.eventId &&
+        (lockedEventIds.has(row.eventId) ||
+          ev?.status === "in_progress" ||
+          ev?.status === "completed" ||
+          (ev?.startsAt && ev.startsAt <= now)),
+    );
+    return {
+      id: row.id,
+      teamId: row.teamId,
+      teamName: row.teamName,
+      teamTag: row.teamTag,
+      eventId: row.eventId,
+      eventName: row.eventName,
+      targetSize: row.targetSize,
+      currentMemberCount: memberCountByTeam.get(row.teamId) ?? 0,
+      eventLocked: locked,
+      inviterName: row.inviterDisplayName || row.inviterName || "Captain",
+      inviterGamerTag: row.inviterGamerTag || null,
+      message: row.message,
+      createdAt: row.createdAt,
+    };
+  });
 
   // Sent pending invites for teams this user captains
   const myCaptainTeams = await db

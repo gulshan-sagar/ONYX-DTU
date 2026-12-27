@@ -1,6 +1,7 @@
 
 import { Hono } from "hono";
 import { cors } from "hono/cors";
+import { compress } from "hono/compress";
 import { secureHeaders } from "hono/secure-headers";
 import { logger } from "hono/logger";
 import { verifyDatabaseConnection } from "@onyx/db";
@@ -34,6 +35,16 @@ app.use(
     referrerPolicy: "strict-origin-when-cross-origin",
   }),
 );
+
+// 1.5 HTTP compression (gzip/deflate) for JSON payloads; skip SSE streams so events flush immediately
+const compressMiddleware = compress();
+app.use("*", async (c, next) => {
+  const accept = c.req.header("accept") || "";
+  if (accept.includes("text/event-stream") || c.req.path.endsWith("/stream")) {
+    return next();
+  }
+  return compressMiddleware(c, next);
+});
 
 // 2. Multi-origin CORS handling
 const allowedOrigins = (process.env.WEB_URL ?? "http://localhost:5173")

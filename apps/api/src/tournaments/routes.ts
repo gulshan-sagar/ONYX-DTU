@@ -312,6 +312,92 @@ routes.post("/:organisationId/teams/:teamId/members", createTeams, async (c) => 
   }
 });
 
+// Shared batched team enrichment helper (eliminates N+1 DB round-trips on /teams and /my-teams)
+async function batchEnrichTeams(
+  organisationId: string,
+  teamRows: Array<typeof teams.$inferSelect>,
+) {
+  if (teamRows.length === 0) return [];
+
+  const teamIds = teamRows.map((t) => t.id);
+  const eventIds = Array.from(
+    new Set(teamRows.map((t) => t.eventId).filter((id): id is string => Boolean(id))),
+  );
+
+  const [allMembers, eventRows, activeTourneys] = await Promise.all([
+    db
+      .select({
+        teamId: teamMembers.teamId,
+        id: teamMembers.id,
+        userId: teamMembers.userId,
+        role: teamMembers.role,
+        joinedAt: teamMembers.joinedAt,
+        displayName: playerProfiles.displayName,
+        gamerTag: playerProfiles.gamerTag,
+        avatarUrl: playerProfiles.avatarUrl,
+      })
+      .from(teamMembers)
+      .leftJoin(playerProfiles, eq(teamMembers.userId, playerProfiles.userId))
+      .where(inArray(teamMembers.teamId, teamIds)),
+    eventIds.length > 0
+      ? db
+          .select({ id: events.id, name: events.name, status: events.status, startsAt: events.startsAt })
+          .from(events)
+          .where(and(eq(events.organisationId, organisationId), inArray(events.id, eventIds)))
+      : Promise.resolve([]),
+    eventIds.length > 0
+      ? db
+          .select({ eventId: tournaments.eventId })
+          .from(tournaments)
+          .where(
+            and(
+              eq(tournaments.organisationId, organisationId),
+              inArray(tournaments.eventId, eventIds),
+              inArray(tournaments.status, ["in_progress", "completed"]),
+            ),
+          )
+      : Promise.resolve([]),
+  ]);
+
+  const membersByTeam = new Map<string, Array<Omit<(typeof allMembers)[number], "teamId">>>();
+  for (const row of allMembers) {
+    const { teamId, ...member } = row;
+    let bucket = membersByTeam.get(teamId);
+    if (!bucket) {
+      bucket = [];
+      membersByTeam.set(teamId, bucket);
+    }
+    bucket.push(member);
+  }
+
+  const eventById = new Map(eventRows.map((e) => [e.id, e]));
+  const lockedEventIds = new Set(activeTourneys.map((t) => t.eventId));
+  const now = new Date();
+
+  return teamRows.map((t) => {
+    const members = membersByTeam.get(t.id) ?? [];
+    const captain = members.find((m) => m.userId === t.captainUserId);
+    const ev = t.eventId ? eventById.get(t.eventId) : undefined;
+    const eventLocked = Boolean(
+      t.eventId &&
+        (lockedEventIds.has(t.eventId) ||
+          ev?.status === "in_progress" ||
+          ev?.status === "completed" ||
+          (ev?.startsAt && ev.startsAt <= now)),
+    );
+
+    return {
+      ...t,
+      eventName: ev?.name ?? null,
+      eventLocked,
+      captainName: captain?.displayName || "Captain",
+      captainGamerTag: captain?.gamerTag,
+      members,
+      memberCount: members.length,
+    };
+  });
+}
+
 // List all teams in an organisation with their members and captain
 routes.get("/:organisationId/teams", viewTeams, async (c) => {
   const organisationId = c.get("organisation").id;
@@ -322,46 +408,7 @@ routes.get("/:organisationId/teams", viewTeams, async (c) => {
     .where(eq(teams.organisationId, organisationId))
     .orderBy(desc(teams.createdAt));
 
-  const enrichedTeams = await Promise.all(
-    orgTeams.map(async (t) => {
-      const members = await db
-        .select({
-          id: teamMembers.id,
-          userId: teamMembers.userId,
-          role: teamMembers.role,
-          joinedAt: teamMembers.joinedAt,
-          displayName: playerProfiles.displayName,
-          gamerTag: playerProfiles.gamerTag,
-          avatarUrl: playerProfiles.avatarUrl,
-        })
-        .from(teamMembers)
-        .leftJoin(playerProfiles, eq(teamMembers.userId, playerProfiles.userId))
-        .where(eq(teamMembers.teamId, t.id));
-
-      const captain = members.find((m) => m.userId === t.captainUserId);
-      let eventName: string | null = null;
-      if (t.eventId) {
-        const [ev] = await db
-          .select({ name: events.name })
-          .from(events)
-          .where(eq(events.id, t.eventId))
-          .limit(1);
-        eventName = ev?.name || null;
-      }
-      const eventLocked = await isTeamEventLocked(organisationId, t.eventId);
-
-      return {
-        ...t,
-        eventName,
-        eventLocked,
-        captainName: captain?.displayName || "Captain",
-        captainGamerTag: captain?.gamerTag,
-        members,
-        memberCount: members.length,
-      };
-    }),
-  );
-
+  const enrichedTeams = await batchEnrichTeams(organisationId, orgTeams);
   return c.json({ teams: enrichedTeams });
 });
 
@@ -394,42 +441,10 @@ routes.get("/:organisationId/my-teams", viewTeams, async (c) => {
     .where(inArray(teams.id, teamIds))
     .orderBy(desc(teams.createdAt));
 
-  const enriched = await Promise.all(
-    userTeams.map(async (t) => {
-      const members = await db
-        .select({
-          id: teamMembers.id,
-          userId: teamMembers.userId,
-          role: teamMembers.role,
-          joinedAt: teamMembers.joinedAt,
-          displayName: playerProfiles.displayName,
-          gamerTag: playerProfiles.gamerTag,
-          avatarUrl: playerProfiles.avatarUrl,
-        })
-        .from(teamMembers)
-        .leftJoin(playerProfiles, eq(teamMembers.userId, playerProfiles.userId))
-        .where(eq(teamMembers.teamId, t.id));
-
-      let eventName: string | null = null;
-      if (t.eventId) {
-        const [ev] = await db
-          .select({ name: events.name })
-          .from(events)
-          .where(eq(events.id, t.eventId))
-          .limit(1);
-        eventName = ev?.name || null;
-      }
-      const eventLocked = await isTeamEventLocked(organisationId, t.eventId);
-
-      return {
-        ...t,
-        eventName,
-        eventLocked,
-        isCaptain: t.captainUserId === session.user.id,
-        members,
-      };
-    }),
-  );
+  const enriched = (await batchEnrichTeams(organisationId, userTeams)).map((t) => ({
+    ...t,
+    isCaptain: t.captainUserId === session.user.id,
+  }));
 
   return c.json({ teams: enriched });
 });
