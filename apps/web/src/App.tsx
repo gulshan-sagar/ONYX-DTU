@@ -247,6 +247,8 @@ function App() {
     return false;
   });
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
+  const mobileMoreRef = useRef<HTMLDivElement>(null);
   const [orgMenuOpen, setOrgMenuOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [notificationsList, setNotificationsList] = useState<OnyxNotification[]>(() => getNotifications());
@@ -392,12 +394,16 @@ function App() {
       if (orgMenuOpen && orgMenuRef.current && !orgMenuRef.current.contains(target)) {
         setOrgMenuOpen(false);
       }
+      if (mobileMoreOpen && mobileMoreRef.current && !mobileMoreRef.current.contains(target)) {
+        setMobileMoreOpen(false);
+      }
     };
 
     const handleEscKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         setSearchOpen(false);
         setProfileMenuOpen(false);
+        setMobileMoreOpen(false);
         setNotificationsOpen(false);
         setOrgMenuOpen(false);
       }
@@ -1041,6 +1047,7 @@ function App() {
                 onClick={() => {
                   soundFX.playClick();
                   setSearchOpen((v) => !v);
+                  setMobileMoreOpen(false);
                   setNotificationsOpen(false);
                   setProfileMenuOpen(false);
                 }}
@@ -1049,10 +1056,97 @@ function App() {
               </button>
             </div>
 
-            {/* Contact Directorate Button */}
+            {/* Mobile Borderless Overflow Chevron (contains Contact, Themes, Sound & Appearance) */}
+            <div className="relative md:hidden" ref={mobileMoreRef}>
+              <button
+                type="button"
+                aria-label="More quick actions"
+                aria-expanded={mobileMoreOpen}
+                onClick={() => {
+                  soundFX.playClick();
+                  setMobileMoreOpen((v) => !v);
+                  setSearchOpen(false);
+                  setNotificationsOpen(false);
+                  setProfileMenuOpen(false);
+                }}
+                className="flex items-center justify-center w-8 h-8 border-0 bg-transparent text-[var(--onyx-text-secondary)] hover:text-[var(--onyx-text-primary)] transition cursor-pointer"
+              >
+                <ChevronDown
+                  size={17}
+                  className={`transition-transform duration-200 ${mobileMoreOpen ? "rotate-180 text-[var(--onyx-accent)]" : ""}`}
+                />
+              </button>
+              {mobileMoreOpen && (
+                <div className="onyx-floating-menu right-0 top-[calc(100%+10px)] w-52 p-2 space-y-1 z-50">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      soundFX.playClick();
+                      setMobileMoreOpen(false);
+                      setContactModalOpen(true);
+                    }}
+                  >
+                    <Phone size={14} /> Contact Directorate
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      soundFX.playClick();
+                      setMobileMoreOpen(false);
+                      setThemeModalOpen(true);
+                    }}
+                  >
+                    <Palette size={14} /> Visual Themes
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = soundFX.toggleMute();
+                      setSfxMuted(next);
+                      if (!next) soundFX.playVictory();
+                      setMobileMoreOpen(false);
+                    }}
+                  >
+                    {sfxMuted ? <VolumeX size={14} /> : <Volume2 size={14} />}
+                    {sfxMuted ? "Unmute Sound FX" : "Mute Sound FX"}
+                  </button>
+                  <div className="pt-1 mt-1 border-t border-[var(--onyx-border)] flex items-center justify-between px-2 py-1">
+                    <span className="text-[10px] font-mono uppercase tracking-wider text-[var(--onyx-text-muted)]">Mode</span>
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        aria-label="Light mode"
+                        onClick={() => { soundFX.playClick(); setAppearance("light"); }}
+                        className={`p-1.5 rounded-lg border-0 bg-transparent cursor-pointer ${appearance === "light" ? "text-[var(--onyx-accent)]" : "text-[var(--onyx-text-muted)]"}`}
+                      >
+                        <Sun size={13} />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="Dark mode"
+                        onClick={() => { soundFX.playClick(); setAppearance("dark"); }}
+                        className={`p-1.5 rounded-lg border-0 bg-transparent cursor-pointer ${appearance === "dark" ? "text-[var(--onyx-accent)]" : "text-[var(--onyx-text-muted)]"}`}
+                      >
+                        <Moon size={13} />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="System mode"
+                        onClick={() => { soundFX.playClick(); setAppearance("system"); }}
+                        className={`p-1.5 rounded-lg border-0 bg-transparent cursor-pointer ${appearance === "system" ? "text-[var(--onyx-accent)]" : "text-[var(--onyx-text-muted)]"}`}
+                      >
+                        <Laptop size={13} />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Contact Directorate Button (desktop only) */}
             <button
               type="button"
-              className="onyx-icon-btn"
+              className="onyx-icon-btn hidden md:inline-flex"
               title="Contact Us & DTU Directorate (WhatsApp / Instagram / Helplines)"
               aria-label="Contact DTU Esports Directorate"
               onClick={() => {
@@ -1103,9 +1197,9 @@ function App() {
               </button>
             </div>
 
-            {/* Visual Theme Selector Button */}
+            {/* Visual Theme Selector Button (desktop only) */}
             <button
-              className="onyx-icon-btn"
+              className="onyx-icon-btn hidden md:inline-flex"
               aria-label="Change visual theme"
               title={`Active Arena Theme: ${config.name} (Click to customize)`}
               onClick={() => {
@@ -1116,9 +1210,9 @@ function App() {
               <Palette size={15} />
             </button>
 
-            {/* Audio Sound FX Mute Toggle */}
+            {/* Audio Sound FX Mute Toggle (desktop only) */}
             <button
-              className={`onyx-icon-btn ${sfxMuted ? "opacity-40" : "text-[var(--onyx-highlight)]"}`}
+              className={`onyx-icon-btn hidden md:inline-flex ${sfxMuted ? "opacity-40" : "text-[var(--onyx-highlight)]"}`}
               aria-label={sfxMuted ? "Unmute esports sound effects" : "Mute esports sound effects"}
               title={sfxMuted ? "Esports Sound FX: Muted" : "Esports Sound FX: Active"}
               onClick={() => {
