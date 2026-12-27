@@ -497,6 +497,8 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
             xbox: typeof ga.xbox === "string" ? ga.xbox : "",
             discord: typeof ga.discord === "string" ? ga.discord : "",
             riot: typeof ga.riot === "string" ? ga.riot : "",
+            department: typeof ga.department === "string" ? ga.department : "",
+            batchYear: typeof ga.batchYear === "string" ? ga.batchYear : "",
           });
           setInitialGamingAccounts(loadedAccounts);
           setSteamId(loadedAccounts.steam || "");
@@ -504,6 +506,8 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
           setXboxGamertag(loadedAccounts.xbox || "");
           setDiscordTag(loadedAccounts.discord || "");
           setRiotId(loadedAccounts.riot || "");
+          if (loadedAccounts.department) setDepartment(loadedAccounts.department);
+          if (loadedAccounts.batchYear) setBatchYear(loadedAccounts.batchYear);
         } else if (meData.user) {
           setInitialGamingAccounts({});
           setPlayerDisplayName(meData.user.name || "");
@@ -604,6 +608,8 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
         xbox: xboxGamertag,
         discord: discordTag,
         riot: riotId,
+        department,
+        batchYear,
       };
       const gamingAccounts = buildGamingAccountsPatch(currentAccounts, initialGamingAccounts);
 
