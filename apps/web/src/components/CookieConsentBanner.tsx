@@ -96,7 +96,16 @@ export function CookieConsentBanner({ onOpenPrivacy }: CookieConsentBannerProps)
 
         <p className="text-xs text-zinc-300 leading-relaxed mb-4">
           ONYX DTU uses essential cookies for secure authentication and optional telemetry to improve tournament
-          matchmaking and leaderboard calibration.
+          matchmaking and leaderboard calibration.{" "}
+          {onOpenPrivacy && (
+            <button
+              type="button"
+              onClick={onOpenPrivacy}
+              className="underline underline-offset-2 text-white hover:text-[#FF263F] transition bg-transparent border-0 p-0 cursor-pointer"
+            >
+              Privacy Policy
+            </button>
+          )}
         </p>
 
         {showPreferences && (

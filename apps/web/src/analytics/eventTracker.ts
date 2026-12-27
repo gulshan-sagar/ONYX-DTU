@@ -21,7 +21,19 @@ export interface EventPayload {
   [key: string]: string | number | boolean | null | undefined;
 }
 
+export function hasAnalyticsConsent(): boolean {
+  try {
+    const raw = localStorage.getItem("onyx_cookie_consent");
+    if (!raw) return false;
+    const parsed = JSON.parse(raw);
+    return Boolean(parsed && parsed.analytics === true);
+  } catch {
+    return false;
+  }
+}
+
 export function trackEvent(name: OnyxEventName, payload: EventPayload = {}): void {
+  if (!hasAnalyticsConsent()) return;
   try {
     const timestamp = new Date().toISOString();
     const eventData = {

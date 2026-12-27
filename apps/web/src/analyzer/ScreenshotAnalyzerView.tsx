@@ -287,18 +287,26 @@ export function ScreenshotAnalyzerView({
       setSyncing(true);
       setError(null);
 
-      // Call API endpoint
-      const res = await fetch(`${apiUrl}/api/organisations/${organisationId}/analyzer/verify-match`, {
+      // Queue submission for real referee verification (Trade-Off #1 resolved)
+      const res = await fetch(`${apiUrl}/api/organisations/${organisationId}/analytics/match-submissions`, {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           game: analyzedData.game,
-          winnerName: analyzedData.winnerName,
-          opponentName: analyzedData.opponentName,
-          playerScore: analyzedData.playerScore,
-          opponentScore: analyzedData.opponentScore,
-          matchProof: `GEMMA4-PROVEN-${Math.random().toString(36).substring(2, 10).toUpperCase()}`,
+          matchId: selectedTournamentFixture !== "none" ? selectedTournamentFixture : undefined,
+          reportedScore: {
+            winnerName: analyzedData.winnerName,
+            opponentName: analyzedData.opponentName,
+            playerScore: analyzedData.playerScore,
+            opponentScore: analyzedData.opponentScore,
+          },
+          aiSummary: {
+            gameTitle: analyzedData.gameTitle,
+            suggestedDeltaRating: analyzedData.deltaRating,
+            isWinner: analyzedData.isWinner,
+          },
+          notes: "Submitted via AI Match Analyzer for referee review.",
         }),
       });
 
@@ -306,61 +314,28 @@ export function ScreenshotAnalyzerView({
         const errBody = await res.json().catch(() => null);
         setError(
           (errBody && typeof errBody.error === "string" && errBody.error) ||
-            "Match verification failed. Please submit official scores via Matches.",
+            "Could not submit match result for referee review.",
         );
         return;
       }
 
       const data = await res.json();
 
-      // Update custom leaderboard store
-      applyCustomRatingToLeaderboard(
-        currentUserName,
-        analyzedData.game,
-        analyzedData.newRating,
-        analyzedData.deltaRating,
-        analyzedData.isWinner,
-        currentUserAvatar || (typeof window !== "undefined" && localStorage.getItem("onyx_current_avatar")) || null
-      );
-
       soundFX.playVictory();
 
-      // Trigger interactive in-app notification
       addNotification({
         type: "match_verified",
-        title: "Match Verified & Elo Calibrated",
-        message: `${analyzedData.winnerName} defeated ${analyzedData.opponentName} in ${analyzedData.gameTitle} (${analyzedData.playerScore}-${analyzedData.opponentScore}). +${analyzedData.deltaRating} ELO calibrated.`,
-        actionPage: "Leaderboard",
-        actionLabel: "View Leaderboard",
+        title: "Submitted for Referee Review",
+        message: `${analyzedData.winnerName} vs ${analyzedData.opponentName} (${analyzedData.playerScore}-${analyzedData.opponentScore}) has been queued for referee verification.`,
+        actionPage: "Matches",
+        actionLabel: "View Matches",
       });
-
-      // Advance Bracket Match if attached
-      if (selectedTournamentFixture !== "none") {
-        window.dispatchEvent(
-          new CustomEvent("onyx_tournament_match_advanced", {
-            detail: {
-              fixtureId: selectedTournamentFixture,
-              winner: analyzedData.winnerName,
-              score: `${analyzedData.playerScore} - ${analyzedData.opponentScore}`,
-              game: analyzedData.game,
-            },
-          })
-        );
-        addNotification({
-          type: "match_call",
-          title: "Tournament Bracket Advanced",
-          message: `Official Bracket fixture updated: ${analyzedData.winnerName} advanced to next round!`,
-          actionPage: "Tournaments",
-          actionLabel: "View Bracket",
-        });
-      }
-
       setSyncResult({
-        oldRating: (data && data.oldRating) || analyzedData.newRating - analyzedData.deltaRating,
-        newRating: (data && data.newRating) || analyzedData.newRating,
-        deltaRating: (data && data.deltaRating) || analyzedData.deltaRating,
-        totalWins: (data && data.totalWins) || 8,
-        matchId: (data && data.matchId) || `GEMMA-${Date.now().toString().slice(-6)}`,
+        oldRating: analyzedData.newRating - analyzedData.deltaRating,
+        newRating: analyzedData.newRating - analyzedData.deltaRating,
+        deltaRating: 0,
+        totalWins: 0,
+        matchId: data?.submission?.id || "pending-review",
       });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Sync error occurred");
@@ -1170,12 +1145,12 @@ export function ScreenshotAnalyzerView({
                         {syncing ? (
                           <>
                             <RefreshCw className="w-4 h-4 animate-spin" />
-                            Updating Leaderboard Rating...
+                            Submitting for Referee Review...
                           </>
                         ) : (
                           <>
                             <TrendingUp className="w-4 h-4" />
-                            Confirm & Update My Rating (+{analyzedData.deltaRating} ELO)
+                            Submit for Referee Verification
                           </>
                         )}
                       </button>
