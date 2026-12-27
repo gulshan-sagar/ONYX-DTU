@@ -4,7 +4,6 @@ import {
   Mail,
   MessageSquare,
   Instagram,
-  MapPin,
   X,
   ExternalLink,
   ShieldCheck,
@@ -161,24 +160,9 @@ export function ContactModal({
     <div
       className="onyx-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4"
       onClick={(e) => e.target === e.currentTarget && onClose()}
-      style={{
-        backgroundColor: "rgba(4, 7, 12, 0.50)",
-        backdropFilter: "blur(12px) saturate(140%)",
-        WebkitBackdropFilter: "blur(12px) saturate(140%)",
-      }}
     >
       <div
         className="onyx-modal-panel onyx-tactile-scroll w-full max-w-2xl max-h-[90vh] overflow-y-auto p-5 sm:p-7 space-y-6 rounded-3xl"
-        style={{
-          background: "linear-gradient(165deg, rgba(255, 255, 255, 0.10) 0%, rgba(16, 25, 38, 0.36) 45%, rgba(10, 16, 26, 0.28) 100%)",
-          borderColor: "rgba(255, 255, 255, 0.22)",
-          borderWidth: "1px",
-          borderStyle: "solid",
-          backdropFilter: "blur(24px) saturate(190%)",
-          WebkitBackdropFilter: "blur(24px) saturate(190%)",
-          boxShadow:
-            "0 24px 64px -10px rgba(0, 0, 0, 0.70), 0 0 32px var(--theme-glow, rgba(255, 38, 63, 0.20)), inset 0 1.5px 1.5px rgba(255, 255, 255, 0.28), inset 0 -1.5px 2px rgba(0, 0, 0, 0.45)",
-        }}
       >
         {/* Modal Header */}
         <div
@@ -260,14 +244,12 @@ export function ContactModal({
         {/* Admin & Owner Directorate Control Bar */}
         {canManage && (
           <div
-            className="p-4 rounded-2xl border flex flex-wrap items-center justify-between gap-3 shadow-md"
+            className="p-4 rounded-2xl border flex flex-wrap items-center justify-between gap-3"
             style={{
-              background: "linear-gradient(180deg, rgba(0, 0, 0, 0.16) 0%, rgba(198, 182, 144, 0.12) 100%)",
+              background: "linear-gradient(180deg, rgba(0, 0, 0, 0.16) 0%, rgba(198, 182, 144, 0.10) 65%, rgba(198, 182, 144, 0.18) 100%)",
               borderColor: "rgba(198, 182, 144, 0.42)",
-              backdropFilter: "blur(24px) saturate(190%)",
-              WebkitBackdropFilter: "blur(24px) saturate(190%)",
               boxShadow:
-                "0 8px 24px -4px rgba(0, 0, 0, 0.45), 0 0 20px rgba(198, 182, 144, 0.18), inset 0 1.5px 1.5px rgba(255, 255, 255, 0.25)",
+                "inset 0 2px 6px rgba(0, 0, 0, 0.28), inset 0 -1px 0.5px rgba(255, 255, 255, 0.22), inset 0 -2px 10px rgba(198, 182, 144, 0.24)",
             }}
           >
             <div className="flex items-center gap-3">
@@ -387,16 +369,14 @@ export function ContactModal({
           </div>
         )}
 
-        {/* Official Platform Email Banner (Floating Liquid Glass) */}
+        {/* Official Platform Email Banner (Recessed Liquid Glass) */}
         <div
-          className="p-4 sm:p-5 rounded-2xl border flex flex-wrap items-center justify-between gap-3 shadow-md transition-all duration-300 hover:-translate-y-0.5"
+          className="p-4 sm:p-5 rounded-2xl border flex flex-wrap items-center justify-between gap-3 transition-all duration-300 hover:-translate-y-0.5"
           style={{
-            background: "linear-gradient(180deg, rgba(0, 0, 0, 0.16) 0%, rgba(255, 38, 63, 0.12) 100%)",
-            borderColor: "rgba(255, 38, 63, 0.38)",
-            backdropFilter: "blur(24px) saturate(190%)",
-            WebkitBackdropFilter: "blur(24px) saturate(190%)",
+            background: "linear-gradient(180deg, rgba(0, 0, 0, 0.16) 0%, rgba(255, 38, 63, 0.10) 65%, rgba(255, 38, 63, 0.18) 100%)",
+            borderColor: "rgba(255, 38, 63, 0.42)",
             boxShadow:
-              "0 8px 24px -4px rgba(0, 0, 0, 0.45), 0 0 20px var(--theme-glow, rgba(255, 38, 63, 0.18)), inset 0 1.5px 1.5px rgba(255, 255, 255, 0.24)",
+              "inset 0 2px 6px rgba(0, 0, 0, 0.28), inset 0 -1px 0.5px rgba(255, 255, 255, 0.22), inset 0 -2px 10px rgba(255, 38, 63, 0.26)",
           }}
         >
           <div className="flex items-center gap-3.5">
@@ -452,14 +432,12 @@ export function ContactModal({
             target="_blank"
             rel="noopener noreferrer"
             onClick={() => soundFX.playClick()}
-            className="p-4 rounded-2xl border transition-all duration-300 hover:-translate-y-1 hover:shadow-xl group flex items-center justify-between"
+            className="p-4 rounded-2xl border transition-all duration-300 hover:-translate-y-1 group flex items-center justify-between"
             style={{
-              background: "linear-gradient(180deg, rgba(0, 0, 0, 0.16) 0%, rgba(16, 185, 129, 0.12) 100%)",
-              borderColor: "rgba(16, 185, 129, 0.38)",
-              backdropFilter: "blur(24px) saturate(190%)",
-              WebkitBackdropFilter: "blur(24px) saturate(190%)",
+              background: "linear-gradient(180deg, rgba(0, 0, 0, 0.16) 0%, rgba(16, 185, 129, 0.10) 65%, rgba(16, 185, 129, 0.18) 100%)",
+              borderColor: "rgba(16, 185, 129, 0.42)",
               boxShadow:
-                "0 8px 24px -4px rgba(0, 0, 0, 0.45), 0 0 18px rgba(16, 185, 129, 0.18), inset 0 1.5px 1.5px rgba(255, 255, 255, 0.22)",
+                "inset 0 2px 6px rgba(0, 0, 0, 0.28), inset 0 -1px 0.5px rgba(255, 255, 255, 0.22), inset 0 -2px 10px rgba(16, 185, 129, 0.26)",
             }}
           >
             <div className="flex items-center gap-3">
@@ -477,7 +455,7 @@ export function ContactModal({
                   Official WhatsApp Community
                 </strong>
                 <span className="text-[11px] block font-medium text-emerald-200/90 mt-0.5">
-                  500+ DTU Competitors & Announcements
+                  DTU Competitors & Announcements
                 </span>
               </div>
             </div>
@@ -490,14 +468,12 @@ export function ContactModal({
             target="_blank"
             rel="noopener noreferrer"
             onClick={() => soundFX.playClick()}
-            className="p-4 rounded-2xl border transition-all duration-300 hover:-translate-y-1 hover:shadow-xl group flex items-center justify-between"
+            className="p-4 rounded-2xl border transition-all duration-300 hover:-translate-y-1 group flex items-center justify-between"
             style={{
-              background: "linear-gradient(180deg, rgba(0, 0, 0, 0.16) 0%, rgba(236, 72, 153, 0.12) 100%)",
-              borderColor: "rgba(236, 72, 153, 0.38)",
-              backdropFilter: "blur(24px) saturate(190%)",
-              WebkitBackdropFilter: "blur(24px) saturate(190%)",
+              background: "linear-gradient(180deg, rgba(0, 0, 0, 0.16) 0%, rgba(236, 72, 153, 0.10) 65%, rgba(236, 72, 153, 0.18) 100%)",
+              borderColor: "rgba(236, 72, 153, 0.42)",
               boxShadow:
-                "0 8px 24px -4px rgba(0, 0, 0, 0.45), 0 0 18px rgba(236, 72, 153, 0.18), inset 0 1.5px 1.5px rgba(255, 255, 255, 0.22)",
+                "inset 0 2px 6px rgba(0, 0, 0, 0.28), inset 0 -1px 0.5px rgba(255, 255, 255, 0.22), inset 0 -2px 10px rgba(236, 72, 153, 0.26)",
             }}
           >
             <div className="flex items-center gap-3">
@@ -891,49 +867,15 @@ export function ContactModal({
           )}
         </div>
 
-        {/* Campus Venue Location (Floating Glass) */}
-        <div
-          className="p-4 sm:p-4.5 rounded-2xl border flex items-start gap-3.5 shadow-md"
-          style={{
-            background: "linear-gradient(180deg, rgba(0, 0, 0, 0.16) 0%, rgba(255, 255, 255, 0.04) 100%)",
-            borderColor: "rgba(255, 255, 255, 0.14)",
-            backdropFilter: "blur(24px) saturate(190%)",
-            WebkitBackdropFilter: "blur(24px) saturate(190%)",
-            boxShadow:
-              "0 8px 24px -4px rgba(0, 0, 0, 0.40), 0 0 16px var(--theme-glow, rgba(255, 38, 63, 0.10)), inset 0 1.5px 1.5px rgba(255, 255, 255, 0.22)",
-          }}
-        >
-          <div
-            className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border mt-0.5 shadow-inner"
-            style={{
-              background: "linear-gradient(135deg, rgba(255, 38, 63, 0.25) 0%, rgba(255, 38, 63, 0.10) 100%)",
-              borderColor: "rgba(255, 38, 63, 0.45)",
-              color: "#ff4d64",
-            }}
-          >
-            <MapPin className="w-4 h-4" />
-          </div>
-          <div className="text-xs">
-            <strong className="block font-bold text-white tracking-wide">
-              Campus LAN & Finals Arena Venue
-            </strong>
-            <p className="mt-1 leading-relaxed font-medium text-neutral-300">
-              Academic Block 4, Ground Floor Esports Lab & Station Arena, Delhi Technological University (DTU), Shahbad Daulatpur, Main Bawana Road, Delhi 110042.
-            </p>
-          </div>
-        </div>
-
-        {/* Quick Query Dispatch Form (Floating Frosted Glass) */}
+        {/* Quick Query Dispatch Form (Recessed Liquid Glass) */}
         <form
           onSubmit={handleSubmitInquiry}
-          className="p-4 sm:p-5 rounded-2xl border space-y-4 shadow-md"
+          className="p-4 sm:p-5 rounded-2xl border space-y-4"
           style={{
-            background: "linear-gradient(180deg, rgba(0, 0, 0, 0.16) 0%, rgba(255, 255, 255, 0.04) 100%)",
-            borderColor: "rgba(255, 255, 255, 0.14)",
-            backdropFilter: "blur(24px) saturate(190%)",
-            WebkitBackdropFilter: "blur(24px) saturate(190%)",
+            background: "linear-gradient(180deg, rgba(0, 0, 0, 0.16) 0%, rgba(255, 255, 255, 0.04) 65%, rgba(255, 255, 255, 0.08) 100%)",
+            borderColor: "rgba(255, 255, 255, 0.16)",
             boxShadow:
-              "0 8px 24px -4px rgba(0, 0, 0, 0.40), 0 0 20px var(--theme-glow, rgba(255, 38, 63, 0.10)), inset 0 1.5px 1.5px rgba(255, 255, 255, 0.22)",
+              "inset 0 2px 6px rgba(0, 0, 0, 0.28), inset 0 -1px 0.5px rgba(255, 255, 255, 0.18)",
           }}
         >
           <div className="flex items-center justify-between">
