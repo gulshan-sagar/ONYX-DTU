@@ -2156,11 +2156,21 @@ html, body {
 [data-appearance="light"] .org-popover,
 [data-appearance="light"] .notification-popover,
 [data-appearance="light"] .top-popover {
-  background: linear-gradient(165deg, rgba(255, 255, 255, 0.94) 0%, rgba(246, 249, 253, 0.90) 100%) !important;
-  border: 1px solid rgba(255, 255, 255, 0.90) !important;
-  box-shadow: 0 24px 60px -10px rgba(120, 135, 165, 0.22),
-              0 0 24px var(--theme-glow, rgba(255, 38, 63, 0.12)),
-              inset 0 1.5px 2px rgba(255, 255, 255, 1) !important;
+  background: linear-gradient(
+    180deg,
+    rgba(241, 245, 249, 0.88) 0%,
+    rgba(255, 255, 255, 0.92) 55%,
+    rgba(255, 255, 255, 0.96) 100%
+  ) !important;
+  border: 1px solid rgba(255, 255, 255, 0.94) !important;
+  backdrop-filter: blur(36px) saturate(200%) !important;
+  -webkit-backdrop-filter: blur(36px) saturate(200%) !important;
+  box-shadow:
+    0 24px 60px -10px rgba(15, 23, 42, 0.18),
+    0 0 24px -6px var(--theme-glow, rgba(255, 38, 63, 0.12)),
+    inset 0 2px 5px rgba(15, 23, 42, 0.06),
+    inset 0 -1px 0.5px rgba(255, 255, 255, 0.96),
+    inset 0 -2px 10px color-mix(in srgb, var(--onyx-accent) 12%, transparent) !important;
 }
 
 /* Specific Organisation Dropdown Popover matching Profile Menu and Global Search */

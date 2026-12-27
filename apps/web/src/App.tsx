@@ -936,11 +936,22 @@ function App() {
                       <button
                         key={m.id}
                         type="button"
-                        className={`w-full text-left p-2.5 rounded-xl text-xs flex items-center justify-between transition cursor-pointer ${
+                        className={`w-full text-left p-2.5 rounded-2xl text-xs flex items-center justify-between transition cursor-pointer ${
                           m.organisationId === currentOrgId
-                            ? "bg-[var(--onyx-accent-bg)] text-[var(--onyx-accent)] font-semibold border border-[var(--theme-border)] shadow-sm"
-                            : "text-[var(--onyx-text-secondary)] hover:text-[var(--onyx-text-primary)] hover:bg-[var(--onyx-bg-elevated)] border border-transparent"
+                            ? "text-[var(--onyx-accent)] font-semibold"
+                            : "text-[var(--onyx-text-secondary)] hover:text-[var(--onyx-text-primary)] border border-transparent"
                         }`}
+                        style={
+                          m.organisationId === currentOrgId
+                            ? {
+                                background:
+                                  "linear-gradient(180deg, color-mix(in srgb, var(--onyx-accent) 10%, transparent) 0%, color-mix(in srgb, var(--onyx-accent) 18%, transparent) 100%)",
+                                border: "1px solid color-mix(in srgb, var(--onyx-accent) 42%, transparent)",
+                                boxShadow:
+                                  "inset 0 2px 5px color-mix(in srgb, var(--onyx-accent) 14%, transparent), inset 0 -1px 0.5px rgba(255,255,255,0.45)",
+                              }
+                            : undefined
+                        }
                         onClick={() => {
                           soundFX.playClick();
                           setSelectedOrgId(m.organisationId);
