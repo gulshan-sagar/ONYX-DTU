@@ -468,15 +468,15 @@
 /* Floating menus */
 .floating-menu, .top-popover, .profile-popover, .org-popover, .notification-popover {
   position: absolute; z-index: 100;
-  background: linear-gradient(165deg, rgba(18, 26, 40, 0.90) 0%, rgba(12, 18, 28, 0.86) 100%) !important;
-  border: 1px solid rgba(255, 255, 255, 0.16) !important;
-  border-radius: 20px;
-  backdrop-filter: blur(24px) saturate(190%) !important;
-  -webkit-backdrop-filter: blur(24px) saturate(190%) !important;
-  box-shadow: 0 24px 60px -10px rgba(0, 0, 0, 0.75),
-              0 0 24px var(--theme-glow, rgba(255, 38, 63, 0.18)),
-              inset 0 1.5px 1.5px rgba(255, 255, 255, 0.28),
-              inset 0 -1.5px 2px rgba(0, 0, 0, 0.45) !important;
+  background: linear-gradient(165deg, rgba(14, 22, 34, 0.56) 0%, rgba(8, 13, 21, 0.46) 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  border-radius: 22px;
+  backdrop-filter: blur(32px) saturate(210%) !important;
+  -webkit-backdrop-filter: blur(32px) saturate(210%) !important;
+  box-shadow: 0 24px 60px -10px rgba(0, 0, 0, 0.68),
+              0 0 22px var(--theme-glow, rgba(255, 38, 63, 0.12)),
+              inset 0 1px 0.5px rgba(255, 255, 255, 0.20),
+              inset 0 -1px 1.5px rgba(0, 0, 0, 0.35) !important;
   color: var(--onyx-text-primary);
 }
 [data-appearance="light"] .floating-menu,
@@ -484,24 +484,31 @@
 [data-appearance="light"] .profile-popover,
 [data-appearance="light"] .org-popover,
 [data-appearance="light"] .notification-popover {
-  background: linear-gradient(165deg, rgba(255, 255, 255, 0.94) 0%, rgba(246, 249, 253, 0.90) 100%) !important;
+  background: linear-gradient(165deg, rgba(255, 255, 255, 0.80) 0%, rgba(244, 247, 252, 0.68) 100%) !important;
   border: 1px solid rgba(255, 255, 255, 0.90) !important;
-  box-shadow: 0 24px 60px -10px rgba(120, 135, 165, 0.22),
-              0 0 24px var(--theme-glow, rgba(255, 38, 63, 0.12)),
+  box-shadow: 0 24px 60px -10px rgba(120, 135, 165, 0.20),
+              0 0 22px var(--theme-glow, rgba(255, 38, 63, 0.10)),
               inset 0 1.5px 2px rgba(255, 255, 255, 1) !important;
 }
 .org-popover { top: calc(100% + 8px); left: 0; right: 0; padding: 12px; }
 .org-popover strong { font-size: 12px; }
 .org-popover p { font-size: 11px; line-height: 1.5; color: var(--onyx-text-secondary); margin: 6px 0 10px; }
 .profile-popover > button {
-  width: 100%; display: flex; align-items: center; gap: 8px; padding: 8px;
-  border: 0; border-radius: var(--onyx-radius-sm); background: transparent;
+  width: 100%; display: flex; align-items: center; gap: 8px; padding: 9px 12px;
+  border: 1px solid transparent; border-radius: 9999px; background: transparent;
   color: var(--onyx-text-secondary); font-size: 10px; text-align: left; cursor: pointer;
-  transition: background var(--onyx-duration-micro);
+  transition: background var(--onyx-duration-micro), border-color var(--onyx-duration-micro), box-shadow var(--onyx-duration-micro);
 }
-.org-popover button:hover, .profile-popover > button:hover { background: rgba(255, 255, 255, 0.08); }
+.org-popover button:hover, .profile-popover > button:hover {
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.12) 0%, rgba(255, 255, 255, 0.06) 100%);
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 1.5px 4px rgba(0, 0, 0, 0.22), inset 0 -1px 0 rgba(255, 255, 255, 0.12);
+}
 [data-appearance="light"] .org-popover button:hover,
-[data-appearance="light"] .profile-popover > button:hover { background: rgba(0, 0, 0, 0.05); }
+[data-appearance="light"] .profile-popover > button:hover {
+  background: rgba(15, 23, 42, 0.04);
+  border-color: rgba(255, 255, 255, 0.80);
+}
 .profile-popover { right: 0; top: calc(100% + 10px); width: 240px; padding: 10px; }
 .popover-user {
   display: flex; align-items: center; gap: 10px;
@@ -1285,7 +1292,7 @@ footer span:first-child,
    Final visual overrides for profile, notifications, global search and hero.
    ========================================================================= */
 
-/* Shared translucent glass surface: profile menu, notifications, search and org menu. */
+/* Shared translucent liquid glass surface: profile menu, notifications, search and org menu. */
 .onyx-floating-menu,
 .profile-popover,
 .org-popover,
@@ -1293,20 +1300,16 @@ footer span:first-child,
 .top-popover,
 .onyx-search-dialog-panel,
 .onyx-search-popover {
-  background:
-    linear-gradient(135deg, rgba(255, 255, 255, 0.105) 0%, rgba(255, 255, 255, 0.035) 38%, transparent 68%),
-    linear-gradient(160deg, rgba(18, 28, 43, 0.70) 0%, rgba(10, 16, 26, 0.62) 100%) !important;
-  border: 1px solid rgba(226, 236, 255, 0.22) !important;
-  border-radius: 20px !important;
-  backdrop-filter: blur(24px) saturate(185%) contrast(106%) !important;
-  -webkit-backdrop-filter: blur(24px) saturate(185%) contrast(106%) !important;
+  background: linear-gradient(165deg, rgba(14, 22, 34, 0.56) 0%, rgba(8, 13, 21, 0.46) 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  border-radius: 22px !important;
+  backdrop-filter: blur(32px) saturate(210%) !important;
+  -webkit-backdrop-filter: blur(32px) saturate(210%) !important;
   box-shadow:
-    0 26px 68px -14px rgba(0, 0, 0, 0.76),
-    0 0 26px -4px var(--theme-glow, rgba(255, 38, 63, 0.20)),
-    0 0 0 1px rgba(255, 255, 255, 0.045),
-    inset 0 1.5px 1.5px rgba(255, 255, 255, 0.42),
-    inset 1px 0 1.5px rgba(255, 255, 255, 0.19),
-    inset 0 -1.5px 2px rgba(0, 0, 0, 0.46) !important;
+    0 24px 60px -10px rgba(0, 0, 0, 0.68),
+    0 0 22px -4px var(--theme-glow, rgba(255, 38, 63, 0.14)),
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.22),
+    inset 0 -1px 1.5px rgba(0, 0, 0, 0.35) !important;
   color: var(--onyx-text-primary);
 }
 
@@ -1317,19 +1320,15 @@ footer span:first-child,
 [data-appearance="light"] .top-popover,
 [data-appearance="light"] .onyx-search-dialog-panel,
 [data-appearance="light"] .onyx-search-popover {
-  background:
-    linear-gradient(135deg, rgba(255, 255, 255, 0.52) 0%, rgba(255, 255, 255, 0.16) 42%, transparent 72%),
-    linear-gradient(160deg, rgba(255, 255, 255, 0.84) 0%, rgba(239, 244, 251, 0.72) 100%) !important;
-  border: 1px solid rgba(255, 255, 255, 0.94) !important;
-  backdrop-filter: blur(24px) saturate(185%) contrast(103%) !important;
-  -webkit-backdrop-filter: blur(24px) saturate(185%) contrast(103%) !important;
+  background: linear-gradient(165deg, rgba(255, 255, 255, 0.80) 0%, rgba(244, 247, 252, 0.68) 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.90) !important;
+  backdrop-filter: blur(32px) saturate(200%) !important;
+  -webkit-backdrop-filter: blur(32px) saturate(200%) !important;
   box-shadow:
-    0 26px 68px -14px rgba(70, 85, 115, 0.24),
-    0 0 24px -5px var(--theme-glow, rgba(255, 38, 63, 0.12)),
-    0 0 0 1px rgba(255, 255, 255, 0.42),
+    0 24px 60px -10px rgba(70, 85, 115, 0.20),
+    0 0 22px -5px var(--theme-glow, rgba(255, 38, 63, 0.10)),
     inset 0 1.5px 2px rgba(255, 255, 255, 1),
-    inset 1px 0 1.5px rgba(255, 255, 255, 0.82),
-    inset 0 -1.5px 2px rgba(145, 160, 185, 0.18) !important;
+    inset 0 -1px 1.5px rgba(145, 160, 185, 0.16) !important;
 }
 
 /* Make the game artwork live inside the hero card and fade into its surface. */

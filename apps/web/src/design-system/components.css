@@ -150,8 +150,6 @@ html, body {
   overflow-x: hidden !important;
   margin: 6px -6px 6px -12px;
   padding: 0 14px 0 12px;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.22) rgba(0, 0, 0, 0.16);
 }
 
 .onyx-sidebar-nav-scroll::-webkit-scrollbar {
@@ -2622,14 +2620,23 @@ tbody tr td {
   .onyx-hero-card { padding: 22px 20px; }
 }
 
-/* === RECESSED LIQUID GLASS SCROLLBAR (Global + All Panels & Modals) ===== */
-*,
-.onyx-sidebar-nav-scroll,
-.onyx-tactile-scroll,
-.onyx-modal-panel,
-.onyx-modal {
-  scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.22) rgba(0, 0, 0, 0.16);
+/* === RECESSED LIQUID GLASS SCROLLBAR (Chrome/Edge + Firefox Fallback) ===== */
+@supports not selector(::-webkit-scrollbar) {
+  *,
+  .onyx-sidebar-nav-scroll,
+  .onyx-tactile-scroll,
+  .onyx-modal-panel,
+  .onyx-modal {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.22) rgba(0, 0, 0, 0.16);
+  }
+  [data-appearance="light"] *,
+  [data-appearance="light"] .onyx-sidebar-nav-scroll,
+  [data-appearance="light"] .onyx-tactile-scroll,
+  [data-appearance="light"] .onyx-modal-panel,
+  [data-appearance="light"] .onyx-modal {
+    scrollbar-color: rgba(15, 23, 42, 0.18) rgba(15, 23, 42, 0.06);
+  }
 }
 
 *::-webkit-scrollbar,
@@ -2701,14 +2708,6 @@ tbody tr td {
   box-shadow:
     0 0 8px color-mix(in srgb, var(--onyx-accent) 35%, transparent),
     inset 0 1px 0 rgba(255, 255, 255, 0.38);
-}
-
-[data-appearance="light"] *,
-[data-appearance="light"] .onyx-sidebar-nav-scroll,
-[data-appearance="light"] .onyx-tactile-scroll,
-[data-appearance="light"] .onyx-modal-panel,
-[data-appearance="light"] .onyx-modal {
-  scrollbar-color: rgba(15, 23, 42, 0.18) rgba(15, 23, 42, 0.06);
 }
 
 [data-appearance="light"] *::-webkit-scrollbar-track,
