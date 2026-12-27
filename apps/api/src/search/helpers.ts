@@ -83,6 +83,7 @@ export function computePlayerScore(
   player: { displayName?: string | null; gamerTag?: string | null; name?: string | null; bio?: string | null }
 ): number {
   const lowerQuery = query.toLowerCase();
+  const handleQuery = lowerQuery.startsWith("@") ? lowerQuery.slice(1) : lowerQuery;
   const dName = (player.displayName || "").toLowerCase();
   const uName = (player.name || "").toLowerCase();
   const gTag = (player.gamerTag || "").toLowerCase();
@@ -90,16 +91,31 @@ export function computePlayerScore(
 
   let score = 0;
 
-  // Exact match
-  if (dName === lowerQuery || gTag === lowerQuery || uName === lowerQuery) {
+  // Exact match (supports optional leading '@' for unique usernames)
+  if (
+    dName === lowerQuery ||
+    gTag === lowerQuery ||
+    (handleQuery && gTag === handleQuery) ||
+    uName === lowerQuery
+  ) {
     score += 100;
   }
   // Starts with match
-  else if (dName.startsWith(lowerQuery) || gTag.startsWith(lowerQuery) || uName.startsWith(lowerQuery)) {
+  else if (
+    dName.startsWith(lowerQuery) ||
+    gTag.startsWith(lowerQuery) ||
+    (handleQuery && gTag.startsWith(handleQuery)) ||
+    uName.startsWith(lowerQuery)
+  ) {
     score += 60;
   }
   // Substring match
-  else if (dName.includes(lowerQuery) || gTag.includes(lowerQuery) || uName.includes(lowerQuery)) {
+  else if (
+    dName.includes(lowerQuery) ||
+    gTag.includes(lowerQuery) ||
+    (handleQuery && gTag.includes(handleQuery)) ||
+    uName.includes(lowerQuery)
+  ) {
     score += 40;
   }
   // Word matches

@@ -296,7 +296,20 @@ export function GlobalSearch({
     if (e.key === "Enter") {
       e.preventDefault();
       if (visibleItems.length > 0) {
-        const itemToExecute = highlightedIndex >= 0 ? visibleItems[highlightedIndex] : visibleItems[0];
+        const raw = searchText.trim().toLowerCase();
+        const handle = raw.startsWith("@") ? raw.slice(1) : raw;
+        const exactPlayer =
+          handle.length > 0
+            ? playersResult.find(
+                (p) => (p.gamerTag || "").toLowerCase() === handle || (p.gamerTag || "").toLowerCase() === raw,
+              )
+            : undefined;
+        const itemToExecute =
+          highlightedIndex >= 0
+            ? visibleItems[highlightedIndex]
+            : exactPlayer
+              ? { type: "player" as const, data: exactPlayer }
+              : visibleItems[0];
         if (itemToExecute) {
           executeItemAction(itemToExecute);
         }
