@@ -605,10 +605,19 @@ const FALLBACK_DEFAULT_EVENTS: Event[] = [
         body: JSON.stringify(body),
       });
 
-      const status = res.registration?.status === "waitlisted" ? "Waitlisted" : "Confirmed";
-      setMessage({ text: `Registration successful! Status: ${status}`, type: "success" });
+      const isWaitlisted = res.registration?.status === "waitlisted";
+      const targetName = registeringTournament.name;
+      setMessage({
+        text: isWaitlisted
+          ? `Registration successful in ${targetName} (Waitlisted)`
+          : `Registration successful in ${targetName}`,
+        type: "success",
+      });
       setRegisteringTournament(null);
       setSelectedTeamId("");
+      if (typeof window !== "undefined") {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
     } catch (err) {
       setMessage({ text: err instanceof Error ? err.message : "Registration failed", type: "error" });
     } finally {
@@ -742,7 +751,9 @@ const FALLBACK_DEFAULT_EVENTS: Event[] = [
       {/* Status feedback message banner */}
       {message && (
         <div
-          className="p-3.5 rounded-xl text-xs flex items-center justify-between"
+          role="status"
+          aria-live="polite"
+          className="sticky top-2 z-40 p-3.5 rounded-xl text-xs flex items-center justify-between shadow-lg backdrop-blur-md"
           style={{
             background: message.type === "success" ? "var(--onyx-success-bg)" : "var(--onyx-error-bg)",
             border: `1px solid ${message.type === "success" ? "var(--onyx-success-border)" : "var(--onyx-error-border)"}`,

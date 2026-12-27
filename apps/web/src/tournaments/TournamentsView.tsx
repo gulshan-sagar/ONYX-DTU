@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   Trophy,
   Play,
@@ -526,11 +527,20 @@ export function TournamentsView({ organisationId, apiUrl, userRole, onSelectMatc
         body: JSON.stringify(body),
       });
 
-      const status = res.registration?.status === "waitlisted" ? "Waitlisted" : "Confirmed";
+      const isWaitlisted = res.registration?.status === "waitlisted";
       const targetId = registeringTournament.id;
-      setMessage({ text: `Registration successful! Status: ${status}`, type: "success" });
+      const targetName = registeringTournament.name;
+      setMessage({
+        text: isWaitlisted
+          ? `Registration successful in ${targetName} (Waitlisted)`
+          : `Registration successful in ${targetName}`,
+        type: "success",
+      });
       setRegisteringTournament(null);
       setSelectedTeamId("");
+      if (typeof window !== "undefined") {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
       await loadMyRegistrations();
       if (rosterModalOpen && selectedTournament?.id === targetId) {
         await loadRoster(targetId);
@@ -826,7 +836,9 @@ export function TournamentsView({ organisationId, apiUrl, userRole, onSelectMatc
 
       {message && (
         <div
-          className={`p-3.5 rounded-xl text-xs flex items-center justify-between border ${
+          role="status"
+          aria-live="polite"
+          className={`sticky top-2 z-40 p-3.5 rounded-xl text-xs font-medium flex items-center justify-between border shadow-lg backdrop-blur-md ${
             message.type === "success"
               ? "bg-[var(--onyx-success-bg)] border-[var(--onyx-success-border)] text-[var(--onyx-success)]"
               : "bg-[var(--onyx-error-bg)] border-[var(--onyx-error-border)] text-[var(--onyx-error)]"
@@ -1769,12 +1781,13 @@ export function TournamentsView({ organisationId, apiUrl, userRole, onSelectMatc
         </div>
       )}
 
-      {/* Modal: In-Page Tournament Registration */}
-      {registeringTournament && (
-        <div
-          className="onyx-modal-backdrop"
-          onClick={(e) => e.target === e.currentTarget && setRegisteringTournament(null)}
-        >
+      {/* Modal: In-Page Tournament Registration (portaled to document.body so viewport centering isn't trapped by page transforms) */}
+      {registeringTournament &&
+        createPortal(
+          <div
+            className="onyx-modal-backdrop"
+            onClick={(e) => e.target === e.currentTarget && setRegisteringTournament(null)}
+          >
           <div className="onyx-modal onyx-modal-compact onyx-modal-panel">
             <div
               className="flex items-center justify-between pb-3.5 mb-4"
@@ -1904,8 +1917,9 @@ export function TournamentsView({ organisationId, apiUrl, userRole, onSelectMatc
               </button>
             </div>
           </div>
-        </div>
-      )}
+          </div>,
+          document.body,
+        )}
 
       {/* Modal: Organiser Registrants & Waitlist Roster */}
       {rosterModalOpen && selectedTournament && (
