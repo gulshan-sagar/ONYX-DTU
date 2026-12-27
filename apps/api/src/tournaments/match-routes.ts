@@ -35,7 +35,12 @@ import { generateRoundRobinFixtures } from "./fixture-engine-rr.js";
 import { generateDoubleEliminationFixtures } from "./fixture-engine-de.js";
 import { createNotification } from "../services/notifications.js";
 import { validateGameScore } from "./scoring.js";
-import { advanceSingleEliminationWinner, computeRoundRobinStandings } from "./progression.js";
+import {
+  advanceDoubleEliminationResult,
+  advanceSingleEliminationWinner,
+  computeRoundRobinStandings,
+  syncDownstreamOnResultCorrection,
+} from "./progression.js";
 
 const routes = new Hono();
 const viewMatches = requireOrganisationPermission("matches:view");
@@ -758,6 +763,22 @@ routes.post(
           });
         }
 
+        // Sync downstream bracket slots when SE/DE winner changes
+        if (
+          validation.winnerId &&
+          validation.winnerId !== existingResult.winnerRegistrationId &&
+          (tournament.format === "single_elimination" || tournament.format === "double_elimination")
+        ) {
+          const syncRes = await syncDownstreamOnResultCorrection(
+            tx,
+            matchId,
+            validation.winnerId,
+          );
+          if (syncRes.error) {
+            return { error: syncRes.error, status: 409 as const };
+          }
+        }
+
         // Audit log
         await tx.insert(resultAuditLog).values({
           matchId,
@@ -896,7 +917,17 @@ routes.post(
 
         if (
           tournament &&
-          (tournament.format === "single_elimination" || tournament.format === "double_elimination") &&
+          tournament.format === "double_elimination" &&
+          result.winnerRegistrationId
+        ) {
+          progression = await advanceDoubleEliminationResult(
+            tx,
+            matchId,
+            result.winnerRegistrationId,
+          );
+        } else if (
+          tournament &&
+          tournament.format === "single_elimination" &&
           result.winnerRegistrationId
         ) {
           progression = await advanceSingleEliminationWinner(
@@ -1063,7 +1094,9 @@ routes.post(
         const p2RegId = filledParticipants[1].registrationId!;
 
         // Validate new score
-        const isKnockout = tournament.format === "single_elimination";
+        const isKnockout =
+          tournament.format === "single_elimination" ||
+          tournament.format === "double_elimination";
         const validation = validateGameScore(
           tournament.game,
           body.scoreData as Record<string, unknown>,
@@ -1075,6 +1108,22 @@ routes.post(
 
         if (!validation.valid) {
           return { error: validation.error!, status: 400 as const };
+        }
+
+        // Sync downstream bracket slots when SE/DE winner changes
+        if (
+          validation.winnerId &&
+          validation.winnerId !== existingResult.winnerRegistrationId &&
+          (tournament.format === "single_elimination" || tournament.format === "double_elimination")
+        ) {
+          const syncRes = await syncDownstreamOnResultCorrection(
+            tx,
+            matchId,
+            validation.winnerId,
+          );
+          if (syncRes.error) {
+            return { error: syncRes.error, status: 409 as const };
+          }
         }
 
         // Audit log
@@ -1234,7 +1283,13 @@ routes.post(
           .limit(1);
 
         let progression = null;
-        if (tournament && tournament.format === "single_elimination") {
+        if (tournament && tournament.format === "double_elimination") {
+          progression = await advanceDoubleEliminationResult(
+            tx,
+            matchId,
+            body.winnerRegistrationId as string,
+          );
+        } else if (tournament && tournament.format === "single_elimination") {
           progression = await advanceSingleEliminationWinner(
             tx,
             matchId,

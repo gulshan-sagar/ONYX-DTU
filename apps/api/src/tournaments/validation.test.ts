@@ -16,11 +16,16 @@ describe("tournament input validation helpers", () => {
     expect(isPlainObject("text")).toBe(false);
   });
 
-  it("accepts the three launch games only", () => {
+  it("accepts the eight canonical games only", () => {
     expect(isSupportedGame("tekken7")).toBe(true);
     expect(isSupportedGame("fc26")).toBe(true);
     expect(isSupportedGame("mortal_kombat1")).toBe(true);
-    expect(isSupportedGame("valorant")).toBe(false);
+    expect(isSupportedGame("valorant")).toBe(true);
+    expect(isSupportedGame("cs2")).toBe(true);
+    expect(isSupportedGame("bgmi")).toBe(true);
+    expect(isSupportedGame("r6_siege")).toBe(true);
+    expect(isSupportedGame("f1_25")).toBe(true);
+    expect(isSupportedGame("chess")).toBe(false);
   });
 
   it("accepts supported tournament formats", () => {

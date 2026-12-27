@@ -1,11 +1,11 @@
 /**
  * Double-elimination fixture generation engine.
  *
- * Generates Winners Bracket, Losers Bracket, and Grand Finals:
- * - Assigns confirmed entrants to Winners Bracket Round 1.
- * - Handles byes for non-powers of two.
- * - Links Winners matches forward to Winners rounds and Grand Finals.
- * - Creates Losers rounds and Grand Finals.
+ * Generates Winners Bracket (WB), Losers Bracket (LB), and Grand Final (GF):
+ * - Correct LB sizing: 2 * (wbRounds - 1) rounds, total 2 * bracketSize - 2 matches (for N >= 3).
+ * - Populates bracketType ('winners' | 'losers' | 'grand_final'), nextMatchId/Slot,
+ *   AND loserNextMatchId/Slot on every non-final Winners match.
+ * - Handles byes cleanly so non-power-of-two brackets (3, 5, 6, 7, ...) never stall in LB.
  * - Fully scoped by organisationId.
  */
 import { and, eq, sql } from "drizzle-orm";
@@ -26,10 +26,95 @@ export interface DoubleEliminationResult {
   totalEntries: number;
 }
 
+export interface DEBracketSlotPlan {
+  wbRounds: number;
+  lbRounds: number;
+  bracketSize: number;
+  totalMatches: number;
+  winners: Array<{ round: number; index: number; nextWinner?: { round: number; index: number; slot: 1 | 2 } | "gf_1"; nextLoser?: { lbRound: number; index: number; slot: 1 | 2 } | "gf_2" }>;
+  losers: Array<{ lbRound: number; index: number; nextWinner: { lbRound: number; index: number; slot: 1 | 2 } | "gf_2" }>;
+}
+
 function nextPowerOfTwo(n: number): number {
   let p = 1;
   while (p < n) p *= 2;
   return p;
+}
+
+/**
+ * Pure structural planner for double-elimination brackets (testable without DB).
+ */
+export function planDoubleEliminationBracket(entryCount: number): DEBracketSlotPlan {
+  if (entryCount < 2) {
+    throw new Error(`At least 2 confirmed registrations are required. Found: ${entryCount}`);
+  }
+  const bracketSize = nextPowerOfTwo(entryCount);
+  const wbRounds = Math.ceil(Math.log2(bracketSize));
+
+  if (wbRounds === 1) {
+    // 2-entrant bracket: WB Final feeds winner -> GF slot 1, loser -> GF slot 2
+    return {
+      wbRounds: 1,
+      lbRounds: 0,
+      bracketSize: 2,
+      totalMatches: 2,
+      winners: [{ round: 1, index: 0, nextWinner: "gf_1", nextLoser: "gf_2" }],
+      losers: [],
+    };
+  }
+
+  const lbRounds = (wbRounds - 1) * 2;
+  const winners: DEBracketSlotPlan["winners"] = [];
+  const losers: DEBracketSlotPlan["losers"] = [];
+
+  for (let w = 1; w <= wbRounds; w++) {
+    const count = bracketSize / Math.pow(2, w);
+    for (let m = 0; m < count; m++) {
+      const nextWinner =
+        w === wbRounds
+          ? ("gf_1" as const)
+          : { round: w + 1, index: Math.floor(m / 2), slot: ((m % 2) + 1) as 1 | 2 };
+
+      let nextLoser: { lbRound: number; index: number; slot: 1 | 2 };
+      if (w === 1) {
+        // WB R1 losers pair up in LB R1
+        nextLoser = { lbRound: 1, index: Math.floor(m / 2), slot: ((m % 2) + 1) as 1 | 2 };
+      } else {
+        // WB Rw (w >= 2) losers drop into even LB round 2*(w-1), slot 2 (reversed index avoids immediate rematches)
+        const targetLbRound = 2 * (w - 1);
+        nextLoser = { lbRound: targetLbRound, index: count - 1 - m, slot: 2 };
+      }
+
+      winners.push({ round: w, index: m, nextWinner, nextLoser });
+    }
+  }
+
+  for (let l = 1; l <= lbRounds; l++) {
+    const j = Math.ceil(l / 2);
+    const count = bracketSize / Math.pow(2, j + 1);
+    for (let m = 0; m < count; m++) {
+      let nextWinner: { lbRound: number; index: number; slot: 1 | 2 } | "gf_2";
+      if (l === lbRounds) {
+        nextWinner = "gf_2";
+      } else if (l % 2 === 1) {
+        // Odd LB round winners advance straight into slot 1 of the paired even LB round
+        nextWinner = { lbRound: l + 1, index: m, slot: 1 };
+      } else {
+        // Even LB round winners pair up in the next odd LB round
+        nextWinner = { lbRound: l + 1, index: Math.floor(m / 2), slot: ((m % 2) + 1) as 1 | 2 };
+      }
+      losers.push({ lbRound: l, index: m, nextWinner });
+    }
+  }
+
+  return {
+    wbRounds,
+    lbRounds,
+    bracketSize,
+    totalMatches: winners.length + losers.length + 1,
+    winners,
+    losers,
+  };
 }
 
 export async function generateDoubleEliminationFixtures(
@@ -97,40 +182,41 @@ export async function generateDoubleEliminationFixtures(
     (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
   );
 
-  const n = entries.length;
-  const bracketSize = nextPowerOfTwo(n);
+  const plan = planDoubleEliminationBracket(entries.length);
 
-  // We structure rounds:
-  // 1: Winners Round 1
-  // 2: Winners Finals (or Semis/Finals based on size)
-  // 3: Losers Round 1
-  // 4: Losers Finals
-  // 5: Grand Final
-  const wbRounds = Math.ceil(Math.log2(bracketSize));
-
+  // Build round rows: WB 1..wbRounds, LB 1..lbRounds, GF
   type RoundDef = { roundNumber: number; name: string };
   const roundDefs: RoundDef[] = [];
   let rNum = 1;
 
-  // Winners rounds
-  for (let w = 1; w <= wbRounds; w++) {
-    const name = w === wbRounds ? "Winners Final" : w === wbRounds - 1 ? "Winners Semi-Final" : `Winners Round ${w}`;
+  const wbRoundNumByIndex = new Map<number, number>();
+  for (let w = 1; w <= plan.wbRounds; w++) {
+    const name =
+      w === plan.wbRounds
+        ? "Winners Final"
+        : w === plan.wbRounds - 1
+          ? "Winners Semi-Final"
+          : `Winners Round ${w}`;
+    wbRoundNumByIndex.set(w, rNum);
     roundDefs.push({ roundNumber: rNum++, name });
   }
 
-  // Losers rounds
-  const lbRounds = Math.max(1, (wbRounds - 1) * 2);
-  for (let l = 1; l <= lbRounds; l++) {
-    const name = l === lbRounds ? "Losers Final" : l === lbRounds - 1 ? "Losers Semi-Final" : `Losers Round ${l}`;
+  const lbRoundNumByIndex = new Map<number, number>();
+  for (let l = 1; l <= plan.lbRounds; l++) {
+    const name =
+      l === plan.lbRounds
+        ? "Losers Final"
+        : l === plan.lbRounds - 1
+          ? "Losers Semi-Final"
+          : `Losers Round ${l}`;
+    lbRoundNumByIndex.set(l, rNum);
     roundDefs.push({ roundNumber: rNum++, name });
   }
 
-  // Grand Final
   const gfRoundNumber = rNum;
   roundDefs.push({ roundNumber: rNum++, name: "Grand Final" });
 
-  // Insert all round records
-  const createdRounds: { id: string; roundNumber: number; name: string | null }[] = [];
+  const createdRounds = new Map<number, string>();
   for (const rd of roundDefs) {
     const [inserted] = await tx
       .insert(tournamentRounds)
@@ -140,16 +226,20 @@ export async function generateDoubleEliminationFixtures(
         name: rd.name,
         bracketVersion: 1,
       })
-      .returning({ id: tournamentRounds.id, roundNumber: tournamentRounds.roundNumber, name: tournamentRounds.name });
-    createdRounds.push(inserted);
+      .returning({ id: tournamentRounds.id });
+    createdRounds.set(rd.roundNumber, inserted.id);
   }
 
-  const getRound = (num: number) => createdRounds.find((r) => r.roundNumber === num)!;
-
   let matchCounter = 0;
-
-  // Helper to create match with result row
-  async function createMatch(roundId: string, nextMatchId: string | null = null, nextMatchSlot: number | null = null, notes: string | null = null) {
+  async function createMatch(
+    roundId: string,
+    bracketType: "winners" | "losers" | "grand_final",
+    nextMatchId: string | null = null,
+    nextMatchSlot: number | null = null,
+    loserNextMatchId: string | null = null,
+    loserNextMatchSlot: number | null = null,
+    notes: string | null = null,
+  ) {
     matchCounter++;
     const [m] = await tx
       .insert(matches)
@@ -159,8 +249,11 @@ export async function generateDoubleEliminationFixtures(
         roundId,
         matchNumber: matchCounter,
         status: "scheduled",
+        bracketType,
         nextMatchId,
         nextMatchSlot,
+        loserNextMatchId,
+        loserNextMatchSlot,
         notes,
       })
       .returning({ id: matches.id, matchNumber: matches.matchNumber });
@@ -173,117 +266,161 @@ export async function generateDoubleEliminationFixtures(
     return m;
   }
 
-  // 1. Create Grand Final
-  const gfRound = getRound(gfRoundNumber);
-  const gfMatch = await createMatch(gfRound.id, null, null, "Grand Final Championship");
+  // 1. Create Grand Final first so everything can link forward
+  const gfMatch = await createMatch(
+    createdRounds.get(gfRoundNumber)!,
+    "grand_final",
+    null,
+    null,
+    null,
+    null,
+    "Grand Final Championship",
+  );
 
-  // 2. Create Losers Finals
-  const lfRound = getRound(gfRoundNumber - 1);
-  const lfMatch = await createMatch(lfRound.id, gfMatch.id, 2, "Losers Final (Feeds into Grand Final Slot 2)");
-
-  // 3. Create Winners Finals
-  const wfRound = getRound(wbRounds);
-  const wfMatch = await createMatch(wfRound.id, gfMatch.id, 1, "Winners Final (Feeds into Grand Final Slot 1)");
-
-  // 4. Create remaining Winners Bracket working backward from WF
-  const wbMatchesByRound: Map<number, Array<{ id: string; matchNumber: number }>> = new Map();
-  wbMatchesByRound.set(wbRounds, [wfMatch]);
-
-  for (let r = wbRounds - 1; r >= 1; r--) {
-    const countInRound = bracketSize / Math.pow(2, r);
-    const parentRoundMatches = wbMatchesByRound.get(r + 1)!;
-    const currentRound = getRound(r);
-    const currentMatches: Array<{ id: string; matchNumber: number }> = [];
-
-    for (let m = 0; m < countInRound; m++) {
-      const parentMatch = parentRoundMatches[Math.floor(m / 2)];
-      const parentSlot = (m % 2) + 1;
-      const created = await createMatch(currentRound.id, parentMatch.id, parentSlot, `Winners Round ${r}`);
-      currentMatches.push(created);
+  // 2. Create Losers Bracket matches backward (from LF down to LB R1)
+  const lbMatchMap = new Map<string, { id: string; matchNumber: number }>();
+  for (let l = plan.lbRounds; l >= 1; l--) {
+    const nodes = plan.losers.filter((x) => x.lbRound === l);
+    const roundId = createdRounds.get(lbRoundNumByIndex.get(l)!)!;
+    for (const node of nodes) {
+      const next =
+        node.nextWinner === "gf_2"
+          ? { id: gfMatch.id, slot: 2 }
+          : {
+              id: lbMatchMap.get(`${node.nextWinner.lbRound}:${node.nextWinner.index}`)!.id,
+              slot: node.nextWinner.slot,
+            };
+      const created = await createMatch(
+        roundId,
+        "losers",
+        next.id,
+        next.slot,
+        null,
+        null,
+        `Losers Round ${l}`,
+      );
+      lbMatchMap.set(`${l}:${node.index}`, created);
     }
-    wbMatchesByRound.set(r, currentMatches);
   }
 
-  // 5. Create Losers Bracket Rounds working backward from LF
-  const lbStartRoundNum = wbRounds + 1;
-  const lbEndRoundNum = gfRoundNumber - 1;
-  const lbMatchesByRound: Map<number, Array<{ id: string; matchNumber: number }>> = new Map();
-  lbMatchesByRound.set(lbEndRoundNum, [lfMatch]);
+  // 3. Create Winners Bracket matches backward (from WF down to WB R1)
+  const wbMatchMap = new Map<string, { id: string; matchNumber: number }>();
+  for (let w = plan.wbRounds; w >= 1; w--) {
+    const nodes = plan.winners.filter((x) => x.round === w);
+    const roundId = createdRounds.get(wbRoundNumByIndex.get(w)!)!;
+    for (const node of nodes) {
+      const nextW =
+        node.nextWinner === "gf_1"
+          ? { id: gfMatch.id, slot: 1 }
+          : node.nextWinner
+            ? {
+                id: wbMatchMap.get(`${node.nextWinner.round}:${node.nextWinner.index}`)!.id,
+                slot: node.nextWinner.slot,
+              }
+            : null;
+      const nextL =
+        node.nextLoser === "gf_2"
+          ? { id: gfMatch.id, slot: 2 }
+          : node.nextLoser
+            ? {
+                id: lbMatchMap.get(`${node.nextLoser.lbRound}:${node.nextLoser.index}`)!.id,
+                slot: node.nextLoser.slot,
+              }
+            : null;
 
-  for (let r = lbEndRoundNum - 1; r >= lbStartRoundNum; r--) {
-    const parentMatches = lbMatchesByRound.get(r + 1)!;
-    const currentRound = getRound(r);
-    const currentMatches: Array<{ id: string; matchNumber: number }> = [];
-    // Number of matches in this loser round
-    const matchesCount = Math.max(1, parentMatches.length);
-
-    for (let m = 0; m < matchesCount; m++) {
-      const parent = parentMatches[m % parentMatches.length];
-      const slot = (m % 2) + 1;
-      const created = await createMatch(currentRound.id, parent.id, slot, `Losers Bracket Match`);
-      currentMatches.push(created);
+      const created = await createMatch(
+        roundId,
+        "winners",
+        nextW?.id ?? null,
+        nextW?.slot ?? null,
+        nextL?.id ?? null,
+        nextL?.slot ?? null,
+        `Winners Round ${w}`,
+      );
+      wbMatchMap.set(`${w}:${node.index}`, created);
     }
-    lbMatchesByRound.set(r, currentMatches);
   }
 
-  // 6. Seed Round 1 of Winners Bracket with entrants & byes
-  const wbR1Matches = wbMatchesByRound.get(1)!;
+  // 4. Seed WB Round 1 (standard sequential fill + bye propagation)
+  const wbR1Nodes = plan.winners.filter((x) => x.round === 1);
   let entryIdx = 0;
   let byesGiven = 0;
+  const lbByeSlots = new Map<string, Set<number>>();
 
-  for (let i = 0; i < wbR1Matches.length; i++) {
-    const match = wbR1Matches[i];
+  for (const node of wbR1Nodes) {
+    const match = wbMatchMap.get(`1:${node.index}`)!;
+    const reg1 = entryIdx < entries.length ? entries[entryIdx++] : null;
+    const reg2 = entryIdx < entries.length ? entries[entryIdx++] : null;
 
-    // Slot 1
-    if (entryIdx < entries.length) {
+    if (reg1) {
       await tx.insert(matchParticipants).values({
         matchId: match.id,
-        registrationId: entries[entryIdx].id,
-        seed: entryIdx + 1,
+        registrationId: reg1.id,
+        seed: entryIdx - (reg2 ? 1 : 0),
         slot: 1,
       });
-      entryIdx++;
     }
-
-    // Slot 2
-    if (entryIdx < entries.length) {
+    if (reg2) {
       await tx.insert(matchParticipants).values({
         matchId: match.id,
-        registrationId: entries[entryIdx].id,
-        seed: entryIdx + 1,
+        registrationId: reg2.id,
+        seed: entryIdx,
         slot: 2,
       });
-      entryIdx++;
-    } else {
-      // Bye given to Slot 1 participant
+    }
+
+    if (reg1 && reg2) {
+      await tx
+        .update(matches)
+        .set({ status: "ready" })
+        .where(eq(matches.id, match.id));
+    } else if (reg1 && !reg2) {
       byesGiven++;
       await tx
         .update(matches)
         .set({ status: "bye" })
         .where(eq(matches.id, match.id));
 
-      // Advance slot 1 winner directly to WB R2
-      const [p1] = await tx
-        .select()
-        .from(matchParticipants)
-        .where(and(eq(matchParticipants.matchId, match.id), eq(matchParticipants.slot, 1)))
-        .limit(1);
+      await tx
+        .update(matchParticipants)
+        .set({ isWinner: true })
+        .where(and(eq(matchParticipants.matchId, match.id), eq(matchParticipants.slot, 1)));
 
-      if (p1 && p1.registrationId) {
-        await tx
-          .update(matchParticipants)
-          .set({ isWinner: true })
-          .where(eq(matchParticipants.id, p1.id));
-
-        const [currMatch] = await tx.select().from(matches).where(eq(matches.id, match.id)).limit(1);
-        if (currMatch?.nextMatchId && currMatch.nextMatchSlot) {
-          await tx.insert(matchParticipants).values({
-            matchId: currMatch.nextMatchId,
-            registrationId: p1.registrationId,
-            slot: currMatch.nextMatchSlot,
-          });
-        }
+      // Advance bye winner to next WB match
+      if (node.nextWinner && node.nextWinner !== "gf_1") {
+        const nextWb = wbMatchMap.get(`${node.nextWinner.round}:${node.nextWinner.index}`)!;
+        await tx.insert(matchParticipants).values({
+          matchId: nextWb.id,
+          registrationId: reg1.id,
+          slot: node.nextWinner.slot,
+        });
       }
+
+      // Mark corresponding LB slot as a bye (no loser will ever drop from this WB bye)
+      if (node.nextLoser && node.nextLoser !== "gf_2") {
+        const key = `${node.nextLoser.lbRound}:${node.nextLoser.index}`;
+        const set = lbByeSlots.get(key) ?? new Set<number>();
+        set.add(node.nextLoser.slot);
+        lbByeSlots.set(key, set);
+      }
+    }
+  }
+
+  // Record bye slot markers on affected LB R1 matches so real losers auto-advance instead of stalling
+  for (const [key, slots] of lbByeSlots.entries()) {
+    const lbMatch = lbMatchMap.get(key);
+    if (!lbMatch) continue;
+    if (slots.size >= 2) {
+      await tx
+        .update(matches)
+        .set({ status: "bye", notes: "Double bye (no losers)" })
+        .where(eq(matches.id, lbMatch.id));
+    } else {
+      const onlyByeSlot = [...slots][0];
+      await tx
+        .update(matches)
+        .set({ notes: `bye_slot:${onlyByeSlot}` })
+        .where(eq(matches.id, lbMatch.id));
     }
   }
 
@@ -294,7 +431,7 @@ export async function generateDoubleEliminationFixtures(
     .where(eq(tournaments.id, tournamentId));
 
   return {
-    roundsCreated: createdRounds.length,
+    roundsCreated: roundDefs.length,
     matchesCreated: matchCounter,
     byeCount: byesGiven,
     totalEntries: entries.length,

@@ -61,7 +61,11 @@ export const playerProfiles = pgTable("player_profiles", {
   gamingAccounts: jsonb("gaming_accounts").$type<Record<string, string>>().default({}).notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
-});
+}, (table) => [
+  uniqueIndex("player_profiles_gamer_tag_lower_unique")
+    .on(sql`lower(${table.gamerTag})`)
+    .where(sql`${table.gamerTag} is not null and btrim(${table.gamerTag}) <> ''`),
+]);
 
 export const events = pgTable("events", {
   id: uuid("id").defaultRandom().primaryKey(),
@@ -88,7 +92,16 @@ export const events = pgTable("events", {
   index("events_start_idx").on(table.startsAt),
 ]);
 
-export const tournamentGame = pgEnum("tournament_game", ["tekken7", "fc26", "mortal_kombat1"]);
+export const tournamentGame = pgEnum("tournament_game", [
+  "tekken7",
+  "fc26",
+  "mortal_kombat1",
+  "valorant",
+  "cs2",
+  "bgmi",
+  "r6_siege",
+  "f1_25",
+]);
 export const tournamentFormat = pgEnum("tournament_format", ["single_elimination", "round_robin", "double_elimination"]);
 export const tournamentEntryType = pgEnum("tournament_entry_type", ["individual", "team"]);
 export const tournamentStatus = pgEnum("tournament_status", ["draft", "registration_open", "registration_closed", "ready", "in_progress", "completed", "cancelled"]);
@@ -214,8 +227,11 @@ export const matches = pgTable("matches", {
   startedAt: timestamp("started_at", { withTimezone: true }),
   completedAt: timestamp("completed_at", { withTimezone: true }),
   stationName: varchar("station_name", { length: 80 }),
+  bracketType: varchar("bracket_type", { length: 16 }).default("winners").notNull(),
   nextMatchId: uuid("next_match_id"),
   nextMatchSlot: integer("next_match_slot"),
+  loserNextMatchId: uuid("loser_next_match_id"),
+  loserNextMatchSlot: integer("loser_next_match_slot"),
   notes: text("notes"),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),

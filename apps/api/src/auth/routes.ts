@@ -376,17 +376,31 @@ if ("bio" in body) {
     return context.json({ error: "Provide at least one profile field to update." }, 400);
   }
 
-  const [updatedProfile] = await db
-    .update(playerProfiles)
-    .set(updates)
-    .where(eq(playerProfiles.userId, session.user.id))
-    .returning();
+  try {
+    const [updatedProfile] = await db
+      .update(playerProfiles)
+      .set(updates)
+      .where(eq(playerProfiles.userId, session.user.id))
+      .returning();
 
-  if (!updatedProfile) {
-    return context.json({ error: "Player profile was not found." }, 404);
+    if (!updatedProfile) {
+      return context.json({ error: "Player profile was not found." }, 404);
+    }
+
+    return context.json({ profile: updatedProfile });
+  } catch (error) {
+    const code =
+      error && typeof error === "object" && "code" in error
+        ? String((error as { code?: unknown }).code)
+        : "";
+    if (code === "23505") {
+      return context.json(
+        { error: "That gamer tag is already taken. Please choose a different handle." },
+        409,
+      );
+    }
+    throw error;
   }
-
-  return context.json({ profile: updatedProfile });
 });
 
 export { authRoutes };
