@@ -88,61 +88,32 @@ export function StickyMobileCTA({
   const navBtnClass = (isActive: boolean) =>
     `relative z-10 flex flex-col items-center justify-center gap-0.5 px-3 py-2 rounded-full bg-transparent transition-all duration-200 active:scale-95 min-w-[54px] border-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--onyx-accent)] ${
       isActive
-        ? "text-[var(--onyx-accent)] drop-shadow-[0_1px_6px_rgba(255,255,255,0.18)]"
+        ? "text-[var(--onyx-accent)] [text-shadow:0_1px_8px_color-mix(in_srgb,var(--onyx-accent)_30%,transparent)]"
         : "text-[var(--onyx-text-muted)] hover:text-[var(--onyx-text-primary)]"
     }`;
 
   return (
     <nav
       aria-label="Mobile Navigation Quick Bar"
-      className="md:hidden fixed left-1/2 -translate-x-1/2 z-20 rounded-full px-2 py-1.5"
+      className="onyx-mobile-bottom-bar md:hidden fixed left-1/2 -translate-x-1/2 z-20 rounded-full px-2 py-1.5"
       style={{
         bottom: "max(14px, env(safe-area-inset-bottom))",
         width: "calc(100% - 28px)",
         maxWidth: "388px",
-        background:
-          "linear-gradient(165deg, color-mix(in srgb, var(--onyx-bg-elevated, #121c28) 62%, transparent) 0%, color-mix(in srgb, var(--onyx-bg-surface, #0a1019) 78%, transparent) 100%)",
-        backdropFilter: "blur(24px) saturate(210%)",
-        WebkitBackdropFilter: "blur(24px) saturate(210%)",
-        border: "1px solid rgba(255, 255, 255, 0.18)",
-        boxShadow:
-          "0 18px 42px -10px rgba(0, 0, 0, 0.55), 0 2px 10px rgba(0, 0, 0, 0.22), inset 0 1px 0.5px rgba(255, 255, 255, 0.28), inset 0 -1px 1px rgba(0, 0, 0, 0.30)",
       }}
     >
       <div ref={containerRef} className="relative flex items-center justify-between gap-1">
-        {/* Shared Sliding Subtle-3D Liquid Glass Indicator */}
+        {/* Shared Sliding Recessed Liquid Glass Pill (exact match to sidebar) */}
         <div
           aria-hidden="true"
-          className="absolute top-0 left-0 rounded-full pointer-events-none overflow-hidden"
+          className={`onyx-nav-sliding-pill ${animatePill && !prefersReducedMotion ? "animate" : ""}`}
           style={{
             width: `${pillRect.width}px`,
             height: `${pillRect.height}px`,
             opacity: pillRect.visible ? 1 : 0,
             transform: `translate3d(${pillRect.left}px, ${pillRect.top}px, 0) scale(${pillRect.visible ? 1 : 0.96})`,
-            transition:
-              animatePill && !prefersReducedMotion
-                ? "transform 420ms cubic-bezier(0.22, 1, 0.36, 1), width 320ms cubic-bezier(0.22, 1, 0.36, 1), height 320ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease"
-                : "opacity 160ms ease",
-            willChange: "transform, width",
-            background:
-              "linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.03) 58%, rgba(255, 255, 255, 0.08) 100%)",
-            backdropFilter: "blur(14px) saturate(180%)",
-            WebkitBackdropFilter: "blur(14px) saturate(180%)",
-            border: "1px solid rgba(255, 255, 255, 0.25)",
-            boxShadow:
-              "0 2px 6px -2px rgba(0, 0, 0, 0.28), 0 4px 10px -6px color-mix(in srgb, var(--onyx-accent) 45%, transparent), inset 0 1px 0.5px rgba(255, 255, 255, 0.38), inset 0 -1px 0.5px rgba(255, 255, 255, 0.18), inset 0 -2px 6px color-mix(in srgb, var(--onyx-accent) 18%, transparent)",
           }}
-        >
-          {/* Subtle liquidy bottom-edge glow */}
-          <span
-            className="absolute left-[18%] right-[18%] bottom-0 h-[32%] rounded-full"
-            style={{
-              background:
-                "radial-gradient(ellipse at 50% 100%, color-mix(in srgb, var(--onyx-accent) 34%, rgba(255, 255, 255, 0.45)) 0%, color-mix(in srgb, var(--onyx-accent) 10%, transparent) 55%, transparent 80%)",
-              filter: "blur(2.5px)",
-            }}
-          />
-        </div>
+        />
 
         <button
           ref={(el) => {

@@ -504,6 +504,27 @@ html, body {
     inset 0 -2px 6px color-mix(in srgb, var(--onyx-accent) 12%, transparent);
 }
 
+/* Mobile Floating Bottom Bar (exact frosted liquid glass match to .onyx-sidebar) */
+.onyx-mobile-bottom-bar {
+  background: linear-gradient(165deg, rgba(16, 25, 36, 0.52) 0%, rgba(10, 16, 24, 0.40) 100%);
+  backdrop-filter: blur(24px) saturate(190%);
+  -webkit-backdrop-filter: blur(24px) saturate(190%);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow:
+    0 16px 48px -6px rgba(0, 0, 0, 0.60),
+    0 0 28px var(--theme-glow, rgba(255, 38, 63, 0.18)),
+    inset 0 1.5px 1.5px rgba(255, 255, 255, 0.25),
+    inset 0 -1.5px 2px rgba(0, 0, 0, 0.40);
+}
+[data-appearance="light"] .onyx-mobile-bottom-bar {
+  background: linear-gradient(165deg, rgba(255, 255, 255, 0.78) 0%, rgba(244, 246, 251, 0.66) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.88);
+  box-shadow:
+    0 14px 36px -8px rgba(15, 23, 42, 0.16),
+    inset 0 1.5px 1.5px rgba(255, 255, 255, 0.95),
+    inset 0 -1px 1.5px rgba(15, 23, 42, 0.06);
+}
+
 .onyx-nav-live-pill {
   margin-left: auto;
   display: inline-flex;
