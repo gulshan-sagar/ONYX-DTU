@@ -73,11 +73,8 @@ export function ThemeSelectorModal({ isOpen, onClose }: ThemeSelectorModalProps)
         <div
           className="p-3.5 rounded-2xl border mb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
           style={{
-            background: "linear-gradient(180deg, rgba(0, 0, 0, 0.16) 0%, rgba(255, 255, 255, 0.03) 65%, rgba(255, 255, 255, 0.06) 100%)",
-            borderColor: "rgba(255, 255, 255, 0.12)",
-            boxShadow: "inset 0 2px 6px rgba(0, 0, 0, 0.30), inset 0 -1px 0.5px rgba(255, 255, 255, 0.14)",
-            backdropFilter: "blur(12px)",
-            WebkitBackdropFilter: "blur(12px)",
+            background: "rgba(255, 255, 255, 0.035)",
+            borderColor: "rgba(255, 255, 255, 0.09)",
           }}
         >
           <div>
@@ -153,13 +150,10 @@ export function ThemeSelectorModal({ isOpen, onClose }: ThemeSelectorModalProps)
 
         {/* Dynamic Game Theming Switch */}
         <div
-          className="p-3.5 rounded-2xl border mb-5 flex items-center justify-between gap-3 shadow-inner"
+          className="p-3.5 rounded-2xl border mb-5 flex items-center justify-between gap-3"
           style={{
-            background: "linear-gradient(180deg, rgba(0, 0, 0, 0.16) 0%, rgba(255, 255, 255, 0.03) 65%, rgba(255, 255, 255, 0.06) 100%)",
-            borderColor: "rgba(255, 255, 255, 0.12)",
-            boxShadow: "inset 0 2px 6px rgba(0, 0, 0, 0.30), inset 0 -1px 0.5px rgba(255, 255, 255, 0.14)",
-            backdropFilter: "blur(12px)",
-            WebkitBackdropFilter: "blur(12px)",
+            background: "rgba(255, 255, 255, 0.035)",
+            borderColor: "rgba(255, 255, 255, 0.09)",
           }}
         >
           <div className="flex items-center gap-3">
@@ -222,14 +216,14 @@ export function ThemeSelectorModal({ isOpen, onClose }: ThemeSelectorModalProps)
                 className="p-3.5 rounded-2xl text-left transition border flex flex-col justify-between relative group"
                 style={{
                   background: isSelected
-                    ? `linear-gradient(180deg, rgba(0, 0, 0, 0.14) 0%, color-mix(in srgb, ${t.primary} 14%, transparent) 100%)`
-                    : "linear-gradient(180deg, rgba(0, 0, 0, 0.14) 0%, rgba(255, 255, 255, 0.03) 65%, rgba(255, 255, 255, 0.06) 100%)",
-                  borderColor: isSelected ? `color-mix(in srgb, ${t.primary} 60%, rgba(255,255,255,0.2))` : "rgba(255, 255, 255, 0.12)",
+                    ? `linear-gradient(180deg, rgba(0, 0, 0, 0.10) 0%, color-mix(in srgb, ${t.primary} 15%, transparent) 100%)`
+                    : "rgba(255, 255, 255, 0.035)",
+                  borderColor: isSelected
+                    ? `color-mix(in srgb, ${t.primary} 60%, rgba(255,255,255,0.2))`
+                    : "rgba(255, 255, 255, 0.09)",
                   boxShadow: isSelected
-                    ? `inset 0 2px 6px rgba(0, 0, 0, 0.28), inset 0 -2px 10px ${t.glow}, 0 0 18px ${t.glow}`
-                    : "inset 0 2px 5px rgba(0, 0, 0, 0.26), inset 0 -1px 0.5px rgba(255, 255, 255, 0.12)",
-                  backdropFilter: "blur(14px) saturate(180%)",
-                  WebkitBackdropFilter: "blur(14px) saturate(180%)",
+                    ? `inset 0 1.5px 5px rgba(0, 0, 0, 0.22), inset 0 -2px 10px ${t.glow}, 0 0 18px ${t.glow}`
+                    : "none",
                 }}
               >
                 <div>
