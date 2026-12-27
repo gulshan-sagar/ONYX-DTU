@@ -2350,9 +2350,9 @@ function OverviewPage({
   }, [events]);
 
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col gap-6">
       {/* 1. HERO SECTION: ADAPTIVE SPATIAL COMMAND CENTRE / PLAYER ARENA */}
-      <section className="onyx-hero-card">
+      <section className="onyx-hero-card order-1">
         {/* Contextual Hero Artwork (hidden on default theme where animated SpatialHeroEmblem is shown) */}
         {config.bgImage && !config.bgImage.includes("theme-default") && (
           <div className="onyx-hero-visual-area">
@@ -2554,7 +2554,7 @@ function OverviewPage({
       </section>
 
       {/* 2. 4 SPATIAL BENTO STAT KPI TILES (Role-Specific & Data-Driven) */}
-      <section className="onyx-stats-grid">
+      <section className="onyx-stats-grid order-3 lg:order-2">
         {isParticipant ? (
           <>
             {/* Participant KPI 1: My Tournaments */}
@@ -2943,9 +2943,9 @@ function OverviewPage({
       </section>
 
       {/* 3. ROW 3 BENTO: FEATURED TOURNAMENT (Left) & ROLE-SPECIFIC QUICK ACTIONS (Right) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <div className="contents lg:grid lg:grid-cols-12 lg:gap-5 lg:order-3">
         {/* FEATURED TOURNAMENT CARD (60% width) */}
-        <section className="lg:col-span-7 onyx-featured-banner flex flex-col justify-between">
+        <section className="order-2 lg:order-none lg:col-span-7 onyx-featured-banner flex flex-col justify-between">
           <div className="space-y-3 relative z-10">
             <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-wider uppercase bg-[rgba(245,166,35,0.14)] text-[#F5A623] border border-[rgba(245,166,35,0.3)]">
               ★ FEATURED TOURNAMENT
@@ -2994,7 +2994,7 @@ function OverviewPage({
         </section>
 
         {/* QUICK ACTIONS CARD (40% width) — ROLE SPECIFIC */}
-        <section className="lg:col-span-5 onyx-card p-5 flex flex-col justify-between">
+        <section className="order-4 lg:order-none lg:col-span-5 onyx-card p-5 flex flex-col justify-between">
           <div className="flex items-center justify-between mb-3.5">
             <h3 className="text-sm font-bold text-[var(--onyx-text-primary)] flex items-center gap-2">
               <Zap size={15} className="text-[#FF263F]" />
@@ -3222,7 +3222,7 @@ function OverviewPage({
       </div>
 
       {/* 4. ROW 4 BENTO: UPCOMING EVENTS (Left) & RECENT OPERATIONAL ACTIVITY (Right) */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <div className="order-5 lg:order-4 grid grid-cols-1 lg:grid-cols-2 gap-5">
         {/* UPCOMING EVENTS LIST */}
         <section className="onyx-card p-5">
           <div className="flex items-center justify-between mb-4">
