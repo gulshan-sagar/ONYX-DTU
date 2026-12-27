@@ -147,9 +147,11 @@ export function StickyMobileCTA({
           onClick={() => handleNav(isOrganiserOrAbove ? "Events" : "Tournaments")}
           className="relative z-20 flex items-center justify-center w-11 h-11 rounded-full text-white active:scale-90 transition-transform duration-200 border-0 cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--onyx-accent)]"
           style={{
-            background: "linear-gradient(145deg, #FF3B52 0%, #D9142B 100%)",
+            background:
+              "linear-gradient(180deg, rgba(255, 38, 63, 0.30) 0%, rgba(217, 20, 43, 0.20) 58%, rgba(255, 38, 63, 0.40) 100%)",
+            border: "1px solid rgba(255, 90, 110, 0.52)",
             boxShadow:
-              "0 8px 20px -4px rgba(255, 38, 63, 0.55), inset 0 1px 1px rgba(255, 255, 255, 0.45)",
+              "inset 0 2px 6px rgba(0, 0, 0, 0.28), inset 0 -1px 0.5px rgba(255, 255, 255, 0.28), inset 0 -2px 10px rgba(255, 38, 63, 0.45), 0 6px 18px -6px rgba(255, 38, 63, 0.48)",
           }}
           title={isOrganiserOrAbove ? "Manage Events" : "Register / Join"}
           aria-label={isOrganiserOrAbove ? "Manage Events" : "Register / Join"}
