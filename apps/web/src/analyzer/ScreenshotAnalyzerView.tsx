@@ -555,7 +555,7 @@ export function ScreenshotAnalyzerView({
       </div>
 
       {/* Navigation Sub-Tabs: Analyzer, Ask Gemma, Dispute Desk */}
-      <div className="onyx-tabs backdrop-blur-[24px] p-1.5 rounded-2xl border border-[var(--onyx-border)] bg-[var(--onyx-bg-surface)] shadow-[var(--onyx-shadow-card)] onyx-floating-card flex gap-2 overflow-x-auto">
+      <div className="onyx-tabs flex gap-1 overflow-x-auto">
         <button
           type="button"
           onClick={() => {

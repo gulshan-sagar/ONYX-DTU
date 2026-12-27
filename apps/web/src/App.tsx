@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useState, useRef, useCallback } from "react";
+import { useAutoSlidingTabs } from "./hooks/useAutoSlidingTabs";
 import type { ElementType } from "react";
 import { authClient } from "./auth/auth-client";
 import { AuthPage } from "./auth/AuthPage";
@@ -322,6 +323,7 @@ function App() {
   const profileRef = useRef<HTMLDivElement>(null);
   const notificationsRef = useRef<HTMLDivElement>(null);
   const notificationDrawerRef = useRef<HTMLDivElement>(null);
+  useAutoSlidingTabs();
   const orgMenuRef = useRef<HTMLDivElement>(null);
   const sidebarNavScrollRef = useRef<HTMLDivElement>(null);
   const hasMeasuredSidebarPillRef = useRef(false);
