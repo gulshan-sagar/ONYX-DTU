@@ -704,31 +704,6 @@ export function OfflineOperationsView({
             </div>
           </div>
 
-          {/* Instant QR / Code Scanner Simulation Box */}
-          <div className="onyx-card p-5 sm:p-6">
-            <div className="flex items-center gap-2 mb-3 text-[var(--onyx-accent)] text-xs font-bold uppercase tracking-wider">
-              <QrCode className="w-4 h-4" />
-              Instant QR & User ID Check-In
-            </div>
-            <form onSubmit={handleQuickCheckIn} className="flex flex-col sm:flex-row gap-2.5">
-              <input
-                type="text"
-                placeholder="Scan QR code, enter gamer tag, email, or User ID..."
-                value={qrInput}
-                onChange={(e) => setQrInput(e.target.value)}
-                className="onyx-input flex-1 text-xs"
-              />
-              <button
-                type="submit"
-                disabled={actionLoading || !qrInput.trim()}
-                className="onyx-btn-primary shrink-0 text-xs py-2 px-5 font-bold shadow-lg"
-              >
-                <Check className="w-3.5 h-3.5" />
-                Record Check In
-              </button>
-            </form>
-          </div>
-
           {/* Participant Attendance Table */}
           <div className="onyx-card overflow-hidden">
             <div className="p-4 border-b border-[var(--onyx-border)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">

@@ -35,6 +35,7 @@ import { AvatarCropModal } from "./profile/AvatarCropModal";
 import { PlayerProfileModal } from "./profile/PlayerProfileModal";
 import { openPlayerProfile, type PublicPlayerProfile } from "./profile/playerProfileStore";
 import { GlobalSearch, type SearchPlayer } from "./components/GlobalSearch";
+import { OverviewQrCheckInCard } from "./components/OverviewQrCheckInCard";
 import { useAppearance } from "./design-system/AppearanceContext";
 import { DesignPlayground } from "./design-system/DesignPlayground";
 import { TermsOfServiceView } from "./legal/TermsOfServiceView";
@@ -317,6 +318,21 @@ function App() {
   const [searchText, setSearchText] = useState("");
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
   const [selectedTournamentId, setSelectedTournamentId] = useState<string | null>(null);
+
+  // Handle QR check-in / registration deep link (?joinTournament=<id>)
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const joinId = params.get("joinTournament");
+    if (!joinId) return;
+    setSelectedTournamentId(joinId);
+    setPage("Tournaments");
+    params.delete("joinTournament");
+    params.delete("checkin");
+    const nextSearch = params.toString();
+    const nextUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ""}${window.location.hash}`;
+    window.history.replaceState({}, "", nextUrl);
+  }, []);
 
   const handleSelectEvent = (eventId: string, eventSlug?: string) => {
     setSelectedEventId(eventId);
@@ -2901,6 +2917,18 @@ function OverviewPage({
           </>
         )}
       </section>
+
+      {/* REAL-TIME TOURNAMENT QR CODE GENERATOR & INSTANT CHECK-IN (Staff) */}
+      {!isParticipant && organisationId && (
+        <OverviewQrCheckInCard
+          organisationId={organisationId}
+          apiUrl={apiUrl}
+          onNavigateMatches={() => onNavigate("Matches")}
+          onOpenTournament={() => {
+            onNavigate("Tournaments");
+          }}
+        />
+      )}
 
       {/* 3. ROW 3 BENTO: FEATURED TOURNAMENT (Left) & ROLE-SPECIFIC QUICK ACTIONS (Right) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">

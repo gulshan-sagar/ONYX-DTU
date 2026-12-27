@@ -476,6 +476,116 @@ routes.get(
 // ═══════════════════════════════════════════════════════════════════════
 
 /**
+ * PATCH /:organisationId/tournaments/:tournamentId/matches/:matchId/participants
+ * Owner/Admin/Organiser override to change match pairings (swap rival in slot 1 or 2).
+ */
+routes.patch(
+  "/:organisationId/tournaments/:tournamentId/matches/:matchId/participants",
+  rescheduleMatches,
+  async (c) => {
+    const tournamentId = c.req.param("tournamentId");
+    const matchId = c.req.param("matchId");
+    if (!isUuid(tournamentId) || !isUuid(matchId)) {
+      return c.json({ error: "Valid UUIDs are required." }, 400);
+    }
+
+    let body: unknown;
+    try {
+      body = await c.req.json();
+    } catch {
+      return c.json({ error: "Request body must be valid JSON." }, 400);
+    }
+
+    if (!isPlainObject(body)) {
+      return c.json({ error: "Request body must be a JSON object." }, 400);
+    }
+
+    const slot = body.slot;
+    const registrationId = body.registrationId;
+    if (slot !== 1 && slot !== 2) {
+      return c.json({ error: "slot must be 1 or 2." }, 400);
+    }
+    if (registrationId !== null && (typeof registrationId !== "string" || !isUuid(registrationId))) {
+      return c.json({ error: "registrationId must be a valid UUID or null." }, 400);
+    }
+
+    const organisationId = c.get("organisation").id;
+
+    const [match] = await db
+      .select()
+      .from(matches)
+      .where(
+        and(
+          eq(matches.id, matchId),
+          eq(matches.tournamentId, tournamentId),
+          eq(matches.organisationId, organisationId),
+        ),
+      )
+      .limit(1);
+
+    if (!match) {
+      return c.json({ error: "Match not found." }, 404);
+    }
+
+    if (match.status === "completed" || match.status === "cancelled" || match.status === "bye") {
+      return c.json({ error: "Cannot change participants on a completed, cancelled, or bye match." }, 409);
+    }
+
+    if (registrationId !== null) {
+      const [reg] = await db
+        .select({ id: tournamentRegistrations.id })
+        .from(tournamentRegistrations)
+        .where(
+          and(
+            eq(tournamentRegistrations.id, registrationId),
+            eq(tournamentRegistrations.tournamentId, tournamentId),
+            eq(tournamentRegistrations.organisationId, organisationId),
+          ),
+        )
+        .limit(1);
+
+      if (!reg) {
+        return c.json({ error: "Registration not found in this tournament." }, 404);
+      }
+    }
+
+    const existingRows = await db
+      .select()
+      .from(matchParticipants)
+      .where(eq(matchParticipants.matchId, matchId));
+
+    const targetRow = existingRows.find((r) => r.slot === slot);
+    if (targetRow) {
+      await db
+        .update(matchParticipants)
+        .set({ registrationId })
+        .where(eq(matchParticipants.id, targetRow.id));
+    } else if (registrationId !== null) {
+      await db.insert(matchParticipants).values({
+        matchId,
+        slot,
+        registrationId,
+      });
+    }
+
+    const updatedRows = await db
+      .select()
+      .from(matchParticipants)
+      .where(eq(matchParticipants.matchId, matchId));
+
+    const filledCount = updatedRows.filter((r) => Boolean(r.registrationId)).length;
+    if (match.status === "scheduled" && filledCount === 2) {
+      await db
+        .update(matches)
+        .set({ status: "ready", updatedAt: new Date() })
+        .where(eq(matches.id, matchId));
+    }
+
+    return c.json({ matchId, participants: updatedRows });
+  },
+);
+
+/**
  * PATCH /:organisationId/tournaments/:tournamentId/matches/:matchId/schedule
  * Assign scheduled time and/or station to a match.
  */
