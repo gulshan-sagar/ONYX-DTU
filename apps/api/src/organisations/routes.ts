@@ -18,6 +18,7 @@ import {
   canRemoveMember,
   canManageAdmins,
   canManageSecuritySettings,
+  isUuid,
 } from "../auth/role-policy.js";
 
 const routes = new Hono();
@@ -535,8 +536,10 @@ routes.post("/:organisationId/events", createEvents, async (c) => {
 
 routes.patch("/:organisationId/events/:eventId", updateEvents, async (c) => {
   const orgId = c.get("organisation").id;
+  const eventIdParam = c.req.param("eventId");
+  if (!isUuid(eventIdParam)) return c.json({ error: "Invalid eventId UUID." }, 400);
   const [existing] = await db.select().from(events).where(and(
-    eq(events.id, c.req.param("eventId")), eq(events.organisationId, orgId),
+    eq(events.id, eventIdParam), eq(events.organisationId, orgId),
   )).limit(1);
   if (!existing) return c.json({ error: "Event not found in this organisation." }, 404);
   let body: unknown;
@@ -586,6 +589,12 @@ routes.patch("/:organisationId/events/:eventId", updateEvents, async (c) => {
   if ("rules" in body) {
     if (body.rules !== null && (typeof body.rules !== "string" || body.rules.length > 10000)) {
       return c.json({ error: "Rules must be text up to 10,000 characters or null." }, 400);
+    }
+    if (existing.status !== "draft") {
+      const callerRole = c.get("organisationMembership")?.role;
+      if (callerRole !== "owner" && callerRole !== "admin") {
+        return c.json({ error: "Only Organisation Owners and Administrators can update rules/prize pool on live events." }, 403);
+      }
     }
     updates.rules = body.rules;
   }

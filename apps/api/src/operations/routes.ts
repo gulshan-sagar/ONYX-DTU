@@ -1,11 +1,12 @@
 import { Hono } from "hono";
-import { and, desc, eq, ilike, inArray, or } from "drizzle-orm";
+import { and, desc, eq, ilike, inArray, ne, or } from "drizzle-orm";
 import {
   db,
   gamingStations,
   checkIns,
   announcements,
   events,
+  organisationMemberships,
   playerProfiles,
   teamMembers,
   teams,
@@ -399,15 +400,19 @@ routes.get("/:organisationId/qr-checkin/user-search", viewCheckIns, async (c) =>
       gamerTag: playerProfiles.gamerTag,
       avatarUrl: playerProfiles.avatarUrl,
     })
-    .from(user)
+    .from(organisationMemberships)
+    .innerJoin(user, eq(user.id, organisationMemberships.userId))
     .leftJoin(playerProfiles, eq(playerProfiles.userId, user.id))
     .where(
-      or(
-        ilike(user.email, pattern),
-        ilike(user.name, pattern),
-        ilike(playerProfiles.displayName, pattern),
-        ilike(playerProfiles.gamerTag, pattern),
-        ilike(user.id, pattern),
+      and(
+        eq(organisationMemberships.organisationId, orgId),
+        or(
+          ilike(user.email, pattern),
+          ilike(user.name, pattern),
+          ilike(playerProfiles.displayName, pattern),
+          ilike(playerProfiles.gamerTag, pattern),
+          ilike(user.id, pattern),
+        ),
       ),
     )
     .limit(8);
@@ -528,65 +533,105 @@ routes.post("/:organisationId/events/:eventId/direct-check-in", recordCheckIn, a
     return c.json({ error: "Event not found." }, 404);
   }
 
-  // Strictly verify the user already has an ONYX account
+  // Strictly verify the user already has an ONYX account AND belongs to this organisation
   const [targetUser] = await db
     .select({ id: user.id, name: user.name })
-    .from(user)
-    .where(eq(user.id, targetUserId))
+    .from(organisationMemberships)
+    .innerJoin(user, eq(user.id, organisationMemberships.userId))
+    .where(
+      and(
+        eq(organisationMemberships.organisationId, orgId),
+        eq(user.id, targetUserId),
+      ),
+    )
     .limit(1);
   if (!targetUser) {
-    return c.json({ error: "No ONYX account found for this user. New players must sign up first." }, 404);
+    return c.json({ error: "No organisation member account found for this user. Players must join the organisation first." }, 404);
   }
 
   let resolvedTournamentId: string | null = null;
   let resolvedRegistrationId: string | null = null;
 
   if (requestedTournamentId) {
-    const [tourney] = await db
-      .select({ id: tournaments.id, entryType: tournaments.entryType })
-      .from(tournaments)
-      .where(
-        and(
-          eq(tournaments.id, requestedTournamentId),
-          eq(tournaments.eventId, eventId),
-          eq(tournaments.organisationId, orgId),
-        ),
-      )
-      .limit(1);
-    if (!tourney) {
-      return c.json({ error: "Tournament not found for this event." }, 404);
-    }
-    resolvedTournamentId = tourney.id;
-
-    // Look up existing registration or auto-register individual walk-in
-    const [existingReg] = await db
-      .select({ id: tournamentRegistrations.id, status: tournamentRegistrations.status })
-      .from(tournamentRegistrations)
-      .where(
-        and(
-          eq(tournamentRegistrations.organisationId, orgId),
-          eq(tournamentRegistrations.tournamentId, tourney.id),
-          eq(tournamentRegistrations.participantUserId, targetUserId),
-        ),
-      )
-      .limit(1);
-
-    if (existingReg && existingReg.status !== "cancelled") {
-      resolvedRegistrationId = existingReg.id;
-    } else if (tourney.entryType === "individual") {
-      const [createdReg] = await db
-        .insert(tournamentRegistrations)
-        .values({
-          organisationId: orgId,
-          tournamentId: tourney.id,
-          entryType: "individual",
-          participantUserId: targetUserId,
-          status: "confirmed",
-          registeredByUserId: session.user.id,
+    const regOutcome = await db.transaction(async (tx) => {
+      const [tourney] = await tx
+        .select({
+          id: tournaments.id,
+          entryType: tournaments.entryType,
+          status: tournaments.status,
+          capacity: tournaments.capacity,
+          registrationOpensAt: tournaments.registrationOpensAt,
+          registrationClosesAt: tournaments.registrationClosesAt,
         })
-        .returning({ id: tournamentRegistrations.id });
-      resolvedRegistrationId = createdReg?.id ?? null;
+        .from(tournaments)
+        .where(
+          and(
+            eq(tournaments.id, requestedTournamentId),
+            eq(tournaments.eventId, eventId),
+            eq(tournaments.organisationId, orgId),
+          ),
+        )
+        .for("update")
+        .limit(1);
+      if (!tourney) {
+        return { error: "Tournament not found for this event.", status: 404 as const };
+      }
+
+      const [existingReg] = await tx
+        .select({ id: tournamentRegistrations.id, status: tournamentRegistrations.status })
+        .from(tournamentRegistrations)
+        .where(
+          and(
+            eq(tournamentRegistrations.organisationId, orgId),
+            eq(tournamentRegistrations.tournamentId, tourney.id),
+            eq(tournamentRegistrations.participantUserId, targetUserId),
+          ),
+        )
+        .limit(1);
+
+      if (existingReg && existingReg.status !== "cancelled") {
+        return { tournamentId: tourney.id, registrationId: existingReg.id };
+      }
+
+      if (tourney.entryType === "individual") {
+        if (tourney.status === "completed" || tourney.status === "cancelled") {
+          return { error: "Tournament is no longer accepting check-ins.", status: 409 as const };
+        }
+        const activeRegs = await tx
+          .select({ id: tournamentRegistrations.id })
+          .from(tournamentRegistrations)
+          .where(
+            and(
+              eq(tournamentRegistrations.organisationId, orgId),
+              eq(tournamentRegistrations.tournamentId, tourney.id),
+              ne(tournamentRegistrations.status, "cancelled"),
+            ),
+          );
+        if (tourney.capacity !== null && activeRegs.length >= tourney.capacity) {
+          return { error: "Tournament has reached full capacity.", status: 409 as const };
+        }
+        const [createdReg] = await tx
+          .insert(tournamentRegistrations)
+          .values({
+            organisationId: orgId,
+            tournamentId: tourney.id,
+            entryType: "individual",
+            participantUserId: targetUserId,
+            status: "confirmed",
+            registeredByUserId: session.user.id,
+          })
+          .returning({ id: tournamentRegistrations.id });
+        return { tournamentId: tourney.id, registrationId: createdReg?.id ?? null };
+      }
+
+      return { tournamentId: tourney.id, registrationId: null };
+    });
+
+    if ("error" in regOutcome) {
+      return c.json({ error: regOutcome.error }, regOutcome.status);
     }
+    resolvedTournamentId = regOutcome.tournamentId;
+    resolvedRegistrationId = regOutcome.registrationId;
   }
 
   try {
@@ -788,10 +833,8 @@ routes.post("/:organisationId/events/:eventId/check-in", recordCheckIn, async (c
     typeof b.tournamentId === "string" && isUuid(b.tournamentId) && tourneyIds.includes(b.tournamentId)
       ? b.tournamentId
       : resolved.participant.tournamentId;
-  const registrationId =
-    typeof b.registrationId === "string" && isUuid(b.registrationId)
-      ? b.registrationId
-      : resolved.participant.registrationId;
+  // Always bind the check-in to the server-resolved participant registration (prevent cross-org ID spoofing)
+  const registrationId = resolved.participant.registrationId;
 
   try {
     const [entry] = await db

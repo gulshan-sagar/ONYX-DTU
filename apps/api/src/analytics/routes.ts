@@ -397,7 +397,7 @@ routes.get("/:organisationId/tournaments/:tournamentId/podium", viewOrg, async (
   const [finalResult] = await db
     .select()
     .from(matchResults)
-    .where(and(eq(matchResults.matchId, finalMatch.id), eq(matchResults.status, "verified")))
+    .where(and(eq(matchResults.matchId, finalMatch.id), inArray(matchResults.status, ["verified", "corrected"])))
     .limit(1);
 
   const finalParts = await db
@@ -443,7 +443,7 @@ routes.get("/:organisationId/tournaments/:tournamentId/podium", viewOrg, async (
         const [smResult] = await db
           .select()
           .from(matchResults)
-          .where(and(eq(matchResults.matchId, sm.id), eq(matchResults.status, "verified")))
+          .where(and(eq(matchResults.matchId, sm.id), inArray(matchResults.status, ["verified", "corrected"])))
           .limit(1);
 
         if (smResult?.winnerRegistrationId) {
@@ -575,7 +575,7 @@ routes.get("/:organisationId/leaderboard", viewOrg, async (c) => {
       and(
         inArray(matches.tournamentId, tourneyIds),
         eq(matches.status, "completed"),
-        eq(matchResults.status, "verified"),
+        inArray(matchResults.status, ["verified", "corrected"]),
       ),
     )
     .orderBy(matches.completedAt);

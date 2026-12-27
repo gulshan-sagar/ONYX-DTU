@@ -300,6 +300,15 @@ describe("Task 6 organisationRoutes event & member contracts", () => {
       });
       expect(resLongRules.status).toBe(400);
 
+      // Valid rules on a published event are restricted to owner/admin
+      mocks.select.mockReturnValueOnce(makeSelectChain([existing]));
+      const resForbiddenRules = await organisationRoutes.request(`/${ORG_ID}/events/${EVENT_ID}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ rules: "Updated prize pool" }),
+      });
+      expect(resForbiddenRules.status).toBe(403);
+
       mocks.select.mockReturnValueOnce(makeSelectChain([existing]));
       const resBadCap = await organisationRoutes.request(`/${ORG_ID}/events/${EVENT_ID}`, {
         method: "PATCH",

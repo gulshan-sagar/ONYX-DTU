@@ -36,16 +36,25 @@ export function rateLimiter(options: RateLimitOptions) {
   }
 
   return createMiddleware(async (c, next) => {
-    // Extract IP from trusted reverse proxies or direct connection
-    const ip =
-      c.req.header("cf-connecting-ip") ||
-      c.req.header("x-forwarded-for")?.split(",")[0]?.trim() ||
-      c.req.header("x-real-ip") ||
-      "127.0.0.1";
+    // Only trust proxy forwarding headers when TRUST_PROXY=true (prevents header-spoof bypasses)
+    const trustProxy = process.env.TRUST_PROXY === "true";
+    const ip = trustProxy
+      ? c.req.header("cf-connecting-ip") ||
+        c.req.header("x-forwarded-for")?.split(",")[0]?.trim() ||
+        c.req.header("x-real-ip") ||
+        "127.0.0.1"
+      : c.req.header("x-real-ip") ||
+        c.req.header("x-forwarded-for")?.split(",").at(-1)?.trim() ||
+        "127.0.0.1";
 
     const now = Date.now();
     let record = clients.get(ip);
     if (!record) {
+      // Bound in-memory client map so spoofed IPs cannot exhaust memory
+      if (clients.size >= 10_000) {
+        const oldestKey = clients.keys().next().value;
+        if (oldestKey !== undefined) clients.delete(oldestKey);
+      }
       record = { timestamps: [] };
       clients.set(ip, record);
     }

@@ -76,7 +76,7 @@ interface QrCheckInViewProps {
 
 function neutralizeExcelCell(value: string | null | undefined): string {
   const s = (value ?? "").toString();
-  if (/^[=+\-@\t\r]/.test(s)) return `'${s}`;
+  if (/^[=+\-@\t\r]/.test(s) || /^[=+\-@\t\r]/.test(s.trimStart())) return `'${s}`;
   return s;
 }
 

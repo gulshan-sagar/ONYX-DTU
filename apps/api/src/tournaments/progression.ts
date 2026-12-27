@@ -6,7 +6,7 @@
  * - For round-robin: updates standings (no bracket advancement needed).
  * - Checks if the tournament is complete.
  */
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import type { PostgresJsTransaction } from "drizzle-orm/postgres-js";
 import {
   matches,
@@ -422,7 +422,7 @@ export async function computeRoundRobinStandings(
     .where(
       and(
         eq(matches.tournamentId, tournamentId),
-        eq(matchResults.status, "verified"),
+        inArray(matchResults.status, ["verified", "corrected"]),
         sql`${matches.status} != 'bye'`,
       ),
     );

@@ -46,7 +46,7 @@ export async function performGlobalSearch(
   limit: number = 15,
   options: SearchOptions = {},
 ) {
-  const query = rawQuery.trim();
+  const query = rawQuery.trim().slice(0, 100);
   const lowerQuery = query.toLowerCase();
 
   if (!query) {
@@ -68,7 +68,8 @@ export async function performGlobalSearch(
   }
 
   const words = lowerQuery.split(/\s+/).filter(Boolean);
-  const term = `%${lowerQuery}%`;
+  const escapeLike = (s: string) => s.replace(/[\\%_]/g, "\\$&");
+  const term = `%${escapeLike(lowerQuery)}%`;
 
   // Detect which game(s) or keywords the user is searching for
   const { detectedGames, detectedKeywords } = detectGameAliases(lowerQuery, words);
@@ -318,7 +319,8 @@ searchRoutes.get("/:organisationId/search", requireOrganisationPermission("searc
   const isManagement = ["owner", "admin", "organiser"].includes(membership.role);
 
   const q = c.req.query("q") ?? "";
-  const limit = Math.min(Math.max(1, Number(c.req.query("limit") ?? 15)), 50);
+  const parsedLimit = Number(c.req.query("limit") ?? 15);
+  const limit = Number.isFinite(parsedLimit) ? Math.min(Math.max(1, Math.floor(parsedLimit)), 50) : 15;
 
   const data = await performGlobalSearch(q, org.id, limit, {
     allowFullPlayerInfo: hasFullPlayerInfo,
@@ -377,7 +379,8 @@ globalSearchRoutes.get("/search", async (c) => {
   const isManagement = ["owner", "admin", "organiser"].includes(membership.role);
 
   const q = c.req.query("q") ?? "";
-  const limit = Math.min(Math.max(1, Number(c.req.query("limit") ?? 15)), 50);
+  const parsedLimit = Number(c.req.query("limit") ?? 15);
+  const limit = Number.isFinite(parsedLimit) ? Math.min(Math.max(1, Math.floor(parsedLimit)), 50) : 15;
 
   const data = await performGlobalSearch(q, orgId, limit, {
     allowFullPlayerInfo: hasFullPlayerInfo,

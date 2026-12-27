@@ -28,9 +28,10 @@ async function getSession(headers: Headers) {
 export async function isTeamEventLocked(
   organisationId: string,
   eventId: string | null | undefined,
+  executor: Pick<typeof db, "select"> = db,
 ): Promise<boolean> {
   if (!eventId) return false;
-  const [ev] = await db
+  const [ev] = await executor
     .select({ status: events.status, startsAt: events.startsAt })
     .from(events)
     .where(and(eq(events.id, eventId), eq(events.organisationId, organisationId)))
@@ -39,7 +40,7 @@ export async function isTeamEventLocked(
   if (ev.status === "in_progress" || ev.status === "completed") return true;
   if (ev.startsAt && ev.startsAt <= new Date()) return true;
 
-  const activeTourneys = await db
+  const activeTourneys = await executor
     .select({ id: tournaments.id })
     .from(tournaments)
     .where(
@@ -398,14 +399,20 @@ routes.post("/:organisationId/teams/:teamId/invitations", createTeams, async (c)
     return c.json({ error: "The team captain is already on this team." }, 400);
   }
 
-  // Verify target user exists on ONYX
+  // Verify target user is an active member of this organisation (prevents cross-tenant invites & org auto-provisioning)
   const [targetUser] = await db
     .select({ id: user.id, name: user.name })
-    .from(user)
-    .where(eq(user.id, targetUserId))
+    .from(organisationMemberships)
+    .innerJoin(user, eq(user.id, organisationMemberships.userId))
+    .where(
+      and(
+        eq(organisationMemberships.organisationId, orgId),
+        eq(user.id, targetUserId),
+      ),
+    )
     .limit(1);
   if (!targetUser) {
-    return c.json({ error: "User does not have an ONYX account." }, 404);
+    return c.json({ error: "Player must be a member of this organisation before receiving a team invite." }, 404);
   }
 
   // Check current team size vs targetSize
@@ -567,7 +574,7 @@ routes.post("/:organisationId/team-invitations/:invitationId/respond", viewTeams
       };
     }
 
-    if (await isTeamEventLocked(orgId, team.eventId)) {
+    if (await isTeamEventLocked(orgId, team.eventId, tx)) {
       return {
         error: "Event has already started — you can no longer join this team.",
         status: 409 as const,
@@ -628,11 +635,14 @@ routes.post("/:organisationId/team-invitations/:invitationId/respond", viewTeams
     }
 
     if (!members.some((m) => m.userId === session.user.id)) {
-      await tx.insert(teamMembers).values({
-        teamId: team.id,
-        userId: session.user.id,
-        role: "member",
-      });
+      await tx
+        .insert(teamMembers)
+        .values({
+          teamId: team.id,
+          userId: session.user.id,
+          role: "member",
+        })
+        .onConflictDoNothing();
     }
 
     await tx

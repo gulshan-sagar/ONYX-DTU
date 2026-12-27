@@ -835,7 +835,9 @@ routes.post(
         const p2RegId = filledParticipants[1].registrationId!;
 
         // Validate score
-        const isKnockout = tournament.format === "single_elimination";
+        const isKnockout =
+          tournament.format === "single_elimination" ||
+          tournament.format === "double_elimination";
         const validation = validateGameScore(
           tournament.game,
           body.scoreData as Record<string, unknown>,

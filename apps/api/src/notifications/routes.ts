@@ -34,7 +34,8 @@ notificationRoutes.get("/", async (c) => {
 
   const filter = c.req.query("filter") === "unread" ? "unread" : "all";
   const limitParam = c.req.query("limit");
-  const limit = limitParam ? Math.min(100, Math.max(1, parseInt(limitParam, 10))) : 50;
+  const parsedLimit = limitParam ? parseInt(limitParam, 10) : 50;
+  const limit = Number.isFinite(parsedLimit) ? Math.min(100, Math.max(1, parsedLimit)) : 50;
   const orgId = c.req.query("organisationId");
 
   const result = await getUserNotifications(session.user.id, {

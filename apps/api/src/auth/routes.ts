@@ -325,17 +325,18 @@ if ("bio" in body) {
       }
       const val = body.avatarUrl.trim();
       const isHttp = val.startsWith("http://") || val.startsWith("https://");
-      const isDataImg = val.startsWith("data:image/");
-      const isRelative = val.startsWith("/");
+      const isSafeDataImg = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(val) && val.length <= 256_000;
+      const isRelative = val.startsWith("/") && !val.startsWith("//");
       const isPreset = val.startsWith("avatar:") || val.startsWith("preset:");
-      if (!isHttp && !isDataImg && !isRelative && !isPreset) {
-        return context.json({ error: "Avatar URL must be a valid image URL, uploaded image, or preset avatar." }, 400);
+      if (!isHttp && !isSafeDataImg && !isRelative && !isPreset) {
+        return context.json({ error: "Avatar must be a PNG/JPEG/WebP image under ~180KB, HTTPS URL, or preset avatar." }, 400);
       }
     }
     updates.avatarUrl = body.avatarUrl ? (body.avatarUrl as string).trim() : null;
   }
 
   const UNSAFE_OBJECT_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+  const SERVER_MANAGED_ACCOUNT_KEY_RE = /^(elorating|.*_elo|.*_wins|.*_losses|.*_draws|lastverifiedmatch|verified|rank)$/i;
 
   if ("gamingAccounts" in body) {
     const accounts = body.gamingAccounts;
@@ -386,7 +387,7 @@ if ("bio" in body) {
     }
     if (accounts && typeof accounts === "object") {
       for (const [key, value] of Object.entries(accounts)) {
-        if (UNSAFE_OBJECT_KEYS.has(key)) continue;
+        if (UNSAFE_OBJECT_KEYS.has(key) || SERVER_MANAGED_ACCOUNT_KEY_RE.test(key)) continue;
         if (value === null || value === undefined) {
           delete mergedAccounts[key];
         } else if (typeof value === "string") {
