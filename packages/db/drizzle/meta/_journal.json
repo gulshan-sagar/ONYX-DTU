@@ -64,6 +64,13 @@
       "when": 1798355000000,
       "tag": "0008_phase2_persistence",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798395000000,
+      "tag": "0009_team_invites_event_binding",
+      "breakpoints": true
     }
   ]
 }

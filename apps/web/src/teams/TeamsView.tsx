@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   Users,
   ShieldCheck,
@@ -8,8 +9,14 @@ import {
   Crown,
   Search,
   X,
+  Lock,
+  LogOut,
+  ArrowRightLeft,
+  Calendar,
+  Mail,
 } from "lucide-react";
 import { FreeAgentsView } from "./FreeAgentsView";
+import { TeamBuilderModal } from "../tournaments/TeamBuilderModal";
 import { soundFX } from "../audio/soundFX";
 import { resolveAvatarSrc } from "../profile/avatarPresets";
 import { openPlayerProfile } from "../profile/playerProfileStore";
@@ -29,12 +36,49 @@ interface Team {
   id: string;
   name: string;
   tag: string | null;
+  eventId?: string | null;
+  eventName?: string | null;
+  eventLocked?: boolean;
+  targetSize?: number | null;
   captainUserId: string;
   captainName?: string;
   captainGamerTag?: string | null;
   isCaptain?: boolean;
   members: TeamMember[];
   createdAt: string;
+}
+
+interface IncomingInvitation {
+  id: string;
+  teamId: string;
+  teamName: string;
+  teamTag: string | null;
+  eventId: string | null;
+  eventName: string | null;
+  targetSize: number | null;
+  currentMemberCount: number;
+  eventLocked: boolean;
+  inviterName: string;
+  inviterGamerTag: string | null;
+  message: string;
+  createdAt: string;
+}
+
+interface SentInvitation {
+  id: string;
+  teamId: string;
+  teamName: string;
+  invitedUserId: string;
+  displayName: string;
+  gamerTag: string | null;
+  status: string;
+  createdAt: string;
+}
+
+interface EventOption {
+  id: string;
+  name: string;
+  status: string;
 }
 
 interface OrgPlayer {
@@ -87,23 +131,42 @@ export function TeamsView({
   initialTab = "teams",
 }: TeamsViewProps) {
   const canManage = canManageStaff(userRole);
-  const isOwner = normalizeRole(userRole) === "owner";
+  const normalizedRole = normalizeRole(userRole);
+  const isOwner = normalizedRole === "owner";
+  const isOwnerOrAdmin = normalizedRole === "owner" || normalizedRole === "admin";
+  const isStaff = isOwnerOrAdmin || normalizedRole === "organiser";
   const effectiveTab = resolveEffectiveTeamsTab(initialTab, canManage);
   const [activeTab, setActiveTab] = useState<TeamsTab>(effectiveTab);
   const [myTeams, setMyTeams] = useState<Team[]>([]);
   const [allTeams, setAllTeams] = useState<Team[]>([]);
+  const [incomingInvitations, setIncomingInvitations] = useState<IncomingInvitation[]>([]);
+  const [sentInvitations, setSentInvitations] = useState<SentInvitation[]>([]);
+  const [eventsList, setEventsList] = useState<EventOption[]>([]);
   const [players, setPlayers] = useState<OrgPlayer[]>([]);
   const [staffMembers, setStaffMembers] = useState<OrgMemberStaff[]>([]);
   const [_loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(false);
+  const [respondingInviteId, setRespondingInviteId] = useState<string | null>(null);
   const [message, setMessage] = useState<{ text: string; type: "success" | "error" } | null>(null);
 
   // Create Team modal
   const [createTeamModalOpen, setCreateTeamModalOpen] = useState(false);
   const [teamName, setTeamName] = useState("");
   const [teamTag, setTeamTag] = useState("");
+  const [teamEventId, setTeamEventId] = useState("");
+  const [teamTargetSize, setTeamTargetSize] = useState<number | "">("");
 
-  // Add Member to Team modal
+  // Team Builder / Invite Players modal (shared with Tournaments)
+  const [inviteModalTeam, setInviteModalTeam] = useState<Team | null>(null);
+
+  // Owner/Admin Reassign (Move) Member modal
+  const [reassignTarget, setReassignTarget] = useState<{
+    sourceTeam: Team;
+    member: TeamMember;
+  } | null>(null);
+  const [reassignDestTeamId, setReassignDestTeamId] = useState("");
+
+  // Add Member to Team modal (legacy direct add fallback)
   const [selectedTeamForAdd, setSelectedTeamForAdd] = useState<Team | null>(null);
   const [selectedMemberUserId, setSelectedMemberUserId] = useState("");
   const [customUserId, setCustomUserId] = useState("");
@@ -130,15 +193,20 @@ export function TeamsView({
   const loadData = async () => {
     try {
       setLoading(true);
-      const [myTeamsRes, allTeamsRes, playersRes] = await Promise.all([
+      const [myTeamsRes, allTeamsRes, playersRes, invitesRes, eventsRes] = await Promise.all([
         api("/my-teams").catch(() => ({ teams: [] })),
         api("/teams").catch(() => ({ teams: [] })),
         api("/players").catch(() => ({ players: [] })),
+        api("/team-invitations").catch(() => ({ incoming: [], sent: [] })),
+        api("/events").catch(() => ({ events: [] })),
       ]);
 
       setMyTeams(myTeamsRes.teams || []);
       setAllTeams(allTeamsRes.teams || []);
       setPlayers(playersRes.players || []);
+      setIncomingInvitations(invitesRes.incoming || []);
+      setSentInvitations(invitesRes.sent || []);
+      setEventsList(eventsRes.events || []);
 
       // Try loading staff directory if manager
       try {
@@ -156,9 +224,13 @@ export function TeamsView({
 
   useEffect(() => {
     loadData();
-    const handleProfileUpdated = () => loadData();
-    window.addEventListener("onyx_profile_updated", handleProfileUpdated);
-    return () => window.removeEventListener("onyx_profile_updated", handleProfileUpdated);
+    const handleRefresh = () => loadData();
+    window.addEventListener("onyx_profile_updated", handleRefresh);
+    window.addEventListener("onyx_teams_updated", handleRefresh);
+    return () => {
+      window.removeEventListener("onyx_profile_updated", handleRefresh);
+      window.removeEventListener("onyx_teams_updated", handleRefresh);
+    };
   }, [organisationId]);
 
   useEffect(() => {
@@ -171,20 +243,132 @@ export function TeamsView({
     if (!teamName.trim()) return;
     try {
       setActionLoading(true);
-      await api("/teams", {
+      const res = await api("/teams", {
         method: "POST",
         body: JSON.stringify({
           name: teamName.trim(),
           tag: teamTag.trim() || null,
+          ...(teamEventId ? { eventId: teamEventId } : {}),
+          ...(teamTargetSize !== "" ? { targetSize: Number(teamTargetSize) } : {}),
         }),
       });
-      setMessage({ text: `Team "${teamName}" created! You are the team captain.`, type: "success" });
+      soundFX.playVictory();
+      setMessage({
+        text: `Team "${teamName.trim()}" created! Search players to invite teammates to your roster.`,
+        type: "success",
+      });
       setTeamName("");
       setTeamTag("");
+      setTeamEventId("");
+      setTeamTargetSize("");
       setCreateTeamModalOpen(false);
+      window.dispatchEvent(new CustomEvent("onyx_teams_updated"));
       await loadData();
+      if (res.team) {
+        setInviteModalTeam({
+          ...res.team,
+          isCaptain: true,
+          members: [],
+        });
+      }
     } catch (err) {
       setMessage({ text: err instanceof Error ? err.message : "Failed to create team", type: "error" });
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  // Respond to Incoming Team Invitation (Approve / Deny)
+  const handleRespondInvitation = async (
+    inv: IncomingInvitation,
+    decision: "accept" | "decline",
+  ) => {
+    soundFX.playClick();
+    setRespondingInviteId(inv.id);
+    setMessage(null);
+    try {
+      const res = await api(`/team-invitations/${inv.id}/respond`, {
+        method: "POST",
+        body: JSON.stringify({ decision }),
+      });
+      if (decision === "accept") {
+        soundFX.playVictory();
+        const extra =
+          res.cancelledCompeting > 0
+            ? ` (${res.cancelledCompeting} competing invite${res.cancelledCompeting > 1 ? "s" : ""} for this event automatically cancelled.)`
+            : "";
+        setMessage({
+          text: `You joined "${inv.teamName}"!${extra}`,
+          type: "success",
+        });
+      } else {
+        setMessage({
+          text: `Declined invitation from "${inv.teamName}". The captain has been notified.`,
+          type: "success",
+        });
+      }
+      window.dispatchEvent(new CustomEvent("onyx_teams_updated"));
+      await loadData();
+    } catch (err) {
+      setMessage({
+        text: err instanceof Error ? err.message : "Failed to respond to invitation.",
+        type: "error",
+      });
+    } finally {
+      setRespondingInviteId(null);
+    }
+  };
+
+  // Member voluntarily leaves a team before event starts
+  const handleLeaveTeam = async (team: Team) => {
+    if (team.eventLocked) {
+      setMessage({
+        text: "Event has already started — you cannot leave unless an Owner or Admin removes you.",
+        type: "error",
+      });
+      return;
+    }
+    if (!confirm(`Are you sure you want to leave "${team.name}"?`)) return;
+    try {
+      setActionLoading(true);
+      await api(`/teams/${team.id}/leave`, { method: "DELETE" });
+      setMessage({ text: `You left "${team.name}".`, type: "success" });
+      window.dispatchEvent(new CustomEvent("onyx_teams_updated"));
+      await loadData();
+    } catch (err) {
+      setMessage({
+        text: err instanceof Error ? err.message : "Failed to leave team.",
+        type: "error",
+      });
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  // Owner / Admin moves a player to another team (allowed even after event starts)
+  const handleReassignMember = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!reassignTarget || !reassignDestTeamId) return;
+    try {
+      setActionLoading(true);
+      const res = await api(`/teams/${reassignTarget.sourceTeam.id}/reassign-member`, {
+        method: "POST",
+        body: JSON.stringify({
+          memberUserId: reassignTarget.member.userId,
+          targetTeamId: reassignDestTeamId,
+        }),
+      });
+      soundFX.playVictory();
+      setMessage({ text: res.message || "Player reassigned to new team.", type: "success" });
+      setReassignTarget(null);
+      setReassignDestTeamId("");
+      window.dispatchEvent(new CustomEvent("onyx_teams_updated"));
+      await loadData();
+    } catch (err) {
+      setMessage({
+        text: err instanceof Error ? err.message : "Failed to move player.",
+        type: "error",
+      });
     } finally {
       setActionLoading(false);
     }
@@ -385,13 +569,108 @@ export function TeamsView({
       {/* ──────────────── TAB 1: TEAMS & CAPTAIN ROSTER ──────────────── */}
       {activeTab === "teams" && (
         <div className="onyx-tab-transition space-y-6">
-          <div className="flex items-center justify-between">
+          {/* Pending Team Invitations (shows ALL competing invites so the user chooses who to join) */}
+          {incomingInvitations.length > 0 && (
+            <div
+              className="onyx-card p-4 sm:p-5 space-y-3"
+              style={{
+                borderColor: "color-mix(in srgb, var(--onyx-accent) 36%, rgba(255,255,255,0.20))",
+                boxShadow:
+                  "inset 0 2px 6px rgba(0,0,0,0.24), inset 0 -2px 14px color-mix(in srgb, var(--onyx-accent) 18%, transparent)",
+              }}
+            >
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <div className="flex items-center gap-2">
+                  <Mail className="w-4 h-4 text-[var(--onyx-accent)]" />
+                  <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--onyx-text-primary)]">
+                    Pending Team Invitations ({incomingInvitations.length})
+                  </h2>
+                </div>
+                <span className="text-[10px] text-[var(--onyx-text-secondary)]">
+                  One team per event — approving an invite cancels competing invites for that event.
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+                {incomingInvitations.map((inv) => {
+                  const busy = respondingInviteId === inv.id;
+                  return (
+                    <div
+                      key={inv.id}
+                      className="p-3.5 rounded-2xl border flex flex-col justify-between gap-3"
+                      style={{
+                        background: "color-mix(in srgb, var(--onyx-text-primary) 5%, transparent)",
+                        borderColor: "color-mix(in srgb, var(--onyx-text-primary) 14%, transparent)",
+                      }}
+                    >
+                      <div className="space-y-1.5">
+                        <div className="flex items-center justify-between gap-2 flex-wrap">
+                          <div className="font-bold text-sm text-[var(--onyx-text-primary)] flex items-center gap-1.5">
+                            {inv.teamName}
+                            {inv.teamTag && (
+                              <span className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-[var(--onyx-accent-bg)] text-[var(--onyx-accent)]">
+                                [{inv.teamTag}]
+                              </span>
+                            )}
+                          </div>
+                          {inv.targetSize && (
+                            <span className="text-[10px] font-mono font-bold text-[var(--onyx-accent)]">
+                              {inv.currentMemberCount}/{inv.targetSize} members
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-xs text-[var(--onyx-text-secondary)] leading-relaxed">
+                          {inv.message}
+                        </p>
+                        <div className="flex items-center gap-2 flex-wrap text-[10px] text-[var(--onyx-text-tertiary)]">
+                          <span>
+                            From{" "}
+                            <strong className="text-[var(--onyx-text-primary)]">
+                              {inv.inviterName}
+                            </strong>
+                            {inv.inviterGamerTag ? ` (@${inv.inviterGamerTag})` : ""}
+                          </span>
+                          {inv.eventName && (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--onyx-info-bg)] text-[var(--onyx-info)] border border-[var(--onyx-info-border)] font-semibold">
+                              <Calendar className="w-2.5 h-2.5" />
+                              {inv.eventName}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2 pt-2 border-t border-[var(--onyx-border-subtle)]">
+                        <button
+                          type="button"
+                          disabled={busy || inv.eventLocked}
+                          onClick={() => handleRespondInvitation(inv, "accept")}
+                          className="onyx-btn-primary !rounded-full !px-4 !py-1.5 text-xs font-bold flex-1 disabled:opacity-50"
+                        >
+                          {busy ? "Processing..." : "Approve"}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => handleRespondInvitation(inv, "decline")}
+                          className="onyx-btn-secondary !rounded-full !px-4 !py-1.5 text-xs font-semibold flex-1 disabled:opacity-50"
+                        >
+                          Deny
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          <div className="flex items-center justify-between flex-wrap gap-3">
             <div>
               <h2 className="text-xs font-bold text-[var(--onyx-text-secondary)] uppercase tracking-wider">
                 My Squads &amp; Captain Controls
               </h2>
               <p className="text-xs text-[var(--onyx-text-secondary)] mt-0.5">
-                Create teams, register for team tournaments, and manage roster member additions or cuts.
+                Create teams, invite teammates in real time, and manage roster member additions, leaves, or cuts.
               </p>
             </div>
             <button
@@ -411,7 +690,7 @@ export function TeamsView({
               <Users className="w-9 h-9 mx-auto mb-2 text-[var(--onyx-text-tertiary)]" />
               <p className="text-sm font-semibold text-[var(--onyx-text-primary)]">You are not on any teams yet</p>
               <p className="text-xs mt-1 text-[var(--onyx-text-secondary)]">
-                Found your own esports team or ask a captain to add you to their roster.
+                Found your own esports team or ask a captain to invite you to their roster.
               </p>
               <button
                 onClick={() => {
@@ -425,7 +704,10 @@ export function TeamsView({
             </div>
           ) : (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-              {myTeams.map((team) => (
+              {myTeams.map((team) => {
+                const pendingSent = sentInvitations.filter((s) => s.teamId === team.id);
+                const amMember = team.members.some((m) => m.userId === currentUserId);
+                return (
                 <div
                   key={team.id}
                   className="onyx-card overflow-hidden flex flex-col justify-between transition-all"
@@ -436,45 +718,93 @@ export function TeamsView({
                       background: "color-mix(in srgb, var(--onyx-text-primary) 3%, transparent)",
                     }}
                   >
-                    <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-start justify-between gap-2 flex-wrap">
                       <div>
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-2 flex-wrap">
                           <span className="font-bold text-base text-[var(--onyx-text-primary)]">{team.name}</span>
                           {team.tag && (
                             <span className="px-2 py-0.5 rounded text-[10px] font-bold font-mono bg-[var(--onyx-accent-bg)] text-[var(--onyx-accent)] border border-[rgba(255,38,63,0.3)]">
                               [{team.tag}]
                             </span>
                           )}
+                          {team.eventLocked && (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-[var(--onyx-warning-bg)] text-[var(--onyx-warning)] border border-[var(--onyx-warning-border)]">
+                              <Lock className="w-2.5 h-2.5" /> LOCKED · Event Started
+                            </span>
+                          )}
                         </div>
-                        <div className="text-[11px] text-[var(--onyx-text-tertiary)] mt-1">
-                          Created {new Date(team.createdAt).toLocaleDateString()}
+                        <div className="flex items-center gap-2 flex-wrap text-[11px] text-[var(--onyx-text-tertiary)] mt-1">
+                          <span>Created {new Date(team.createdAt).toLocaleDateString()}</span>
+                          {team.eventName && (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[var(--onyx-info-bg)] text-[var(--onyx-info)] border border-[var(--onyx-info-border)]">
+                              <Calendar className="w-2.5 h-2.5" />
+                              {team.eventName}
+                            </span>
+                          )}
                         </div>
                       </div>
 
-                      {team.isCaptain && (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[var(--onyx-highlight-bg)] text-[var(--onyx-highlight)] border border-[rgba(245,166,35,0.3)]">
-                          <Crown className="w-3 h-3 text-[var(--onyx-highlight)]" /> Captain
-                        </span>
-                      )}
+                      <div className="flex items-center gap-2 shrink-0">
+                        {team.isCaptain && (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[var(--onyx-highlight-bg)] text-[var(--onyx-highlight)] border border-[rgba(245,166,35,0.3)]">
+                            <Crown className="w-3 h-3 text-[var(--onyx-highlight)]" /> Captain
+                          </span>
+                        )}
+                        {!team.isCaptain && amMember && (
+                          <button
+                            type="button"
+                            disabled={actionLoading || Boolean(team.eventLocked)}
+                            onClick={() => handleLeaveTeam(team)}
+                            title={
+                              team.eventLocked
+                                ? "Event has started — only an Owner or Admin can remove you now."
+                                : "Leave this team before the event starts"
+                            }
+                            className="onyx-btn-secondary !rounded-full !px-2.5 !py-1 text-[10px] font-semibold inline-flex items-center gap-1 disabled:opacity-45"
+                          >
+                            <LogOut className="w-3 h-3" />
+                            {team.eventLocked ? "Roster Locked" : "Leave Team"}
+                          </button>
+                        )}
+                      </div>
                     </div>
                   </div>
 
                   {/* Roster list */}
                   <div className="p-4 space-y-3">
-                    <div className="flex items-center justify-between text-xs text-[var(--onyx-text-secondary)] font-semibold uppercase tracking-wider">
-                      <span>Roster ({team.members.length})</span>
-                      {team.isCaptain && (
-                        <button
-                          onClick={() => {
-                            soundFX.playClick();
-                            setSelectedTeamForAdd(team);
-                            setSelectedMemberUserId("");
-                            setCustomUserId("");
-                          }}
-                          className="text-[var(--onyx-accent)] hover:underline inline-flex items-center gap-1 text-xs font-semibold capitalize"
-                        >
-                          <UserPlus className="w-3.5 h-3.5" /> Add Player
-                        </button>
+                    <div className="flex items-center justify-between gap-2 flex-wrap text-xs text-[var(--onyx-text-secondary)] font-semibold uppercase tracking-wider">
+                      <span>
+                        Roster ({team.members.length}
+                        {team.targetSize ? ` / ${team.targetSize}` : ""})
+                      </span>
+                      {(team.isCaptain || isOwnerOrAdmin) && (
+                        <div className="flex items-center gap-3">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              soundFX.playClick();
+                              setInviteModalTeam(team);
+                            }}
+                            className="text-[var(--onyx-accent)] hover:underline inline-flex items-center gap-1 text-xs font-semibold capitalize"
+                          >
+                            <UserPlus className="w-3.5 h-3.5" /> Invite Players
+                          </button>
+                          {team.isCaptain && isOwnerOrAdmin && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                soundFX.playClick();
+                                setSelectedTeamForAdd(team);
+                                setSelectedMemberUserId("");
+                                setCustomUserId("");
+                              }}
+                              className="text-[var(--onyx-text-secondary)] hover:text-[var(--onyx-text-primary)] inline-flex items-center gap-1 text-[11px] font-medium capitalize"
+                              title="Direct add (Staff)"
+                            >
+                              Direct Add
+                            </button>
+                          )}
+                        </div>
                       )}
                     </div>
 
@@ -525,26 +855,64 @@ export function TeamsView({
                             </div>
                           </div>
 
-                          <div className="flex items-center gap-2">
-                            <span className="text-[10px] uppercase font-semibold text-[var(--onyx-text-tertiary)]">
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-[10px] uppercase font-semibold text-[var(--onyx-text-tertiary)] mr-1">
                               {m.role}
                             </span>
-                            {team.isCaptain && m.role !== "captain" && (
+                            {isOwnerOrAdmin && m.role !== "captain" && allTeams.length > 1 && (
                               <button
-                                onClick={() => handleRemoveMemberFromTeam(team.id, m.userId)}
-                                className="p-1 text-[var(--onyx-text-tertiary)] hover:text-[var(--onyx-error)] rounded transition"
-                                title="Remove member"
+                                type="button"
+                                onClick={() => {
+                                  soundFX.playClick();
+                                  setReassignTarget({ sourceTeam: team, member: m });
+                                  setReassignDestTeamId("");
+                                }}
+                                className="p-1 text-[var(--onyx-text-tertiary)] hover:text-[var(--onyx-accent)] rounded transition"
+                                title="Move player to another team (Owner/Admin)"
                               >
-                                <Trash2 className="w-3.5 h-3.5" />
+                                <ArrowRightLeft className="w-3.5 h-3.5" />
                               </button>
                             )}
+                            {((team.isCaptain && !team.eventLocked) || isOwnerOrAdmin) &&
+                              m.role !== "captain" && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleRemoveMemberFromTeam(team.id, m.userId)}
+                                  className="p-1 text-[var(--onyx-text-tertiary)] hover:text-[var(--onyx-error)] rounded transition"
+                                  title={
+                                    isOwnerOrAdmin && team.eventLocked
+                                      ? "Kick player (Owner/Admin override)"
+                                      : "Remove member"
+                                  }
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              )}
                           </div>
                         </div>
                       ))}
                     </div>
+
+                    {pendingSent.length > 0 && (
+                      <div className="flex items-center gap-1.5 flex-wrap pt-1">
+                        <span className="text-[10px] uppercase tracking-wider font-semibold text-[var(--onyx-text-tertiary)]">
+                          Pending:
+                        </span>
+                        {pendingSent.map((s) => (
+                          <span
+                            key={s.id}
+                            className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-[var(--onyx-warning-bg)] text-[var(--onyx-warning)] border border-[var(--onyx-warning-border)]"
+                          >
+                            {s.displayName}
+                            {s.gamerTag ? ` (@${s.gamerTag})` : ""}
+                          </span>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 </div>
-              ))}
+              );
+              })}
             </div>
           )}
 
@@ -555,17 +923,78 @@ export function TeamsView({
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
               {allTeams.map((t) => (
-                <div key={t.id} className="onyx-card p-3.5 text-xs transition">
-                  <div className="font-semibold text-[var(--onyx-text-primary)] flex items-center gap-1.5">
-                    {t.name}
-                    {t.tag && <span className="text-[var(--onyx-accent)] font-mono">[{t.tag}]</span>}
+                <div key={t.id} className="onyx-card p-3.5 text-xs space-y-2 transition">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="font-semibold text-[var(--onyx-text-primary)] flex items-center gap-1.5 flex-wrap">
+                        <span className="truncate">{t.name}</span>
+                        {t.tag && <span className="text-[var(--onyx-accent)] font-mono">[{t.tag}]</span>}
+                      </div>
+                      <div className="text-[11px] text-[var(--onyx-text-secondary)] mt-0.5">
+                        Captain: <span className="text-[var(--onyx-text-primary)] font-medium">{t.captainName || "Captain"}</span>
+                      </div>
+                    </div>
+                    {t.eventLocked && (
+                      <span
+                        className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-[var(--onyx-warning-bg)] text-[var(--onyx-warning)] border border-[var(--onyx-warning-border)] shrink-0"
+                        title="Event has started"
+                      >
+                        <Lock className="w-2.5 h-2.5" /> Locked
+                      </span>
+                    )}
                   </div>
-                  <div className="text-[11px] text-[var(--onyx-text-secondary)] mt-1">
-                    Captain: <span className="text-[var(--onyx-text-primary)] font-medium">{t.captainName || "Captain"}</span>
+
+                  <div className="flex items-center gap-2 flex-wrap text-[10px] text-[var(--onyx-text-tertiary)]">
+                    <span className="font-mono">
+                      {t.members.length}
+                      {t.targetSize ? `/${t.targetSize}` : ""} player(s)
+                    </span>
+                    {t.eventName && (
+                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-[var(--onyx-info-bg)] text-[var(--onyx-info)] border border-[var(--onyx-info-border)]">
+                        <Calendar className="w-2.5 h-2.5" />
+                        {t.eventName}
+                      </span>
+                    )}
                   </div>
-                  <div className="text-[10px] text-[var(--onyx-text-tertiary)] mt-0.5">
-                    {t.members.length} player(s) on roster
-                  </div>
+
+                  {isOwnerOrAdmin && t.members.length > 0 && (
+                    <div className="pt-2 border-t border-[var(--onyx-border-subtle)] space-y-1">
+                      {t.members.map((m) => (
+                        <div key={m.userId} className="flex items-center justify-between gap-2 text-[10px]">
+                          <span className="truncate text-[var(--onyx-text-secondary)]">
+                            {m.displayName || "Player"}
+                            {m.role === "captain" ? " (C)" : ""}
+                          </span>
+                          {m.role !== "captain" && (
+                            <div className="flex items-center gap-1 shrink-0">
+                              {allTeams.length > 1 && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    soundFX.playClick();
+                                    setReassignTarget({ sourceTeam: t, member: m });
+                                    setReassignDestTeamId("");
+                                  }}
+                                  className="p-0.5 text-[var(--onyx-text-tertiary)] hover:text-[var(--onyx-accent)]"
+                                  title="Move player to another team"
+                                >
+                                  <ArrowRightLeft className="w-3 h-3" />
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => handleRemoveMemberFromTeam(t.id, m.userId)}
+                                className="p-0.5 text-[var(--onyx-text-tertiary)] hover:text-[var(--onyx-error)]"
+                                title="Kick player (Owner/Admin override)"
+                              >
+                                <Trash2 className="w-3 h-3" />
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
               ))}
             </div>
@@ -778,80 +1207,220 @@ export function TeamsView({
       )}
 
       {/* ──────────────── MODAL: CREATE TEAM ──────────────── */}
-      {createTeamModalOpen && (
-        <div
-          className="onyx-modal-backdrop"
-          role="presentation"
-          onMouseDown={(e) => {
-            if (e.target === e.currentTarget) setCreateTeamModalOpen(false);
-          }}
-        >
-          <div className="onyx-modal onyx-modal-panel max-w-md w-full p-6" role="dialog" aria-modal="true">
-            <div className="onyx-modal-heading mb-4">
-              <div>
-                <span className="onyx-modal-eyebrow">NEW ROSTER FORMATION</span>
-                <h3 className="text-base font-bold text-[var(--onyx-text-primary)] flex items-center gap-2 mt-1">
-                  <Users className="w-5 h-5 text-[var(--onyx-accent)]" />
-                  Create Esports Team
-                </h3>
-              </div>
-              <button
-                onClick={() => setCreateTeamModalOpen(false)}
-                className="onyx-icon-btn"
-                aria-label="Close"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <form onSubmit={handleCreateTeam} className="space-y-4">
-              <div>
-                <label className="text-[10px] uppercase font-bold tracking-wider text-[var(--onyx-text-secondary)] block mb-1">
-                  Team Name *
-                </label>
-                <input
-                  type="text"
-                  placeholder="e.g. Sentinels, Cloud9, DTU Titans"
-                  value={teamName}
-                  onChange={(e) => setTeamName(e.target.value)}
-                  className="onyx-input"
-                  required
-                />
-              </div>
-
-              <div>
-                <label className="text-[10px] uppercase font-bold tracking-wider text-[var(--onyx-text-secondary)] block mb-1">
-                  Team Tag (Max 12 chars)
-                </label>
-                <input
-                  type="text"
-                  placeholder="e.g. SEN, C9, TITAN"
-                  value={teamTag}
-                  onChange={(e) => setTeamTag(e.target.value.toUpperCase())}
-                  maxLength={12}
-                  className="onyx-input font-mono uppercase"
-                />
-              </div>
-
-              <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-[var(--onyx-border)]">
+      {createTeamModalOpen &&
+        createPortal(
+          <div
+            className="onyx-modal-backdrop fixed inset-0 z-[120] flex items-center justify-center p-4"
+            role="presentation"
+            onMouseDown={(e) => {
+              if (e.target === e.currentTarget) setCreateTeamModalOpen(false);
+            }}
+          >
+            <div className="onyx-modal onyx-modal-panel max-w-md w-full p-6" role="dialog" aria-modal="true">
+              <div className="onyx-modal-heading mb-4">
+                <div>
+                  <span className="onyx-modal-eyebrow">NEW ROSTER FORMATION</span>
+                  <h3 className="text-base font-bold text-[var(--onyx-text-primary)] flex items-center gap-2 mt-1">
+                    <Users className="w-5 h-5 text-[var(--onyx-accent)]" />
+                    Create Esports Team
+                  </h3>
+                </div>
                 <button
-                  type="button"
                   onClick={() => setCreateTeamModalOpen(false)}
-                  className="onyx-btn-secondary"
+                  className="onyx-icon-btn"
+                  aria-label="Close"
                 >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={actionLoading || !teamName.trim()}
-                  className="onyx-btn-primary"
-                >
-                  Create Team
+                  <X className="w-4 h-4" />
                 </button>
               </div>
-            </form>
-          </div>
-        </div>
+
+              <form onSubmit={handleCreateTeam} className="space-y-4">
+                <div>
+                  <label className="text-[10px] uppercase font-bold tracking-wider text-[var(--onyx-text-secondary)] block mb-1">
+                    Team Name *
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. Sentinels, Cloud9, DTU Titans"
+                    value={teamName}
+                    onChange={(e) => setTeamName(e.target.value)}
+                    className="onyx-input"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="text-[10px] uppercase font-bold tracking-wider text-[var(--onyx-text-secondary)] block mb-1">
+                    Team Tag (Max 12 chars)
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. SEN, C9, TITAN"
+                    value={teamTag}
+                    onChange={(e) => setTeamTag(e.target.value.toUpperCase())}
+                    maxLength={12}
+                    className="onyx-input font-mono uppercase"
+                  />
+                </div>
+
+                {eventsList.length > 0 && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="text-[10px] uppercase font-bold tracking-wider text-[var(--onyx-text-secondary)] block mb-1">
+                        Event (Optional)
+                      </label>
+                      <select
+                        value={teamEventId}
+                        onChange={(e) => setTeamEventId(e.target.value)}
+                        className="onyx-select w-full cursor-pointer"
+                      >
+                        <option value="">Any / Unbound</option>
+                        {eventsList.map((ev) => (
+                          <option key={ev.id} value={ev.id}>
+                            {ev.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="text-[10px] uppercase font-bold tracking-wider text-[var(--onyx-text-secondary)] block mb-1">
+                        Target Squad Size
+                      </label>
+                      <input
+                        type="number"
+                        min={2}
+                        max={20}
+                        placeholder="e.g. 2, 4, 5"
+                        value={teamTargetSize}
+                        onChange={(e) =>
+                          setTeamTargetSize(e.target.value === "" ? "" : Number(e.target.value))
+                        }
+                        className="onyx-input"
+                      />
+                    </div>
+                  </div>
+                )}
+
+                <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-[var(--onyx-border)]">
+                  <button
+                    type="button"
+                    onClick={() => setCreateTeamModalOpen(false)}
+                    className="onyx-btn-secondary"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={actionLoading || !teamName.trim()}
+                    className="onyx-btn-primary"
+                  >
+                    Create &amp; Invite Players
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>,
+          document.body,
+        )}
+
+      {/* ──────────────── MODAL: OWNER/ADMIN MOVE (REASSIGN) PLAYER ──────────────── */}
+      {reassignTarget &&
+        createPortal(
+          <div
+            className="onyx-modal-backdrop fixed inset-0 z-[120] flex items-center justify-center p-4"
+            role="presentation"
+            onMouseDown={(e) => {
+              if (e.target === e.currentTarget) setReassignTarget(null);
+            }}
+          >
+            <div className="onyx-modal onyx-modal-panel max-w-md w-full p-6" role="dialog" aria-modal="true">
+              <div className="onyx-modal-heading mb-4">
+                <div>
+                  <span className="onyx-modal-eyebrow">OWNER / ADMIN OVERRIDE</span>
+                  <h3 className="text-base font-bold text-[var(--onyx-text-primary)] flex items-center gap-2 mt-1">
+                    <ArrowRightLeft className="w-4 h-4 text-[var(--onyx-accent)]" />
+                    Move {reassignTarget.member.displayName || "Player"}
+                  </h3>
+                </div>
+                <button
+                  onClick={() => setReassignTarget(null)}
+                  className="onyx-icon-btn"
+                  aria-label="Close"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <form onSubmit={handleReassignMember} className="space-y-4 text-xs">
+                <p className="text-[var(--onyx-text-secondary)]">
+                  Moving{" "}
+                  <strong className="text-[var(--onyx-text-primary)]">
+                    {reassignTarget.member.displayName || "Player"}
+                  </strong>{" "}
+                  from{" "}
+                  <strong className="text-[var(--onyx-text-primary)]">
+                    {reassignTarget.sourceTeam.name}
+                  </strong>
+                  . This override works even after an event has started.
+                </p>
+
+                <div>
+                  <label className="text-[10px] uppercase font-bold tracking-wider text-[var(--onyx-text-secondary)] block mb-1">
+                    Destination Team *
+                  </label>
+                  <select
+                    required
+                    value={reassignDestTeamId}
+                    onChange={(e) => setReassignDestTeamId(e.target.value)}
+                    className="onyx-select w-full cursor-pointer"
+                  >
+                    <option value="">-- Select target team --</option>
+                    {allTeams
+                      .filter((t) => t.id !== reassignTarget.sourceTeam.id)
+                      .map((t) => (
+                        <option key={t.id} value={t.id}>
+                          {t.name}
+                          {t.tag ? ` [${t.tag}]` : ""}
+                          {t.eventName ? ` · ${t.eventName}` : ""} ({t.members.length} members)
+                        </option>
+                      ))}
+                  </select>
+                </div>
+
+                <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-[var(--onyx-border)]">
+                  <button
+                    type="button"
+                    onClick={() => setReassignTarget(null)}
+                    className="onyx-btn-secondary"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={actionLoading || !reassignDestTeamId}
+                    className="onyx-btn-primary"
+                  >
+                    {actionLoading ? "Moving..." : "Move Player"}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>,
+          document.body,
+        )}
+
+      {/* ──────────────── MODAL: LIVE PLAYER SEARCH & INVITE (SHARED WITH TOURNAMENTS) ──────────────── */}
+      {inviteModalTeam && (
+        <TeamBuilderModal
+          organisationId={organisationId}
+          apiUrl={apiUrl}
+          isStaff={isStaff}
+          existingTeam={inviteModalTeam}
+          onClose={() => setInviteModalTeam(null)}
+          onTeamChanged={() => {
+            loadData();
+          }}
+        />
       )}
 
       {/* ──────────────── MODAL: ADD PLAYER TO TEAM ──────────────── */}

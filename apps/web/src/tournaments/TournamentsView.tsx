@@ -28,6 +28,8 @@ import { PodiumModal } from "./PodiumModal";
 import { exportTournamentMatchesCSV, printOfficialAdminReport } from "../reports/ExportService";
 import { OBSOverlayView } from "../overlay/OBSOverlayView";
 import { CertificateModal } from "../certificates/CertificateModal";
+import { TeamBuilderModal } from "./TeamBuilderModal";
+import { formatTeamSizeRuleLabel, normalizeTeamSizeRule, type TeamSizeRule } from "./teamRules";
 import { PickemChallengeModal } from "./PickemChallengeModal";
 import {
   canCreateTournaments,
@@ -108,6 +110,7 @@ export function applyVerifiedMatchAdvance(
 
 interface Tournament {
   id: string;
+  eventId: string;
   name: string;
   slug: string;
   game: string;
@@ -117,6 +120,7 @@ interface Tournament {
   capacity: number | null;
   minTeamSize?: number | null;
   maxTeamSize?: number | null;
+  settings?: Record<string, unknown> | null;
   createdAt: string;
 }
 
@@ -266,6 +270,7 @@ export function TournamentsView({ organisationId, apiUrl, userRole, onSelectMatc
   const [editCapacity, setEditCapacity] = useState<number | "">("");
   const [editMinTeamSize, setEditMinTeamSize] = useState<number>(2);
   const [editMaxTeamSize, setEditMaxTeamSize] = useState<number>(5);
+  const [editTeamSizeRule, setEditTeamSizeRule] = useState<TeamSizeRule>("any");
   const [editError, setEditError] = useState<string | null>(null);
 
   // Create Tournament form state
@@ -277,6 +282,8 @@ export function TournamentsView({ organisationId, apiUrl, userRole, onSelectMatc
   const [createCapacity, setCreateCapacity] = useState<number | "">("");
   const [createMinTeamSize, setCreateMinTeamSize] = useState<number>(2);
   const [createMaxTeamSize, setCreateMaxTeamSize] = useState<number>(5);
+  const [createTeamSizeRule, setCreateTeamSizeRule] = useState<TeamSizeRule>("any");
+  const [teamBuilderTournament, setTeamBuilderTournament] = useState<Tournament | null>(null);
   const [createStatus, setCreateStatus] = useState<"draft" | "registration_open">("registration_open");
 
   const api = async (path: string, options: RequestInit = {}) => {
@@ -432,6 +439,9 @@ export function TournamentsView({ organisationId, apiUrl, userRole, onSelectMatc
     loadEvents();
     loadMyRegistrations();
     loadUserTeams();
+    const handleTeamsUpdated = () => loadUserTeams();
+    window.addEventListener("onyx_teams_updated", handleTeamsUpdated);
+    return () => window.removeEventListener("onyx_teams_updated", handleTeamsUpdated);
   }, [organisationId]);
 
   useEffect(() => {
@@ -496,6 +506,7 @@ export function TournamentsView({ organisationId, apiUrl, userRole, onSelectMatc
       if (createEntryType === "team") {
         payload.minTeamSize = createMinTeamSize;
         payload.maxTeamSize = createMaxTeamSize;
+        payload.settings = { teamSizeRule: createTeamSizeRule };
       }
 
       const res = await api("/tournaments", {
@@ -576,6 +587,7 @@ export function TournamentsView({ organisationId, apiUrl, userRole, onSelectMatc
     setEditCapacity(tournament.capacity ?? "");
     setEditMinTeamSize(tournament.minTeamSize ?? 2);
     setEditMaxTeamSize(tournament.maxTeamSize ?? 5);
+    setEditTeamSizeRule(normalizeTeamSizeRule(tournament.settings?.teamSizeRule));
     setEditError(null);
     setEditModalOpen(true);
   };
@@ -596,6 +608,10 @@ export function TournamentsView({ organisationId, apiUrl, userRole, onSelectMatc
       if (editEntryType === "team") {
         payload.minTeamSize = editMinTeamSize;
         payload.maxTeamSize = editMaxTeamSize;
+        payload.settings = {
+          ...(selectedTournament.settings || {}),
+          teamSizeRule: editTeamSizeRule,
+        };
       }
 
       const res = await api(`/tournaments/${selectedTournament.id}`, {
@@ -1733,12 +1749,13 @@ export function TournamentsView({ organisationId, apiUrl, userRole, onSelectMatc
               </div>
 
               {createEntryType === "team" && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 bg-[var(--onyx-bg-elevated)] border border-[var(--onyx-border)] rounded-xl">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3 bg-[var(--onyx-bg-elevated)] border border-[var(--onyx-border)] rounded-xl">
                   <div>
                     <label className="onyx-label mb-1">Min Team Size</label>
                     <input
                       type="number"
-                      min="1"
+                      min="2"
+                      max="20"
                       value={createMinTeamSize}
                       onChange={(e) => setCreateMinTeamSize(Number(e.target.value))}
                       className="onyx-input"
@@ -1749,10 +1766,23 @@ export function TournamentsView({ organisationId, apiUrl, userRole, onSelectMatc
                     <input
                       type="number"
                       min={createMinTeamSize}
+                      max="20"
                       value={createMaxTeamSize}
                       onChange={(e) => setCreateMaxTeamSize(Number(e.target.value))}
                       className="onyx-input"
                     />
+                  </div>
+                  <div>
+                    <label className="onyx-label mb-1">Team Size Rule</label>
+                    <select
+                      value={createTeamSizeRule}
+                      onChange={(e) => setCreateTeamSizeRule(e.target.value as TeamSizeRule)}
+                      className="onyx-select w-full cursor-pointer"
+                    >
+                      <option value="any">Any Size</option>
+                      <option value="even">Even Only (2, 4, 6...)</option>
+                      <option value="odd">Odd Only (3, 5, 7...)</option>
+                    </select>
                   </div>
                 </div>
               )}
@@ -1867,44 +1897,71 @@ export function TournamentsView({ organisationId, apiUrl, userRole, onSelectMatc
                   <strong style={{ color: "var(--onyx-text-primary)" }}>Team Entry</strong>{" "}
                   tournament
                   {registeringTournament.minTeamSize && registeringTournament.maxTeamSize
-                    ? ` (${registeringTournament.minTeamSize}–${registeringTournament.maxTeamSize} members)`
+                    ? ` (${registeringTournament.minTeamSize}–${registeringTournament.maxTeamSize} members · ${formatTeamSizeRuleLabel(normalizeTeamSizeRule(registeringTournament.settings?.teamSizeRule))})`
                     : ""}
-                  . You must select a team where you are registered as captain.
+                  . Select an eligible team where you are captain, or create a new team right here.
                 </p>
 
                 {userTeams.filter((team) => team.isCaptain).length > 0 ? (
-                  <div>
-                    <label className="onyx-label mb-1.5">Select Your Team</label>
-                    <select
-                      value={selectedTeamId}
-                      onChange={(e) => setSelectedTeamId(e.target.value)}
-                      className="onyx-input"
+                  <div className="space-y-2.5">
+                    <div>
+                      <label className="onyx-label mb-1.5">Select Your Team</label>
+                      <select
+                        value={selectedTeamId}
+                        onChange={(e) => setSelectedTeamId(e.target.value)}
+                        className="onyx-input"
+                      >
+                        <option value="">-- Choose team --</option>
+                        {userTeams
+                          .filter((team) => team.isCaptain)
+                          .map((team) => (
+                            <option key={team.id} value={team.id}>
+                              {team.name} {team.tag ? `[${team.tag}]` : ""} (Captain
+                              {team.members ? ` · ${team.members.length} members` : ""})
+                            </option>
+                          ))}
+                      </select>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const target = registeringTournament;
+                        setRegisteringTournament(null);
+                        setTeamBuilderTournament(target);
+                      }}
+                      className="onyx-btn-secondary !rounded-full text-xs px-4 py-1.5 inline-flex items-center gap-1.5"
                     >
-                      <option value="">-- Choose team --</option>
-                      {userTeams
-                        .filter((team) => team.isCaptain)
-                        .map((team) => (
-                          <option key={team.id} value={team.id}>
-                            {team.name} {team.tag ? `[${team.tag}]` : ""} (Captain
-                            {team.members ? ` · ${team.members.length} members` : ""})
-                          </option>
-                        ))}
-                    </select>
+                      <Plus className="w-3.5 h-3.5 text-[var(--onyx-accent)]" />
+                      Create New Team &amp; Invite Players
+                    </button>
                   </div>
                 ) : (
-                  <div
-                    className="p-3.5 rounded-xl flex items-start gap-2.5 text-xs"
-                    style={{
-                      background: "var(--onyx-warning-bg)",
-                      border: "1px solid var(--onyx-warning-border)",
-                      color: "var(--onyx-warning)",
-                    }}
-                  >
-                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-                    <span>
-                      You are not the captain of any team yet. Create a team in the Players & Teams
-                      tab first to register for this tournament.
-                    </span>
+                  <div className="space-y-3">
+                    <div
+                      className="p-3.5 rounded-xl flex items-start gap-2.5 text-xs"
+                      style={{
+                        background: "var(--onyx-warning-bg)",
+                        border: "1px solid var(--onyx-warning-border)",
+                        color: "var(--onyx-warning)",
+                      }}
+                    >
+                      <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                      <span>
+                        You are not the captain of any team yet. Create your team right here and invite teammates by username or gamer tag!
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const target = registeringTournament;
+                        setRegisteringTournament(null);
+                        setTeamBuilderTournament(target);
+                      }}
+                      className="onyx-btn-primary w-full py-2.5 text-xs font-bold inline-flex items-center justify-center gap-1.5"
+                    >
+                      <Plus className="w-4 h-4" />
+                      Create Team for {registeringTournament.name}
+                    </button>
                   </div>
                 )}
               </div>
@@ -2206,7 +2263,7 @@ export function TournamentsView({ organisationId, apiUrl, userRole, onSelectMatc
               </div>
 
               {editEntryType === "team" && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 bg-[var(--onyx-bg-elevated)] border border-[var(--onyx-border)] rounded-xl">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3 bg-[var(--onyx-bg-elevated)] border border-[var(--onyx-border)] rounded-xl">
                   <div>
                     <label className="onyx-label mb-1">Min Team Size</label>
                     <input
@@ -2228,6 +2285,18 @@ export function TournamentsView({ organisationId, apiUrl, userRole, onSelectMatc
                       onChange={(e) => setEditMaxTeamSize(Number(e.target.value))}
                       className="onyx-input"
                     />
+                  </div>
+                  <div>
+                    <label className="onyx-label mb-1">Team Size Rule</label>
+                    <select
+                      value={editTeamSizeRule}
+                      onChange={(e) => setEditTeamSizeRule(e.target.value as TeamSizeRule)}
+                      className="onyx-select w-full cursor-pointer"
+                    >
+                      <option value="any">Any Size</option>
+                      <option value="even">Even Only (2, 4, 6...)</option>
+                      <option value="odd">Odd Only (3, 5, 7...)</option>
+                    </select>
                   </div>
                 </div>
               )}
@@ -2294,6 +2363,25 @@ export function TournamentsView({ organisationId, apiUrl, userRole, onSelectMatc
             game: selectedTournament.game,
             gameTitle: formatGameName(selectedTournament.game),
             placement: "Top 8 Finalist",
+          }}
+        />
+      )}
+
+      {teamBuilderTournament && (
+        <TeamBuilderModal
+          organisationId={organisationId}
+          apiUrl={apiUrl}
+          isStaff={userRole === "owner" || userRole === "admin" || userRole === "organiser"}
+          tournament={teamBuilderTournament}
+          onClose={() => setTeamBuilderTournament(null)}
+          onTeamChanged={() => {
+            loadUserTeams();
+          }}
+          onRegisterTeam={(teamId) => {
+            const target = teamBuilderTournament;
+            setTeamBuilderTournament(null);
+            setSelectedTeamId(teamId);
+            setRegisteringTournament(target);
           }}
         />
       )}

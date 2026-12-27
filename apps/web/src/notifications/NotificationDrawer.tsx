@@ -60,7 +60,57 @@ export function NotificationDrawer({
     useSlidingPill(filter);
   const [deletingIds, setDeletingIds] = useState<Set<string>>(new Set());
   const [isClearing, setIsClearing] = useState(false);
+  const [respondingInvId, setRespondingInvId] = useState<string | null>(null);
+  const [inviteStatusMap, setInviteStatusMap] = useState<
+    Record<string, { text: string; tone: "success" | "muted" | "error" }>
+  >({});
   const containerRef = useRef<HTMLDivElement>(null);
+
+  const handleRespondToTeamInvite = async (
+    e: React.MouseEvent,
+    notif: OnyxNotification,
+    decision: "accept" | "decline",
+  ) => {
+    e.stopPropagation();
+    const invitationId = notif.actionPayload?.invitationId as string | undefined;
+    if (!invitationId || !apiUrl || !organisationId) return;
+    soundFX.playClick();
+    setRespondingInvId(invitationId);
+    try {
+      const res = await fetch(
+        `${apiUrl}/api/organisations/${organisationId}/team-invitations/${invitationId}/respond`,
+        {
+          method: "POST",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ decision }),
+        },
+      );
+      const data = await res.json().catch(() => null);
+      if (!res.ok) {
+        setInviteStatusMap((prev) => ({
+          ...prev,
+          [invitationId]: {
+            text: data?.error || "Unable to respond",
+            tone: "error",
+          },
+        }));
+        return;
+      }
+      if (decision === "accept") soundFX.playRankUp();
+      setInviteStatusMap((prev) => ({
+        ...prev,
+        [invitationId]: {
+          text: decision === "accept" ? "Approved — Joined!" : "Declined",
+          tone: decision === "accept" ? "success" : "muted",
+        },
+      }));
+      await markNotificationAsRead(notif.id);
+      window.dispatchEvent(new CustomEvent("onyx_teams_updated"));
+    } finally {
+      setRespondingInvId(null);
+    }
+  };
 
   useEffect(() => {
     // Initial fetch from backend DB
@@ -354,6 +404,45 @@ export function NotificationDrawer({
                   >
                     {n.message}
                   </p>
+
+                  {n.type === "team_invite" && typeof n.actionPayload?.invitationId === "string" && (() => {
+                    const invId = n.actionPayload.invitationId as string;
+                    const resolved = inviteStatusMap[invId];
+                    const busy = respondingInvId === invId;
+                    if (resolved) {
+                      const toneClass =
+                        resolved.tone === "success"
+                          ? "text-[var(--onyx-success)]"
+                          : resolved.tone === "error"
+                            ? "text-[var(--onyx-error)]"
+                            : "text-[var(--onyx-text-secondary)]";
+                      return (
+                        <div className={`mt-2 text-[10px] font-bold ${toneClass}`}>
+                          {resolved.text}
+                        </div>
+                      );
+                    }
+                    return (
+                      <div className="flex items-center gap-1.5 mt-2">
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={(e) => handleRespondToTeamInvite(e, n, "accept")}
+                          className="onyx-btn-primary !rounded-full !px-3 !py-1 !text-[10px] font-bold disabled:opacity-50"
+                        >
+                          {busy ? "..." : "Approve"}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={(e) => handleRespondToTeamInvite(e, n, "decline")}
+                          className="onyx-btn-secondary !rounded-full !px-3 !py-1 !text-[10px] font-semibold disabled:opacity-50"
+                        >
+                          Deny
+                        </button>
+                      </div>
+                    );
+                  })()}
 
                   {n.actionLabel && (
                     <div

@@ -107,12 +107,15 @@ export const tournamentEntryType = pgEnum("tournament_entry_type", ["individual"
 export const tournamentStatus = pgEnum("tournament_status", ["draft", "registration_open", "registration_closed", "ready", "in_progress", "completed", "cancelled"]);
 export const registrationStatus = pgEnum("registration_status", ["confirmed", "waitlisted", "cancelled"]);
 export const teamMemberRole = pgEnum("team_member_role", ["captain", "member"]);
+export const teamInvitationStatus = pgEnum("team_invitation_status", ["pending", "accepted", "declined", "cancelled"]);
 
 export const teams = pgTable("teams", {
   id: uuid("id").defaultRandom().primaryKey(),
   organisationId: uuid("organisation_id").notNull().references(() => organisations.id, { onDelete: "cascade" }),
+  eventId: uuid("event_id").references(() => events.id, { onDelete: "set null" }),
   name: varchar("name", { length: 80 }).notNull(),
   tag: varchar("tag", { length: 12 }),
+  targetSize: integer("target_size"),
   captainUserId: text("captain_user_id").notNull(),
   createdByUserId: text("created_by_user_id").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
@@ -120,6 +123,7 @@ export const teams = pgTable("teams", {
 }, (table) => [
   uniqueIndex("teams_org_name_unique").on(table.organisationId, table.name),
   index("teams_org_idx").on(table.organisationId),
+  index("teams_event_idx").on(table.eventId),
   index("teams_captain_idx").on(table.captainUserId),
 ]);
 
@@ -132,6 +136,26 @@ export const teamMembers = pgTable("team_members", {
 }, (table) => [
   uniqueIndex("team_member_user_unique").on(table.teamId, table.userId),
   index("team_member_user_idx").on(table.userId),
+]);
+
+export const teamInvitations = pgTable("team_invitations", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  organisationId: uuid("organisation_id").notNull().references(() => organisations.id, { onDelete: "cascade" }),
+  teamId: uuid("team_id").notNull().references(() => teams.id, { onDelete: "cascade" }),
+  eventId: uuid("event_id").references(() => events.id, { onDelete: "cascade" }),
+  invitedUserId: text("invited_user_id").notNull(),
+  invitedByUserId: text("invited_by_user_id").notNull(),
+  status: teamInvitationStatus("status").default("pending").notNull(),
+  message: varchar("message", { length: 280 }),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  respondedAt: timestamp("responded_at", { withTimezone: true }),
+}, (table) => [
+  uniqueIndex("team_invitations_pending_unique")
+    .on(table.teamId, table.invitedUserId)
+    .where(sql`${table.status} = 'pending'`),
+  index("team_invitations_invited_user_idx").on(table.invitedUserId, table.status),
+  index("team_invitations_team_idx").on(table.teamId),
+  index("team_invitations_event_idx").on(table.eventId),
 ]);
 
 export const tournaments = pgTable("tournaments", {
@@ -428,6 +452,7 @@ export type NewOrganisation = typeof organisations.$inferInsert;
 export type Event = typeof events.$inferSelect;
 export type NewEvent = typeof events.$inferInsert;
 export type Team = typeof teams.$inferSelect;
+export type TeamInvitation = typeof teamInvitations.$inferSelect;
 export type Tournament = typeof tournaments.$inferSelect;
 export type TournamentRegistration = typeof tournamentRegistrations.$inferSelect;
 export type TournamentRound = typeof tournamentRounds.$inferSelect;

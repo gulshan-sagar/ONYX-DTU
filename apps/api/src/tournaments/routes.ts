@@ -25,8 +25,16 @@ import {
   SUPPORTED_GAMES,
 } from "./validation.js";
 import { createNotification } from "../services/notifications.js";
+import { isTeamEventLocked, teamInviteRoutes } from "./team-invite-routes.js";
+import {
+  describeTeamSizeRule,
+  matchesTeamSizeRule,
+  normalizeTeamSizeRule,
+} from "./team-rules.js";
 
 const routes = new Hono();
+// Register static/invite sub-routes first so /teams/candidate-search always resolves cleanly
+routes.route("/", teamInviteRoutes);
 const viewTeams = requireOrganisationPermission("teams:view");
 const createTeams = requireOrganisationPermission("teams:create");
 const viewTournaments = requireOrganisationPermission("tournaments:view");
@@ -97,14 +105,82 @@ routes.post("/:organisationId/teams", createTeams, async (c) => {
 
   const organisationId = c.get("organisation").id;
 
+  const rawEventId = typeof body.eventId === "string" ? body.eventId.trim() : "";
+  const rawTournamentId = typeof body.tournamentId === "string" ? body.tournamentId.trim() : "";
+  let resolvedEventId: string | null = rawEventId || null;
+  let targetSize: number | null =
+    body.targetSize !== undefined && body.targetSize !== null ? Number(body.targetSize) : null;
+
+  if (resolvedEventId && !isUuid(resolvedEventId)) {
+    return c.json({ error: "eventId must be a valid UUID." }, 400);
+  }
+  if (rawTournamentId && !isUuid(rawTournamentId)) {
+    return c.json({ error: "tournamentId must be a valid UUID." }, 400);
+  }
+  if (targetSize !== null && (!Number.isInteger(targetSize) || targetSize < 2 || targetSize > 20)) {
+    return c.json({ error: "targetSize must be a whole number between 2 and 20." }, 400);
+  }
+
+  if (rawTournamentId) {
+    const [tourney] = await db
+      .select()
+      .from(tournaments)
+      .where(and(eq(tournaments.id, rawTournamentId), eq(tournaments.organisationId, organisationId)))
+      .limit(1);
+    if (!tourney) {
+      return c.json({ error: "Tournament not found in this organisation." }, 404);
+    }
+    resolvedEventId = tourney.eventId;
+    if (targetSize !== null) {
+      const min = tourney.minTeamSize ?? 2;
+      const max = tourney.maxTeamSize ?? 5;
+      const rule = normalizeTeamSizeRule(
+        (tourney.settings as Record<string, unknown> | null)?.teamSizeRule,
+      );
+      if (targetSize < min || targetSize > max || !matchesTeamSizeRule(targetSize, rule)) {
+        return c.json(
+          {
+            error: `Selected team size must be between ${min} and ${max} (${describeTeamSizeRule(rule)}).`,
+          },
+          400,
+        );
+      }
+    }
+  }
+
+  if (resolvedEventId) {
+    const [existingInEvent] = await db
+      .select({ teamName: teams.name })
+      .from(teamMembers)
+      .innerJoin(teams, eq(teamMembers.teamId, teams.id))
+      .where(
+        and(
+          eq(teams.organisationId, organisationId),
+          eq(teams.eventId, resolvedEventId),
+          eq(teamMembers.userId, session.user.id),
+        ),
+      )
+      .limit(1);
+    if (existingInEvent) {
+      return c.json(
+        {
+          error: `You are already on team "${existingInEvent.teamName}" for this event. You can only be in one team per event.`,
+        },
+        409,
+      );
+    }
+  }
+
   try {
     const team = await db.transaction(async (tx) => {
       const [created] = await tx
         .insert(teams)
         .values({
           organisationId,
+          eventId: resolvedEventId,
           name: teamName,
           tag: teamTag,
+          targetSize,
           captainUserId: session.user.id,
           createdByUserId: session.user.id,
         })
@@ -263,9 +339,21 @@ routes.get("/:organisationId/teams", viewTeams, async (c) => {
         .where(eq(teamMembers.teamId, t.id));
 
       const captain = members.find((m) => m.userId === t.captainUserId);
+      let eventName: string | null = null;
+      if (t.eventId) {
+        const [ev] = await db
+          .select({ name: events.name })
+          .from(events)
+          .where(eq(events.id, t.eventId))
+          .limit(1);
+        eventName = ev?.name || null;
+      }
+      const eventLocked = await isTeamEventLocked(organisationId, t.eventId);
 
       return {
         ...t,
+        eventName,
+        eventLocked,
         captainName: captain?.displayName || "Captain",
         captainGamerTag: captain?.gamerTag,
         members,
@@ -322,8 +410,21 @@ routes.get("/:organisationId/my-teams", viewTeams, async (c) => {
         .leftJoin(playerProfiles, eq(teamMembers.userId, playerProfiles.userId))
         .where(eq(teamMembers.teamId, t.id));
 
+      let eventName: string | null = null;
+      if (t.eventId) {
+        const [ev] = await db
+          .select({ name: events.name })
+          .from(events)
+          .where(eq(events.id, t.eventId))
+          .limit(1);
+        eventName = ev?.name || null;
+      }
+      const eventLocked = await isTeamEventLocked(organisationId, t.eventId);
+
       return {
         ...t,
+        eventName,
+        eventLocked,
         isCaptain: t.captainUserId === session.user.id,
         members,
       };
@@ -350,9 +451,21 @@ routes.delete("/:organisationId/teams/:teamId/members/:memberUserId", createTeam
     .where(and(eq(teams.id, teamId), eq(teams.organisationId, organisationId)))
     .limit(1);
 
+  const callerRole = c.get("organisationMembership")?.role;
+  const isOwnerOrAdmin = callerRole === "owner" || callerRole === "admin";
+
   if (!team) return c.json({ error: "Team not found." }, 404);
-  if (team.captainUserId !== session.user.id) {
-    return c.json({ error: "Only the team captain can remove members." }, 403);
+  if (team.captainUserId !== session.user.id && !isOwnerOrAdmin) {
+    return c.json({ error: "Only the team captain or Owner/Admin can remove members." }, 403);
+  }
+  if (!isOwnerOrAdmin) {
+    const locked = await isTeamEventLocked(organisationId, team.eventId);
+    if (locked) {
+      return c.json(
+        { error: "Event has started — only an Owner or Admin can remove members now." },
+        409,
+      );
+    }
   }
   if (memberUserId === team.captainUserId) {
     return c.json({ error: "The captain cannot be removed from the team." }, 400);
@@ -1283,14 +1396,70 @@ routes.post(
             .from(teamMembers)
             .where(eq(teamMembers.teamId, team.id));
 
+          const minSize = tournament.minTeamSize ?? 2;
+          const maxSize = tournament.maxTeamSize ?? 5;
+          const sizeRule = normalizeTeamSizeRule(
+            (tournament.settings as Record<string, unknown> | null)?.teamSizeRule,
+          );
+
           if (
-            members.length < (tournament.minTeamSize ?? 2) ||
-            members.length > (tournament.maxTeamSize ?? 5)
+            members.length < minSize ||
+            members.length > maxSize ||
+            !matchesTeamSizeRule(members.length, sizeRule)
           ) {
             return {
-              error: `Team must contain between ${tournament.minTeamSize ?? 2} and ${tournament.maxTeamSize ?? 5} members.`,
+              error: `Team must have ${minSize} to ${maxSize} members (${describeTeamSizeRule(sizeRule)}). Currently ${members.length}.`,
               status: 400 as const,
             };
+          }
+
+          // Enforce 1 team per player per event across registered teams
+          const memberIds = members.map((m) => m.userId);
+          if (memberIds.length > 0) {
+            const eventTourneys = await tx
+              .select({ id: tournaments.id })
+              .from(tournaments)
+              .where(
+                and(
+                  eq(tournaments.organisationId, organisationId),
+                  eq(tournaments.eventId, tournament.eventId),
+                ),
+              );
+            const eventTourneyIds = eventTourneys.map((et) => et.id);
+            if (eventTourneyIds.length > 0) {
+              const otherRegs = await tx
+                .select({ teamId: tournamentRegistrations.teamId })
+                .from(tournamentRegistrations)
+                .where(
+                  and(
+                    eq(tournamentRegistrations.organisationId, organisationId),
+                    inArray(tournamentRegistrations.tournamentId, eventTourneyIds),
+                    eq(tournamentRegistrations.entryType, "team"),
+                    ne(tournamentRegistrations.status, "cancelled"),
+                  ),
+                );
+              const otherTeamIds = otherRegs
+                .map((r) => r.teamId)
+                .filter((id): id is string => Boolean(id) && id !== team.id);
+              if (otherTeamIds.length > 0) {
+                const conflicts = await tx
+                  .select({ userId: teamMembers.userId })
+                  .from(teamMembers)
+                  .where(
+                    and(
+                      inArray(teamMembers.teamId, otherTeamIds),
+                      inArray(teamMembers.userId, memberIds),
+                    ),
+                  )
+                  .limit(1);
+                if (conflicts.length > 0) {
+                  return {
+                    error: "One or more members of your team are already registered on another team for this event.",
+                    status: 409 as const,
+                  };
+                }
+              }
+            }
           }
 
           teamId = team.id;
