@@ -23,6 +23,7 @@ import {
   Trophy,
   CalendarDays,
 } from "lucide-react";
+import { resolveAvatarSrc } from "../profile/avatarPresets";
 import { soundFX } from "../audio/soundFX";
 
 interface QrTargetItem {
@@ -52,6 +53,16 @@ interface CheckInRecord {
   displayName: string;
   gamerTag: string | null;
   email?: string | null;
+}
+
+interface QrUserMatch {
+  userId: string;
+  displayName: string;
+  gamerTag: string | null;
+  avatarUrl: string | null;
+  email?: string | null;
+  isRegistered: boolean;
+  isCheckedIn: boolean;
 }
 
 interface QrCheckInViewProps {
@@ -94,6 +105,15 @@ export function QrCheckInView({
 
   const [checkInInput, setCheckInInput] = useState("");
   const [checkingIn, setCheckingIn] = useState(false);
+  const [userMatches, setUserMatches] = useState<QrUserMatch[]>([]);
+  const [searchingUsers, setSearchingUsers] = useState(false);
+  const [lookupOpen, setLookupOpen] = useState(false);
+  const [grantingUserId, setGrantingUserId] = useState<string | null>(null);
+  const [lookupPos, setLookupPos] = useState<{ top: number; left: number; width: number }>({
+    top: 300,
+    left: 300,
+    width: 360,
+  });
   const [searchQuery, setSearchQuery] = useState("");
   const [copied, setCopied] = useState(false);
   const [feedback, setFeedback] = useState<{ text: string; type: "success" | "error" } | null>(null);
@@ -101,6 +121,8 @@ export function QrCheckInView({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+  const lookupInputRef = useRef<HTMLInputElement>(null);
+  const lookupMenuRef = useRef<HTMLDivElement>(null);
 
   const loadTargets = useCallback(async () => {
     if (!organisationId || !apiUrl) return;
@@ -238,6 +260,134 @@ export function QrCheckInView({
     () => items.find((it) => it.key === selectedKey) || null,
     [items, selectedKey],
   );
+
+  // Live debounced search for existing ONYX accounts by gamertag, email, username, or ID
+  useEffect(() => {
+    const q = checkInInput.trim();
+    if (!selected || q.length < 2 || activeTab !== "qr") {
+      setUserMatches([]);
+      setSearchingUsers(false);
+      return;
+    }
+    const controller = new AbortController();
+    setSearchingUsers(true);
+    setLookupOpen(true);
+    const timer = window.setTimeout(async () => {
+      try {
+        const params = new URLSearchParams({
+          q,
+          eventId: selected.eventId,
+        });
+        if (selected.kind === "tournament") params.set("tournamentId", selected.id);
+        const res = await fetch(
+          `${apiUrl}/api/organisations/${organisationId}/qr-checkin/user-search?${params.toString()}`,
+          { credentials: "include", signal: controller.signal },
+        );
+        if (!res.ok) {
+          setUserMatches([]);
+          return;
+        }
+        const data = await res.json();
+        setUserMatches(Array.isArray(data?.users) ? data.users : []);
+      } catch (err) {
+        if ((err as { name?: string })?.name !== "AbortError") {
+          setUserMatches([]);
+        }
+      } finally {
+        setSearchingUsers(false);
+      }
+    }, 200);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [checkInInput, selected, organisationId, apiUrl, activeTab]);
+
+  useLayoutEffect(() => {
+    if (!lookupOpen) return;
+    const updatePos = () => {
+      const rect = lookupInputRef.current?.getBoundingClientRect();
+      if (!rect) return;
+      setLookupPos({
+        top: Math.round(rect.bottom + 8),
+        left: Math.round(rect.left),
+        width: Math.round(rect.width),
+      });
+    };
+    updatePos();
+    window.addEventListener("resize", updatePos);
+    window.addEventListener("scroll", updatePos, true);
+    return () => {
+      window.removeEventListener("resize", updatePos);
+      window.removeEventListener("scroll", updatePos, true);
+    };
+  }, [lookupOpen, userMatches.length]);
+
+  useEffect(() => {
+    if (!lookupOpen) return;
+    const onOutside = (e: MouseEvent) => {
+      const target = e.target as Node;
+      if (
+        !(lookupInputRef.current && lookupInputRef.current.contains(target)) &&
+        !(lookupMenuRef.current && lookupMenuRef.current.contains(target))
+      ) {
+        setLookupOpen(false);
+      }
+    };
+    const onEsc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setLookupOpen(false);
+    };
+    document.addEventListener("mousedown", onOutside);
+    window.addEventListener("keydown", onEsc);
+    return () => {
+      document.removeEventListener("mousedown", onOutside);
+      window.removeEventListener("keydown", onEsc);
+    };
+  }, [lookupOpen]);
+
+  const handleDirectCheckIn = async (match: QrUserMatch) => {
+    if (!selected || match.isCheckedIn) return;
+    soundFX.playClick();
+    setGrantingUserId(match.userId);
+    setFeedback(null);
+    try {
+      const res = await fetch(
+        `${apiUrl}/api/organisations/${organisationId}/events/${selected.eventId}/direct-check-in`,
+        {
+          method: "POST",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            userId: match.userId,
+            ...(selected.kind === "tournament" ? { tournamentId: selected.id } : {}),
+          }),
+        },
+      );
+      const data = await res.json().catch(() => null);
+      if (!res.ok) {
+        throw new Error(data?.error || `Direct check-in failed (HTTP ${res.status})`);
+      }
+      soundFX.playVictory();
+      const label = match.gamerTag ? `${match.displayName} (@${match.gamerTag})` : match.displayName;
+      setUserMatches((prev) =>
+        prev.map((u) =>
+          u.userId === match.userId ? { ...u, isCheckedIn: true, isRegistered: true } : u,
+        ),
+      );
+      setFeedback({
+        text: `Direct entry granted for ${label} in ${selected.name}!`,
+        type: "success",
+      });
+      await loadCheckIns();
+    } catch (err) {
+      setFeedback({
+        text: err instanceof Error ? err.message : "Could not grant direct entry.",
+        type: "error",
+      });
+    } finally {
+      setGrantingUserId(null);
+    }
+  };
 
   const loadCheckIns = useCallback(async () => {
     if (!organisationId || !apiUrl || !selected) {
@@ -844,11 +994,17 @@ export function QrCheckInView({
                   <p className="text-xs text-[var(--onyx-text-secondary)] leading-relaxed">
                     New players who scan this QR code without an ONYX account are directed to <strong>Sign Up / Sign In</strong> first. Immediately after logging in, they land directly on <strong>{selected.name}</strong> to register.
                   </p>
-                  <form onSubmit={handleQuickCheckIn} className="flex flex-col sm:flex-row gap-2.5">
+                  <form onSubmit={handleQuickCheckIn} autoComplete="off" className="flex flex-col sm:flex-row gap-2.5">
                     <input
+                      ref={lookupInputRef}
                       type="text"
-                      placeholder="Enter gamer tag, email, or User ID..."
+                      name="onyx-checkin-lookup"
+                      autoComplete="off"
+                      placeholder="Search existing ONYX user by gamer tag, email, or username..."
                       value={checkInInput}
+                      onFocus={() => {
+                        if (checkInInput.trim().length >= 2) setLookupOpen(true);
+                      }}
                       onChange={(e) => setCheckInInput(e.target.value)}
                       className="onyx-input !rounded-full flex-1 text-xs"
                     />
@@ -861,6 +1017,118 @@ export function QrCheckInView({
                       {checkingIn ? "Checking In..." : "Record Check In"}
                     </button>
                   </form>
+
+                  {/* Portaled Real-Time Existing ONYX User Search Dropdown */}
+                  {lookupOpen &&
+                    checkInInput.trim().length >= 2 &&
+                    createPortal(
+                      <div
+                        ref={lookupMenuRef}
+                        className="onyx-floating-menu shadow-2xl"
+                        style={{
+                          position: "fixed",
+                          top: `${lookupPos.top}px`,
+                          left: `${lookupPos.left}px`,
+                          width: `${Math.max(lookupPos.width, 300)}px`,
+                          maxHeight: "320px",
+                          overflowY: "auto",
+                          zIndex: 145,
+                          padding: "8px",
+                        }}
+                      >
+                        <div className="px-2.5 py-1.5 mb-1 border-b border-[var(--onyx-border-subtle)] flex items-center justify-between">
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--onyx-text-tertiary)]">
+                            Existing ONYX Accounts
+                          </span>
+                          <span className="text-[9px] font-mono text-[var(--onyx-text-muted)]">
+                            {searchingUsers ? "Searching..." : `${userMatches.length} found`}
+                          </span>
+                        </div>
+
+                        {searchingUsers && userMatches.length === 0 ? (
+                          <div className="p-4 text-center text-xs text-[var(--onyx-text-secondary)]">
+                            Searching existing ONYX accounts...
+                          </div>
+                        ) : userMatches.length === 0 ? (
+                          <div className="p-4 text-center text-xs text-[var(--onyx-text-secondary)] space-y-1">
+                            <p className="font-semibold text-[var(--onyx-text-primary)] m-0">
+                              No existing ONYX account found
+                            </p>
+                            <p className="text-[11px] text-[var(--onyx-text-tertiary)] m-0">
+                              Direct entry only works for registered ONYX users. New players should scan the QR code to Sign Up first.
+                            </p>
+                          </div>
+                        ) : (
+                          <div className="space-y-1 onyx-tactile-scroll max-h-[250px] overflow-y-auto pr-0.5">
+                            {userMatches.map((m) => {
+                              const avatarSrc = resolveAvatarSrc(m.avatarUrl);
+                              const busy = grantingUserId === m.userId;
+                              return (
+                                <div
+                                  key={m.userId}
+                                  className="px-3 py-2.5 rounded-2xl flex items-center justify-between gap-2.5 border transition"
+                                  style={{
+                                    background: m.isCheckedIn
+                                      ? "color-mix(in srgb, var(--onyx-success) 8%, transparent)"
+                                      : "color-mix(in srgb, var(--onyx-text-primary) 4%, transparent)",
+                                    borderColor: m.isCheckedIn
+                                      ? "var(--onyx-success-border)"
+                                      : "color-mix(in srgb, var(--onyx-text-primary) 10%, transparent)",
+                                  }}
+                                >
+                                  <div className="flex items-center gap-2.5 min-w-0">
+                                    <div className="w-8 h-8 rounded-full bg-[var(--onyx-accent-bg)] border border-[var(--onyx-accent)]/30 flex items-center justify-center font-bold text-[11px] text-[var(--onyx-accent)] overflow-hidden shrink-0">
+                                      {avatarSrc ? (
+                                        <img
+                                          src={avatarSrc}
+                                          alt=""
+                                          className="w-full h-full object-cover"
+                                        />
+                                      ) : (
+                                        (m.displayName || "P")[0]?.toUpperCase()
+                                      )}
+                                    </div>
+                                    <div className="min-w-0">
+                                      <div className="text-xs font-semibold text-[var(--onyx-text-primary)] truncate">
+                                        {m.displayName}
+                                      </div>
+                                      <div className="flex items-center gap-1.5 text-[10px] truncate">
+                                        {m.gamerTag && (
+                                          <span className="font-mono text-[var(--onyx-accent)] font-semibold">
+                                            @{m.gamerTag}
+                                          </span>
+                                        )}
+                                        {m.email && (
+                                          <span className="text-[var(--onyx-text-muted)] truncate">
+                                            {m.email}
+                                          </span>
+                                        )}
+                                      </div>
+                                    </div>
+                                  </div>
+
+                                  {m.isCheckedIn ? (
+                                    <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-[var(--onyx-success-bg)] text-[var(--onyx-success)] border border-[var(--onyx-success-border)] shrink-0 inline-flex items-center gap-1">
+                                      <Check className="w-3 h-3" /> Checked In
+                                    </span>
+                                  ) : (
+                                    <button
+                                      type="button"
+                                      disabled={busy}
+                                      onClick={() => handleDirectCheckIn(m)}
+                                      className="onyx-btn-primary !rounded-full !px-3 !py-1 !text-[11px] font-semibold shrink-0 disabled:opacity-50"
+                                    >
+                                      {busy ? "Adding..." : "Give Entry"}
+                                    </button>
+                                  )}
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>,
+                      document.body,
+                    )}
                 </div>
 
                 {/* Live Counter & Quick Actions */}

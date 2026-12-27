@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, ilike, inArray, or } from "drizzle-orm";
 import {
   db,
   gamingStations,
@@ -360,7 +360,260 @@ routes.get("/:organisationId/events/:eventId/check-ins", viewCheckIns, async (c)
   });
 });
 
-// STRICT RBAC: Only Owner, Admin, or Volunteer can remove a checked-in user from the list
+// STRICT RBAC: Only Owner, Admin, or Volunteer can search existing ONYX accounts for walk-in QR check-in
+routes.get("/:organisationId/qr-checkin/user-search", viewCheckIns, async (c) => {
+  const callerRole = c.get("organisationMembership")?.role;
+  if (callerRole !== "owner" && callerRole !== "admin" && callerRole !== "volunteer") {
+    return c.json(
+      { error: "Only Organisation Owners, Administrators, and Volunteers can use QR user search." },
+      403,
+    );
+  }
+
+  const orgId = c.get("organisation").id;
+  const rawQuery = (c.req.query("q") || "").trim().replace(/^@/, "");
+  const eventId = (c.req.query("eventId") || "").trim();
+  const tournamentId = (c.req.query("tournamentId") || "").trim();
+
+  if (rawQuery.length < 2) {
+    return c.json({ users: [] });
+  }
+  if (eventId && !isUuid(eventId)) {
+    return c.json({ error: "Invalid event UUID." }, 400);
+  }
+  if (tournamentId && !isUuid(tournamentId)) {
+    return c.json({ error: "Invalid tournament UUID." }, 400);
+  }
+
+  // Escape LIKE wildcards so special username chars (_, %, \) match literally
+  const escaped = rawQuery.replace(/[\\%_]/g, "\\$&");
+  const pattern = `%${escaped}%`;
+  const includeEmail = canViewParticipantEmail(callerRole);
+
+  const matchedUsers = await db
+    .select({
+      userId: user.id,
+      userName: user.name,
+      email: user.email,
+      displayName: playerProfiles.displayName,
+      gamerTag: playerProfiles.gamerTag,
+      avatarUrl: playerProfiles.avatarUrl,
+    })
+    .from(user)
+    .leftJoin(playerProfiles, eq(playerProfiles.userId, user.id))
+    .where(
+      or(
+        ilike(user.email, pattern),
+        ilike(user.name, pattern),
+        ilike(playerProfiles.displayName, pattern),
+        ilike(playerProfiles.gamerTag, pattern),
+        ilike(user.id, pattern),
+      ),
+    )
+    .limit(8);
+
+  if (matchedUsers.length === 0) {
+    return c.json({ users: [] });
+  }
+
+  const userIds = matchedUsers.map((u) => u.userId);
+  const checkedInSet = new Set<string>();
+  const registeredSet = new Set<string>();
+
+  if (eventId) {
+    const existing = await db
+      .select({ userId: checkIns.userId })
+      .from(checkIns)
+      .where(
+        and(
+          eq(checkIns.organisationId, orgId),
+          eq(checkIns.eventId, eventId),
+          inArray(checkIns.userId, userIds),
+        ),
+      );
+    for (const row of existing) checkedInSet.add(row.userId);
+
+    const eventTourneys = await db
+      .select({ id: tournaments.id })
+      .from(tournaments)
+      .where(
+        tournamentId
+          ? and(eq(tournaments.organisationId, orgId), eq(tournaments.eventId, eventId), eq(tournaments.id, tournamentId))
+          : and(eq(tournaments.organisationId, orgId), eq(tournaments.eventId, eventId)),
+      );
+    const tIds = eventTourneys.map((t) => t.id);
+    if (tIds.length > 0) {
+      const regs = await db
+        .select({
+          participantUserId: tournamentRegistrations.participantUserId,
+          teamId: tournamentRegistrations.teamId,
+        })
+        .from(tournamentRegistrations)
+        .where(
+          and(
+            eq(tournamentRegistrations.organisationId, orgId),
+            inArray(tournamentRegistrations.tournamentId, tIds),
+            eq(tournamentRegistrations.status, "confirmed"),
+          ),
+        );
+      for (const r of regs) {
+        if (r.participantUserId && userIds.includes(r.participantUserId)) {
+          registeredSet.add(r.participantUserId);
+        }
+      }
+      const teamIds = regs.map((r) => r.teamId).filter((id): id is string => Boolean(id));
+      if (teamIds.length > 0) {
+        const members = await db
+          .select({ userId: teamMembers.userId })
+          .from(teamMembers)
+          .where(and(inArray(teamMembers.teamId, teamIds), inArray(teamMembers.userId, userIds)));
+        for (const m of members) registeredSet.add(m.userId);
+      }
+    }
+  }
+
+  return c.json({
+    users: matchedUsers.map((u) => ({
+      userId: u.userId,
+      displayName: u.displayName || u.userName || "Player",
+      gamerTag: u.gamerTag || null,
+      avatarUrl: u.avatarUrl || null,
+      ...(includeEmail ? { email: u.email || null } : {}),
+      isRegistered: registeredSet.has(u.userId),
+      isCheckedIn: checkedInSet.has(u.userId),
+    })),
+  });
+});
+
+// STRICT RBAC: Only Owner, Admin, or Volunteer can grant instant direct entry to an existing ONYX account
+routes.post("/:organisationId/events/:eventId/direct-check-in", recordCheckIn, async (c) => {
+  const session = await getSession(c.req.raw.headers);
+  if (!session) return c.json({ error: "Authentication required" }, 401);
+
+  const callerRole = c.get("organisationMembership")?.role;
+  if (callerRole !== "owner" && callerRole !== "admin" && callerRole !== "volunteer") {
+    return c.json(
+      { error: "Only Organisation Owners, Administrators, and Volunteers can grant direct check-in entry." },
+      403,
+    );
+  }
+
+  const orgId = c.get("organisation").id;
+  const eventId = c.req.param("eventId");
+  if (!isUuid(eventId)) return c.json({ error: "Invalid event UUID." }, 400);
+
+  let body: unknown;
+  try {
+    body = await c.req.json();
+  } catch {
+    return c.json({ error: "Invalid JSON" }, 400);
+  }
+  const b = (body || {}) as Record<string, unknown>;
+  const targetUserId = typeof b.userId === "string" ? b.userId.trim() : "";
+  const requestedTournamentId = typeof b.tournamentId === "string" ? b.tournamentId.trim() : "";
+
+  if (!targetUserId) {
+    return c.json({ error: "Target userId is required." }, 400);
+  }
+  if (requestedTournamentId && !isUuid(requestedTournamentId)) {
+    return c.json({ error: "Invalid tournament UUID." }, 400);
+  }
+
+  const [event] = await db
+    .select({ id: events.id })
+    .from(events)
+    .where(and(eq(events.id, eventId), eq(events.organisationId, orgId)))
+    .limit(1);
+  if (!event) {
+    return c.json({ error: "Event not found." }, 404);
+  }
+
+  // Strictly verify the user already has an ONYX account
+  const [targetUser] = await db
+    .select({ id: user.id, name: user.name })
+    .from(user)
+    .where(eq(user.id, targetUserId))
+    .limit(1);
+  if (!targetUser) {
+    return c.json({ error: "No ONYX account found for this user. New players must sign up first." }, 404);
+  }
+
+  let resolvedTournamentId: string | null = null;
+  let resolvedRegistrationId: string | null = null;
+
+  if (requestedTournamentId) {
+    const [tourney] = await db
+      .select({ id: tournaments.id, entryType: tournaments.entryType })
+      .from(tournaments)
+      .where(
+        and(
+          eq(tournaments.id, requestedTournamentId),
+          eq(tournaments.eventId, eventId),
+          eq(tournaments.organisationId, orgId),
+        ),
+      )
+      .limit(1);
+    if (!tourney) {
+      return c.json({ error: "Tournament not found for this event." }, 404);
+    }
+    resolvedTournamentId = tourney.id;
+
+    // Look up existing registration or auto-register individual walk-in
+    const [existingReg] = await db
+      .select({ id: tournamentRegistrations.id, status: tournamentRegistrations.status })
+      .from(tournamentRegistrations)
+      .where(
+        and(
+          eq(tournamentRegistrations.organisationId, orgId),
+          eq(tournamentRegistrations.tournamentId, tourney.id),
+          eq(tournamentRegistrations.participantUserId, targetUserId),
+        ),
+      )
+      .limit(1);
+
+    if (existingReg && existingReg.status !== "cancelled") {
+      resolvedRegistrationId = existingReg.id;
+    } else if (tourney.entryType === "individual") {
+      const [createdReg] = await db
+        .insert(tournamentRegistrations)
+        .values({
+          organisationId: orgId,
+          tournamentId: tourney.id,
+          entryType: "individual",
+          participantUserId: targetUserId,
+          status: "confirmed",
+          registeredByUserId: session.user.id,
+        })
+        .returning({ id: tournamentRegistrations.id });
+      resolvedRegistrationId = createdReg?.id ?? null;
+    }
+  }
+
+  try {
+    const [entry] = await db
+      .insert(checkIns)
+      .values({
+        organisationId: orgId,
+        eventId,
+        tournamentId: resolvedTournamentId,
+        registrationId: resolvedRegistrationId,
+        userId: targetUserId,
+        method: "manual",
+        checkedInByUserId: session.user.id,
+        notes: "Direct walk-in entry granted from QR Check In search.",
+      })
+      .returning();
+
+    return c.json({ checkIn: entry, autoRegistered: Boolean(resolvedRegistrationId) }, 201);
+  } catch (err: any) {
+    if (err?.code === "23505") {
+      return c.json({ error: "Player is already checked in for this event." }, 409);
+    }
+    return c.json({ error: "Failed to record direct check-in." }, 500);
+  }
+});
+
+// Ground-level staff (including volunteers) remove a check-in
 routes.delete("/:organisationId/events/:eventId/check-ins/:checkInId", viewCheckIns, async (c) => {
   const callerRole = c.get("organisationMembership")?.role;
   if (callerRole !== "owner" && callerRole !== "admin" && callerRole !== "volunteer") {
