@@ -24,6 +24,7 @@ import {
   Mic,
 } from "lucide-react";
 import { soundFX } from "../audio/soundFX";
+import { RefereeReviewQueuePanel } from "./RefereeReviewQueuePanel";
 import { canReviewDisputes } from "../auth/permissions";
 import { MatchCardModal } from "./MatchCardModal";
 import { addNotification } from "../notifications/notificationsStore";
@@ -1550,6 +1551,9 @@ export function ScreenshotAnalyzerView({
           </div>
         </div>
       )}
+
+      {/* Real Postgres Referee Review Queue (Trade-Off #1) */}
+      <RefereeReviewQueuePanel apiUrl={apiUrl} organisationId={organisationId} />
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Users,
   Search,
@@ -30,6 +30,7 @@ export interface FreeAgent {
 
 interface FreeAgentsViewProps {
   organisationId: string;
+  apiUrl?: string;
   currentUserId?: string;
   currentUserName?: string;
   onRecruit?: (agent: FreeAgent) => void;
@@ -115,20 +116,59 @@ const DEFAULT_AGENTS: FreeAgent[] = [
 
 export function FreeAgentsView({
   organisationId,
+  apiUrl = "",
   currentUserName = "Player",
   onRecruit,
 }: FreeAgentsViewProps) {
-  const [agents, setAgents] = useState<FreeAgent[]>(() => {
-    if (typeof window !== "undefined") {
-      const saved = localStorage.getItem(`onyx_free_agents_${organisationId}`);
-      if (saved) {
-        try {
-          return JSON.parse(saved);
-        } catch {}
-      }
+  const [agents, setAgents] = useState<FreeAgent[]>([]);
+  const [loadingAgents, setLoadingAgents] = useState(false);
+  const [apiError, setApiError] = useState<string | null>(null);
+
+  const loadAgents = async () => {
+    if (!organisationId || !apiUrl) return;
+    try {
+      setLoadingAgents(true);
+      setApiError(null);
+      const res = await fetch(`${apiUrl}/api/organisations/${organisationId}/free-agents`, {
+        credentials: "include",
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(data?.error || `HTTP ${res.status}`);
+      const gameTitles: Record<string, string> = {
+        tekken7: "Tekken 7",
+        fc26: "EA SPORTS FC 26",
+        mortal_kombat1: "Mortal Kombat 1",
+        valorant: "VALORANT",
+        cs2: "Counter-Strike 2",
+        bgmi: "BGMI",
+        r6_siege: "Rainbow Six Siege",
+        f1_25: "F1 25",
+      };
+      const mapped: FreeAgent[] = (data?.listings || []).map((l: any) => ({
+        id: l.id,
+        name: l.gamerTag,
+        gamerTag: l.gamerTag,
+        branch: l.rankLabel || "Verified Member",
+        game: l.game,
+        gameTitle: gameTitles[l.game] || l.game,
+        role: l.role || "Flex",
+        elo: 1250,
+        discord: l.availability || "Via ONYX",
+        bio: l.bio || "Looking for a competitive squad.",
+        status: "Available",
+        createdAt: typeof l.createdAt === "string" ? l.createdAt.slice(0, 10) : "",
+      }));
+      setAgents(mapped);
+    } catch (err) {
+      setApiError(err instanceof Error ? err.message : "Failed to load free agents");
+    } finally {
+      setLoadingAgents(false);
     }
-    return DEFAULT_AGENTS;
-  });
+  };
+
+  useEffect(() => {
+    loadAgents();
+  }, [organisationId, apiUrl]);
 
   const [selectedGame, setSelectedGame] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState("");
@@ -143,43 +183,38 @@ export function FreeAgentsView({
   const [discord, setDiscord] = useState("");
   const [bio, setBio] = useState("");
 
-  const handleCreateListing = (e: React.FormEvent) => {
+  const handleCreateListing = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!gamerTag.trim() || !role.trim()) return;
 
     soundFX.playClick();
-    const gameTitles = {
-      tekken7: "Tekken 7",
-      fc26: "EA SPORTS FC 26",
-      mortal_kombat1: "Mortal Kombat 1",
-    };
+    try {
+      setApiError(null);
+      const res = await fetch(`${apiUrl}/api/organisations/${organisationId}/free-agents`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          gamerTag: gamerTag.trim(),
+          game,
+          role: role.trim(),
+          rankLabel: branch.trim() || undefined,
+          availability: discord.trim() || undefined,
+          bio: bio.trim() || undefined,
+        }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(data?.error || `HTTP ${res.status}`);
 
-    const newAgent: FreeAgent = {
-      id: `fa-${Date.now()}`,
-      name: currentUserName,
-      gamerTag: gamerTag.trim(),
-      branch: branch.trim(),
-      game,
-      gameTitle: gameTitles[game],
-      role: role.trim(),
-      elo: 1250,
-      discord: discord.trim() || `${gamerTag.toLowerCase()}#dtu`,
-      bio: bio.trim() || "Active DTU player looking for a competitive tournament roster.",
-      status: "Available",
-      createdAt: new Date().toISOString().slice(0, 10),
-    };
-
-    const updated = [newAgent, ...agents];
-    setAgents(updated);
-    if (typeof window !== "undefined") {
-      localStorage.setItem(`onyx_free_agents_${organisationId}`, JSON.stringify(updated));
+      soundFX.playVictory();
+      setIsPostingModal(false);
+      setGamerTag("");
+      setRole("");
+      setBio("");
+      await loadAgents();
+    } catch (err) {
+      setApiError(err instanceof Error ? err.message : "Failed to post listing");
     }
-
-    soundFX.playVictory();
-    setIsPostingModal(false);
-    setGamerTag("");
-    setRole("");
-    setBio("");
   };
 
   const handleRecruitClick = (agent: FreeAgent) => {
