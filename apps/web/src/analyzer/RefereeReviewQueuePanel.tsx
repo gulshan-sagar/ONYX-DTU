@@ -87,7 +87,7 @@ export function RefereeReviewQueuePanel({
   };
 
   return (
-    <div className="mt-8 p-5 sm:p-6 rounded-2xl border border-[var(--onyx-border)] bg-[var(--onyx-bg-surface)] space-y-4">
+    <div className="onyx-card mt-8 p-5 sm:p-6 space-y-4">
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <div>
           <h3 className="text-sm font-bold text-[var(--onyx-text-primary)] flex items-center gap-2">
@@ -119,7 +119,13 @@ export function RefereeReviewQueuePanel({
       )}
 
       {submissions.length === 0 && !loading ? (
-        <div className="p-6 text-center rounded-xl border border-dashed border-[var(--onyx-border)] text-xs text-[var(--onyx-text-secondary)]">
+        <div
+          className="p-6 text-center rounded-2xl border border-dashed text-xs text-[var(--onyx-text-secondary)]"
+          style={{
+            background: "color-mix(in srgb, var(--onyx-text-primary) 3%, transparent)",
+            borderColor: "color-mix(in srgb, var(--onyx-text-primary) 14%, transparent)",
+          }}
+        >
           <Clock className="w-5 h-5 mx-auto mb-1.5 opacity-50" />
           No match submissions in the queue yet.
         </div>
@@ -134,14 +140,24 @@ export function RefereeReviewQueuePanel({
             return (
               <div
                 key={sub.id}
-                className="p-3.5 rounded-xl border border-[var(--onyx-border)] bg-[var(--onyx-bg-elevated)] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
+                className="p-3.5 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs transition"
+                style={{
+                  background: "color-mix(in srgb, var(--onyx-text-primary) 4%, transparent)",
+                  borderColor: "color-mix(in srgb, var(--onyx-text-primary) 10%, transparent)",
+                }}
               >
                 <div className="space-y-0.5 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="font-bold text-[var(--onyx-text-primary)] truncate">
                       {winner} vs {opponent} ({String(p1)}–{String(p2)})
                     </span>
-                    <span className="uppercase font-mono text-[10px] px-2 py-0.5 rounded bg-[var(--onyx-bg-surface)] border border-[var(--onyx-border)] text-[var(--onyx-text-secondary)]">
+                    <span
+                      className="uppercase font-mono text-[10px] px-2 py-0.5 rounded-full border text-[var(--onyx-text-secondary)]"
+                      style={{
+                        background: "color-mix(in srgb, var(--onyx-text-primary) 5%, transparent)",
+                        borderColor: "color-mix(in srgb, var(--onyx-text-primary) 12%, transparent)",
+                      }}
+                    >
                       {sub.game}
                     </span>
                     <span

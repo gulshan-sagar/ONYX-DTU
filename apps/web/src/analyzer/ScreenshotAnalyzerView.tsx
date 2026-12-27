@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from "react";
+import { createPortal } from "react-dom";
 import {
   Scan,
   Upload,
@@ -544,7 +545,7 @@ export function ScreenshotAnalyzerView({
           {onNavigateToLeaderboard && (
             <button
               onClick={onNavigateToLeaderboard}
-              className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold rounded-xl bg-[var(--onyx-bg-surface)] hover:bg-[var(--onyx-bg-hover)] text-[var(--onyx-text-primary)] border border-[var(--onyx-border-strong)] hover:border-[var(--onyx-accent)] transition shadow-xs"
+              className="onyx-btn-secondary !rounded-full inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold"
             >
               <Trophy className="w-4 h-4 text-[var(--onyx-highlight)]" />
               <span>Campus Leaderboard</span>
@@ -616,7 +617,7 @@ export function ScreenshotAnalyzerView({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           {/* Left Column: Any Screenshot Upload & Canvas */}
           <div className="lg:col-span-7 space-y-4">
-            <div className="p-6 rounded-2xl border border-[var(--onyx-border)] bg-[var(--onyx-bg-surface)] shadow-[var(--onyx-shadow-card)] flex flex-col space-y-4">
+            <div className="onyx-card p-6 flex flex-col space-y-4">
               <div className="flex items-center justify-between">
                 <div>
                   <h2 className="text-sm font-bold text-[var(--onyx-text-primary)] flex items-center gap-2">
@@ -644,7 +645,13 @@ export function ScreenshotAnalyzerView({
               </div>
 
               {/* Target Game Selector / Auto-Detect Toolbar */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-[var(--onyx-bg-elevated)] border border-[var(--onyx-border)]">
+              <div
+                className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-2xl border"
+                style={{
+                  background: "color-mix(in srgb, var(--onyx-text-primary) 4%, transparent)",
+                  borderColor: "color-mix(in srgb, var(--onyx-text-primary) 10%, transparent)",
+                }}
+              >
                 <div className="flex items-center gap-2.5">
                   <div className="w-8 h-8 rounded-lg bg-[var(--onyx-accent-bg)] border border-[rgba(255,38,63,0.25)] flex items-center justify-center text-[var(--onyx-accent)] shrink-0">
                     <Layers className="w-4 h-4" />
@@ -670,7 +677,7 @@ export function ScreenshotAnalyzerView({
                         triggerGemmaAnalysis(imagePreview, file?.name, newHint);
                       }
                     }}
-                    className="bg-[var(--onyx-bg-surface)] border border-[var(--onyx-border-strong)] hover:border-[var(--onyx-accent)] text-xs font-semibold text-[var(--onyx-text-primary)] rounded-lg px-3 py-1.5 outline-none transition cursor-pointer shadow-xs"
+                    className="onyx-select !rounded-full !py-1.5 !px-3.5 text-xs font-semibold cursor-pointer"
                   >
                     <option value="auto">✨ Auto-Detect Game (AI Vision)</option>
                     <option value="fc26">⚽ EA Sports FC 26</option>
@@ -688,7 +695,7 @@ export function ScreenshotAnalyzerView({
                       type="button"
                       onClick={() => triggerGemmaAnalysis(imagePreview, file?.name, selectedGameHint)}
                       title="Re-analyze screenshot with current game selection"
-                      className="px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-[var(--onyx-bg-surface)] hover:bg-[var(--onyx-bg-hover)] text-[var(--onyx-text-primary)] border border-[var(--onyx-border-strong)] hover:border-[var(--onyx-accent)] transition flex items-center gap-1.5 shadow-xs"
+                      className="onyx-btn-secondary !rounded-full px-3 py-1.5 text-xs font-semibold flex items-center gap-1.5"
                     >
                       <RefreshCw className={`w-3.5 h-3.5 ${isScanning ? "animate-spin text-[var(--onyx-accent)]" : ""}`} />
                       <span className="hidden sm:inline">Re-scan</span>
@@ -700,11 +707,19 @@ export function ScreenshotAnalyzerView({
               {/* Upload Drop Canvas */}
               <div
                 onClick={() => fileInputRef.current?.click()}
-                className={`relative min-h-[260px] sm:min-h-[320px] rounded-xl border-2 border-dashed transition cursor-pointer flex flex-col items-center justify-center p-4 overflow-hidden group ${
+                className={`relative min-h-[260px] sm:min-h-[320px] rounded-2xl border border-dashed transition cursor-pointer flex flex-col items-center justify-center p-4 overflow-hidden group ${
                   imagePreview
-                    ? "border-[var(--onyx-accent)]/50 bg-[var(--onyx-bg-base)] shadow-inner"
-                    : "border-[var(--onyx-border-strong)] hover:border-[var(--onyx-accent)] bg-[var(--onyx-bg-elevated)]/60 hover:bg-[var(--onyx-bg-hover)] shadow-xs"
+                    ? "border-[var(--onyx-accent)]/50"
+                    : "hover:border-[var(--onyx-accent)]/70"
                 }`}
+                style={{
+                  background: imagePreview
+                    ? "color-mix(in srgb, var(--onyx-text-primary) 2%, transparent)"
+                    : "color-mix(in srgb, var(--onyx-text-primary) 3%, transparent)",
+                  borderColor: imagePreview
+                    ? undefined
+                    : "color-mix(in srgb, var(--onyx-text-primary) 16%, transparent)",
+                }}
               >
                 <input
                   type="file"
@@ -760,7 +775,13 @@ export function ScreenshotAnalyzerView({
                         Supports PNG, JPG, or WebP up to 20MB
                       </p>
                     </div>
-                    <span className="inline-block px-2.5 py-0.5 rounded-full bg-[var(--onyx-bg-surface)] border border-[var(--onyx-border)] text-[10px] text-[var(--onyx-text-muted)] font-mono">
+                    <span
+                      className="inline-block px-3 py-1 rounded-full border text-[10px] text-[var(--onyx-text-muted)] font-mono"
+                      style={{
+                        background: "color-mix(in srgb, var(--onyx-text-primary) 4%, transparent)",
+                        borderColor: "color-mix(in srgb, var(--onyx-text-primary) 10%, transparent)",
+                      }}
+                    >
                       HUD Scoreboard · Match Result · Endscreen
                     </span>
                   </div>
@@ -776,34 +797,34 @@ export function ScreenshotAnalyzerView({
                   <button
                     type="button"
                     onClick={() => handleLoadSample("valorant")}
-                    className="px-3 py-2 text-xs font-medium rounded-xl bg-[var(--onyx-bg-elevated)] hover:bg-[var(--onyx-bg-hover)] border border-[var(--onyx-border)] hover:border-[var(--onyx-accent)] text-[var(--onyx-text-primary)] text-left transition flex items-center justify-between shadow-xs"
+                    className="onyx-btn-secondary !rounded-xl !px-3 !py-2 !text-xs font-medium !justify-between text-left"
                   >
                     <span>Valorant (13-9)</span>
-                    <Sparkles className="w-3.5 h-3.5 text-[var(--onyx-accent)]" />
+                    <Sparkles className="w-3.5 h-3.5 text-[var(--onyx-accent)] shrink-0" />
                   </button>
                   <button
                     type="button"
                     onClick={() => handleLoadSample("bgmi")}
-                    className="px-3 py-2 text-xs font-medium rounded-xl bg-[var(--onyx-bg-elevated)] hover:bg-[var(--onyx-bg-hover)] border border-[var(--onyx-border)] hover:border-[var(--onyx-highlight)] text-[var(--onyx-text-primary)] text-left transition flex items-center justify-between shadow-xs"
+                    className="onyx-btn-secondary !rounded-xl !px-3 !py-2 !text-xs font-medium !justify-between text-left"
                   >
                     <span>BGMI (WWCD)</span>
-                    <Sparkles className="w-3.5 h-3.5 text-[var(--onyx-highlight)]" />
+                    <Sparkles className="w-3.5 h-3.5 text-[var(--onyx-highlight)] shrink-0" />
                   </button>
                   <button
                     type="button"
                     onClick={() => handleLoadSample("tekken")}
-                    className="px-3 py-2 text-xs font-medium rounded-xl bg-[var(--onyx-bg-elevated)] hover:bg-[var(--onyx-bg-hover)] border border-[var(--onyx-border)] hover:border-[var(--onyx-accent)] text-[var(--onyx-text-primary)] text-left transition flex items-center justify-between shadow-xs"
+                    className="onyx-btn-secondary !rounded-xl !px-3 !py-2 !text-xs font-medium !justify-between text-left"
                   >
                     <span>Tekken 7 (3-1)</span>
-                    <Sparkles className="w-3.5 h-3.5 text-[var(--onyx-accent)]" />
+                    <Sparkles className="w-3.5 h-3.5 text-[var(--onyx-accent)] shrink-0" />
                   </button>
                   <button
                     type="button"
                     onClick={() => handleLoadSample("fc26")}
-                    className="px-3 py-2 text-xs font-medium rounded-xl bg-[var(--onyx-bg-elevated)] hover:bg-[var(--onyx-bg-hover)] border border-[var(--onyx-border)] hover:border-[var(--onyx-info)] text-[var(--onyx-text-primary)] text-left transition flex items-center justify-between shadow-xs"
+                    className="onyx-btn-secondary !rounded-xl !px-3 !py-2 !text-xs font-medium !justify-between text-left"
                   >
                     <span>FC 26 (4-2)</span>
-                    <Sparkles className="w-3.5 h-3.5 text-[var(--onyx-info)]" />
+                    <Sparkles className="w-3.5 h-3.5 text-[var(--onyx-info)] shrink-0" />
                   </button>
                 </div>
               </div>
@@ -813,7 +834,7 @@ export function ScreenshotAnalyzerView({
           {/* Right Column: Gemma 4 Extraction & Spatial Telemetry Card */}
           <div className="lg:col-span-5 space-y-4">
             {analyzedData && telemetry ? (
-              <div className="p-6 rounded-2xl border border-[var(--onyx-border)] bg-[var(--onyx-bg-surface)] space-y-5 shadow-[var(--onyx-shadow-elevated)] relative">
+              <div className="onyx-card p-6 space-y-5 relative">
                 <div>
                   <div className="flex items-center justify-between">
                     <span className="text-[10px] font-bold tracking-wider text-[var(--onyx-accent)] uppercase font-mono flex items-center gap-1.5">
@@ -830,7 +851,13 @@ export function ScreenshotAnalyzerView({
                 </div>
 
                 {/* Game Discipline Changer / Manual Override */}
-                <div className="flex items-center justify-between gap-2 p-3 rounded-xl bg-[var(--onyx-bg-elevated)] border border-[var(--onyx-border)]">
+                <div
+                  className="flex items-center justify-between gap-2 p-3 rounded-2xl border"
+                  style={{
+                    background: "color-mix(in srgb, var(--onyx-text-primary) 4%, transparent)",
+                    borderColor: "color-mix(in srgb, var(--onyx-text-primary) 10%, transparent)",
+                  }}
+                >
                   <div className="flex items-center gap-2 text-xs text-[var(--onyx-text-primary)]">
                     <Layers className="w-4 h-4 text-[var(--onyx-accent)] shrink-0" />
                     <span className="font-semibold">Game Discipline:</span>
@@ -838,7 +865,7 @@ export function ScreenshotAnalyzerView({
                   <select
                     value={analyzedData.game}
                     onChange={(e) => handleManualGameChange(e.target.value)}
-                    className="bg-[var(--onyx-bg-surface)] border border-[var(--onyx-border-strong)] text-xs text-[var(--onyx-text-primary)] font-semibold rounded-lg px-3 py-1.5 focus:outline-none focus:border-[var(--onyx-accent)] cursor-pointer shadow-xs"
+                    className="onyx-select !rounded-full !py-1.5 !px-3 text-xs font-semibold cursor-pointer"
                   >
                     <option value="fc26">⚽ EA Sports FC 26</option>
                     <option value="valorant">🎯 Valorant</option>
@@ -852,7 +879,13 @@ export function ScreenshotAnalyzerView({
                 </div>
 
                 {/* Match Score Display */}
-                <div className="p-4 rounded-xl border border-[var(--onyx-border)] bg-[var(--onyx-bg-elevated)] flex items-center justify-between shadow-inner">
+                <div
+                  className="p-4 rounded-2xl border flex items-center justify-between"
+                  style={{
+                    background: "color-mix(in srgb, var(--onyx-text-primary) 4%, transparent)",
+                    borderColor: "color-mix(in srgb, var(--onyx-text-primary) 10%, transparent)",
+                  }}
+                >
                   <div className="text-center flex-1">
                     <span className="text-xs text-[var(--onyx-text-secondary)] font-medium block truncate max-w-[120px] mx-auto">
                       {analyzedData.winnerName}
@@ -913,7 +946,13 @@ export function ScreenshotAnalyzerView({
 
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                     {/* Kills / Points */}
-                    <div className="p-3 rounded-xl bg-[var(--onyx-bg-elevated)] border border-[var(--onyx-border)] text-center">
+                    <div
+                      className="p-3 rounded-2xl border text-center"
+                      style={{
+                        background: "color-mix(in srgb, var(--onyx-text-primary) 4%, transparent)",
+                        borderColor: "color-mix(in srgb, var(--onyx-text-primary) 10%, transparent)",
+                      }}
+                    >
                       <span className="text-[9px] font-mono text-[var(--onyx-text-muted)] uppercase block">
                         KILLS / SCORE
                       </span>
@@ -926,7 +965,13 @@ export function ScreenshotAnalyzerView({
                     </div>
 
                     {/* Deaths / Conceded */}
-                    <div className="p-3 rounded-xl bg-[var(--onyx-bg-elevated)] border border-[var(--onyx-border)] text-center">
+                    <div
+                      className="p-3 rounded-2xl border text-center"
+                      style={{
+                        background: "color-mix(in srgb, var(--onyx-text-primary) 4%, transparent)",
+                        borderColor: "color-mix(in srgb, var(--onyx-text-primary) 10%, transparent)",
+                      }}
+                    >
                       <span className="text-[9px] font-mono text-[var(--onyx-text-muted)] uppercase block">
                         DEATHS / CONC
                       </span>
@@ -939,7 +984,13 @@ export function ScreenshotAnalyzerView({
                     </div>
 
                     {/* Damage / Combat Metrics */}
-                    <div className="p-3 rounded-xl bg-[var(--onyx-bg-elevated)] border border-[var(--onyx-border)] text-center">
+                    <div
+                      className="p-3 rounded-2xl border text-center"
+                      style={{
+                        background: "color-mix(in srgb, var(--onyx-text-primary) 4%, transparent)",
+                        borderColor: "color-mix(in srgb, var(--onyx-text-primary) 10%, transparent)",
+                      }}
+                    >
                       <span className="text-[9px] font-mono text-[var(--onyx-text-muted)] uppercase block">
                         DAMAGE / ACS
                       </span>
@@ -952,7 +1003,7 @@ export function ScreenshotAnalyzerView({
                     </div>
 
                     {/* MVP / Accolade */}
-                    <div className="p-3 rounded-xl bg-[var(--onyx-highlight-bg)] border border-[rgba(245,166,35,0.3)] text-center">
+                    <div className="p-3 rounded-2xl bg-[var(--onyx-highlight-bg)] border border-[rgba(245,166,35,0.3)] text-center">
                       <span className="text-[9px] font-mono text-[var(--onyx-highlight)] uppercase block">
                         ACCOLADE
                       </span>
@@ -1022,7 +1073,13 @@ export function ScreenshotAnalyzerView({
                 </div>
 
                 {/* Tournament Bracket Attachment (Feature 2) */}
-                <div className="p-3.5 rounded-xl bg-[var(--onyx-bg-elevated)] border border-[var(--onyx-border)] space-y-2 text-xs">
+                <div
+                  className="p-3.5 rounded-2xl border space-y-2 text-xs"
+                  style={{
+                    background: "color-mix(in srgb, var(--onyx-text-primary) 4%, transparent)",
+                    borderColor: "color-mix(in srgb, var(--onyx-text-primary) 10%, transparent)",
+                  }}
+                >
                   <div className="flex items-center justify-between">
                     <span className="font-semibold text-[var(--onyx-text-primary)] flex items-center gap-1.5">
                       <Trophy className="w-3.5 h-3.5 text-[var(--onyx-highlight)]" />
@@ -1032,7 +1089,7 @@ export function ScreenshotAnalyzerView({
                   <select
                     value={selectedTournamentFixture}
                     onChange={(e) => setSelectedTournamentFixture(e.target.value)}
-                    className="w-full bg-[var(--onyx-bg-surface)] border border-[var(--onyx-border-strong)] text-xs text-[var(--onyx-text-primary)] rounded-lg px-3 py-2 outline-none focus:border-[var(--onyx-accent)] cursor-pointer shadow-xs"
+                    className="onyx-select w-full !rounded-xl text-xs cursor-pointer"
                   >
                     <option value="none">Standalone Match (Personal & Campus Leaderboard)</option>
                     <option value="dtu-fc26-qf1">⚽ FC26 Champions Cup - Quarter-Final 1</option>
@@ -1049,7 +1106,13 @@ export function ScreenshotAnalyzerView({
                 </div>
 
                 {/* AI Esports Shoutcaster Commentary ("Gemma Caster" - Feature 3) */}
-                <div className="p-4 rounded-xl bg-[var(--onyx-bg-elevated)] border border-[var(--onyx-border)] space-y-2 text-xs">
+                <div
+                  className="p-4 rounded-2xl border space-y-2 text-xs"
+                  style={{
+                    background: "color-mix(in srgb, var(--onyx-text-primary) 4%, transparent)",
+                    borderColor: "color-mix(in srgb, var(--onyx-text-primary) 10%, transparent)",
+                  }}
+                >
                   <div className="flex items-center justify-between">
                     <span className="font-bold text-[var(--onyx-accent)] flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider">
                       <Mic className="w-3.5 h-3.5 text-[var(--onyx-accent)]" />
@@ -1069,7 +1132,13 @@ export function ScreenshotAnalyzerView({
                     </button>
                   </div>
 
-                  <p className="text-[11px] text-[var(--onyx-text-secondary)] italic leading-relaxed bg-[var(--onyx-bg-surface)] p-3 rounded-lg border border-[var(--onyx-border)]">
+                  <p
+                    className="text-[11px] text-[var(--onyx-text-secondary)] italic leading-relaxed p-3 rounded-xl border"
+                    style={{
+                      background: "color-mix(in srgb, var(--onyx-text-primary) 3%, transparent)",
+                      borderColor: "color-mix(in srgb, var(--onyx-text-primary) 8%, transparent)",
+                    }}
+                  >
                     "{generateShoutcasterCommentary(analyzedData, currentUserName)}"
                   </p>
                 </div>
@@ -1081,7 +1150,7 @@ export function ScreenshotAnalyzerView({
                     soundFX.playClick();
                     setMatchCardModalOpen(true);
                   }}
-                  className="w-full py-2.5 px-3 rounded-xl bg-[var(--onyx-bg-surface)] hover:bg-[var(--onyx-bg-hover)] text-[var(--onyx-text-primary)] text-xs font-bold border border-[var(--onyx-border-strong)] hover:border-[var(--onyx-accent)] transition flex items-center justify-center gap-2 shadow-xs"
+                  className="onyx-btn-secondary w-full py-2.5 px-3 text-xs font-bold flex items-center justify-center gap-2"
                 >
                   <Sparkles className="w-4 h-4 text-[var(--onyx-accent)]" />
                   Generate & Download Match MVP Card (PNG)
@@ -1134,14 +1203,20 @@ export function ScreenshotAnalyzerView({
                 <div className="space-y-2.5 pt-2">
                   {!syncResult ? (
                     <>
-                      <div className="p-3 rounded-xl bg-[var(--onyx-bg-elevated)] border border-[var(--onyx-border)] text-[11px] text-[var(--onyx-text-secondary)]">
+                      <div
+                        className="p-3 rounded-2xl border text-[11px] text-[var(--onyx-text-secondary)]"
+                        style={{
+                          background: "color-mix(in srgb, var(--onyx-text-primary) 4%, transparent)",
+                          borderColor: "color-mix(in srgb, var(--onyx-text-primary) 10%, transparent)",
+                        }}
+                      >
                         Please review the extracted match results. If the winner and combat stats are correct, click below to calibrate your official rating.
                       </div>
 
                       <button
                         onClick={handleConfirmAndUpdateRating}
                         disabled={Boolean(syncing || (currentDispute && currentDispute.status === "PENDING_ADMIN_REVIEW"))}
-                        className="w-full py-3 px-4 text-xs font-semibold rounded-xl bg-[var(--onyx-accent)] hover:bg-[var(--onyx-accent-hover)] text-white shadow-lg shadow-[rgba(255,38,63,0.25)] transition flex items-center justify-center gap-2 disabled:opacity-50 active:scale-[0.98] onyx-living-bulge"
+                        className="onyx-btn-primary w-full py-3 px-4 text-xs font-semibold flex items-center justify-center gap-2 disabled:opacity-50"
                       >
                         {syncing ? (
                           <>
@@ -1159,7 +1234,7 @@ export function ScreenshotAnalyzerView({
                       <button
                         type="button"
                         onClick={handleOpenDispute}
-                        className="w-full py-2 px-3 text-xs font-medium rounded-xl text-[var(--onyx-text-secondary)] hover:text-[var(--onyx-warning)] hover:bg-[var(--onyx-bg-hover)] border border-[var(--onyx-border)] transition flex items-center justify-center gap-1.5"
+                        className="onyx-btn-secondary w-full py-2 px-3 text-xs font-medium flex items-center justify-center gap-1.5"
                       >
                         <AlertTriangle className="w-3.5 h-3.5 text-[var(--onyx-warning)]" />
                         Report Incorrect Winner / Stats Dispute
@@ -1168,7 +1243,7 @@ export function ScreenshotAnalyzerView({
                   ) : (
                     <button
                       onClick={onNavigateToLeaderboard}
-                      className="w-full py-3 px-4 text-xs font-semibold rounded-xl bg-[var(--onyx-accent)] hover:bg-[var(--onyx-accent-hover)] text-white shadow-lg shadow-[rgba(255,38,63,0.25)] transition flex items-center justify-center gap-2 onyx-living-bulge"
+                      className="onyx-btn-primary w-full py-3 px-4 text-xs font-semibold flex items-center justify-center gap-2"
                     >
                       <Trophy className="w-4 h-4" />
                       View Updated Campus Leaderboard
@@ -1178,8 +1253,14 @@ export function ScreenshotAnalyzerView({
                 </div>
               </div>
             ) : (
-              <div className="p-8 rounded-2xl border border-dashed border-[var(--onyx-border-strong)] bg-[var(--onyx-bg-elevated)]/40 text-center flex flex-col items-center justify-center min-h-[380px] text-xs space-y-3">
-                <div className="w-14 h-14 rounded-2xl bg-[var(--onyx-bg-surface)] border border-[var(--onyx-border)] flex items-center justify-center text-[var(--onyx-text-tertiary)] shadow-xs">
+              <div className="onyx-card p-8 border-dashed text-center flex flex-col items-center justify-center min-h-[380px] text-xs space-y-3 h-full">
+                <div
+                  className="w-14 h-14 rounded-2xl border flex items-center justify-center text-[var(--onyx-text-tertiary)]"
+                  style={{
+                    background: "color-mix(in srgb, var(--onyx-text-primary) 5%, transparent)",
+                    borderColor: "color-mix(in srgb, var(--onyx-text-primary) 12%, transparent)",
+                  }}
+                >
                   <Scan className="w-6 h-6" />
                 </div>
                 <div>
@@ -1199,7 +1280,7 @@ export function ScreenshotAnalyzerView({
       {/* ──────────────── TAB 2: ASK GEMMA PLATFORM ASSISTANT ──────────────── */}
       {activeTab === "chat" && (
         <div className="max-w-3xl mx-auto space-y-4">
-          <div className="p-4 rounded-2xl bg-[var(--onyx-bg-surface)] border border-[var(--onyx-border)] flex items-center justify-between shadow-[var(--onyx-shadow-card)]">
+          <div className="onyx-card p-4 flex items-center justify-between">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl bg-[var(--onyx-accent-bg)] border border-[rgba(255,38,63,0.3)] flex items-center justify-center text-[var(--onyx-accent)]">
                 <MessageSquare className="w-5 h-5" />
@@ -1225,32 +1306,32 @@ export function ScreenshotAnalyzerView({
           <div className="flex flex-wrap gap-2">
             <button
               onClick={() => handleChipClick("How is my Elo rating calculated?")}
-              className="px-3 py-1.5 rounded-lg bg-[var(--onyx-bg-surface)] hover:bg-[var(--onyx-bg-hover)] border border-[var(--onyx-border)] hover:border-[var(--onyx-accent)] text-[11px] text-[var(--onyx-text-secondary)] hover:text-[var(--onyx-text-primary)] transition shadow-xs"
+              className="onyx-btn-secondary !rounded-full !px-3.5 !py-1.5 !text-[11px]"
             >
               How is my Elo calculated?
             </button>
             <button
               onClick={() => handleChipClick("Who is the President & Lead Organizer?")}
-              className="px-3 py-1.5 rounded-lg bg-[var(--onyx-bg-surface)] hover:bg-[var(--onyx-bg-hover)] border border-[var(--onyx-border)] hover:border-[var(--onyx-accent)] text-[11px] text-[var(--onyx-text-secondary)] hover:text-[var(--onyx-text-primary)] transition shadow-xs"
+              className="onyx-btn-secondary !rounded-full !px-3.5 !py-1.5 !text-[11px]"
             >
               Who is the President & Lead Organizer?
             </button>
             <button
               onClick={() => handleChipClick("Where is the DTU LAN Arena located?")}
-              className="px-3 py-1.5 rounded-lg bg-[var(--onyx-bg-surface)] hover:bg-[var(--onyx-bg-hover)] border border-[var(--onyx-border)] hover:border-[var(--onyx-accent)] text-[11px] text-[var(--onyx-text-secondary)] hover:text-[var(--onyx-text-primary)] transition shadow-xs"
+              className="onyx-btn-secondary !rounded-full !px-3.5 !py-1.5 !text-[11px]"
             >
               Where is the DTU LAN Arena located?
             </button>
             <button
               onClick={() => handleChipClick("How do I dispute an incorrect match winner?")}
-              className="px-3 py-1.5 rounded-lg bg-[var(--onyx-bg-surface)] hover:bg-[var(--onyx-bg-hover)] border border-[var(--onyx-border)] hover:border-[var(--onyx-accent)] text-[11px] text-[var(--onyx-text-secondary)] hover:text-[var(--onyx-text-primary)] transition shadow-xs"
+              className="onyx-btn-secondary !rounded-full !px-3.5 !py-1.5 !text-[11px]"
             >
               How do I dispute an incorrect match winner?
             </button>
           </div>
 
           {/* Messages Container */}
-          <div className="p-5 rounded-2xl bg-[var(--onyx-bg-elevated)] border border-[var(--onyx-border)] min-h-[400px] max-h-[500px] overflow-y-auto space-y-4 shadow-inner">
+          <div className="onyx-card p-5 min-h-[400px] max-h-[500px] overflow-y-auto space-y-4 onyx-tactile-scroll">
             {chatMessages.map((msg) => (
               <div
                 key={msg.id}
@@ -1262,11 +1343,19 @@ export function ScreenshotAnalyzerView({
                   </div>
                 )}
                 <div
-                  className={`max-w-[80%] rounded-2xl p-4 text-xs leading-relaxed shadow-sm ${
+                  className={`max-w-[80%] rounded-2xl p-4 text-xs leading-relaxed ${
                     msg.role === "user"
                       ? "bg-[var(--onyx-accent)] text-[var(--onyx-text-inverse)]"
-                      : "bg-[var(--onyx-bg-surface)] border border-[var(--onyx-border)] text-[var(--onyx-text-primary)]"
+                      : "border text-[var(--onyx-text-primary)]"
                   }`}
+                  style={
+                    msg.role === "model"
+                      ? {
+                          background: "color-mix(in srgb, var(--onyx-text-primary) 5%, transparent)",
+                          borderColor: "color-mix(in srgb, var(--onyx-text-primary) 12%, transparent)",
+                        }
+                      : undefined
+                  }
                 >
                   <p className="whitespace-pre-wrap">{msg.content}</p>
                   <span
@@ -1298,12 +1387,12 @@ export function ScreenshotAnalyzerView({
               value={chatInput}
               onChange={(e) => setChatInput(e.target.value)}
               placeholder="Ask Gemma about rules, brackets, Elo rating, or DTU esports..."
-              className="flex-1 px-4 py-2.5 text-xs bg-[var(--onyx-bg-surface)] border border-[var(--onyx-border-strong)] rounded-xl text-[var(--onyx-text-primary)] placeholder:text-[var(--onyx-text-muted)] focus:outline-none focus:border-[var(--onyx-accent)] shadow-xs transition"
+              className="onyx-input flex-1 !rounded-full px-4 py-2.5 text-xs"
             />
             <button
               type="submit"
               disabled={chatLoading || !chatInput.trim()}
-              className="px-5 py-2.5 text-xs font-semibold rounded-xl bg-[var(--onyx-accent)] hover:bg-[var(--onyx-accent-hover)] text-[var(--onyx-text-inverse)] transition flex items-center gap-1.5 disabled:opacity-50 shadow-md"
+              className="onyx-btn-primary px-5 py-2.5 text-xs font-semibold flex items-center gap-1.5 disabled:opacity-50"
             >
               <Send size={14} /> Send
             </button>
@@ -1314,7 +1403,7 @@ export function ScreenshotAnalyzerView({
       {/* ──────────────── TAB 3: DISPUTES & ADMIN RESOLUTION DESK ──────────────── */}
       {activeTab === "disputes" && (
         <div className="max-w-4xl mx-auto space-y-6">
-          <div className="p-5 sm:p-6 rounded-2xl bg-[var(--onyx-bg-surface)] border border-[var(--onyx-border)] flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-[var(--onyx-shadow-card)] backdrop-blur-[24px] onyx-floating-card onyx-living-bulge">
+          <div className="onyx-card p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <div className="flex items-center gap-2 mb-1.5">
                 <span className="px-2.5 py-0.5 rounded-full bg-[var(--onyx-highlight-bg)] border border-[rgba(245,166,35,0.35)] text-[10px] font-bold text-[var(--onyx-highlight)] font-mono uppercase tracking-wider shadow-xs">
@@ -1329,14 +1418,20 @@ export function ScreenshotAnalyzerView({
                 In cases where Gemma misidentified the winner or scoreline, participants submit claims here. Only DTU Tournament Administrators have the authority to certify the true victor and calibrate the leaderboard.
               </p>
             </div>
-            <span className="text-xs text-[var(--onyx-text-tertiary)] font-mono bg-[var(--onyx-bg-elevated)] px-3 py-1.5 rounded-xl border border-[var(--onyx-border)] shrink-0 self-start sm:self-center">
+            <span
+              className="text-xs text-[var(--onyx-text-tertiary)] font-mono px-3 py-1.5 rounded-full border shrink-0 self-start sm:self-center"
+              style={{
+                background: "color-mix(in srgb, var(--onyx-text-primary) 5%, transparent)",
+                borderColor: "color-mix(in srgb, var(--onyx-text-primary) 12%, transparent)",
+              }}
+            >
               Total Claims: <strong className="text-[var(--onyx-text-primary)]">{allDisputes.length}</strong>
             </span>
           </div>
 
           {/* List of Disputes */}
           {allDisputes.length === 0 ? (
-            <div className="p-12 rounded-2xl border border-dashed border-[var(--onyx-border)] bg-[var(--onyx-bg-elevated)]/40 backdrop-blur-[24px] text-center text-[var(--onyx-text-secondary)] text-xs space-y-2.5 onyx-floating-card">
+            <div className="onyx-card p-12 border-dashed text-center text-[var(--onyx-text-secondary)] text-xs space-y-2.5">
               <CheckCircle2 className="w-9 h-9 text-[var(--onyx-success)] mx-auto animate-pulse" />
               <strong className="text-[var(--onyx-text-primary)] block text-sm font-bold">No Pending Disputes</strong>
               <p>All AI-analyzed match results have been verified and confirmed on the live leaderboard.</p>
@@ -1346,7 +1441,7 @@ export function ScreenshotAnalyzerView({
               {allDisputes.map((dispute) => (
                 <div
                   key={dispute.id}
-                  className="p-5 sm:p-6 rounded-2xl border border-[var(--onyx-border)] bg-[var(--onyx-bg-surface)] space-y-4 shadow-[var(--onyx-shadow-card)] backdrop-blur-[24px] onyx-floating-card onyx-living-bulge group relative overflow-hidden transition-all"
+                  className="onyx-card p-5 sm:p-6 space-y-4 group relative overflow-hidden transition-all"
                   style={{
                     borderLeftWidth: "4px",
                     borderLeftColor: dispute.status === "RESOLVED" ? "var(--onyx-success)" : "var(--onyx-highlight)",
@@ -1373,7 +1468,13 @@ export function ScreenshotAnalyzerView({
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-                    <div className="p-4 rounded-xl bg-[var(--onyx-bg-elevated)] border border-[var(--onyx-border)] space-y-1.5 onyx-floating-card backdrop-blur-[24px]">
+                    <div
+                      className="p-4 rounded-2xl border space-y-1.5"
+                      style={{
+                        background: "color-mix(in srgb, var(--onyx-text-primary) 4%, transparent)",
+                        borderColor: "color-mix(in srgb, var(--onyx-text-primary) 10%, transparent)",
+                      }}
+                    >
                       <span className="text-[var(--onyx-text-tertiary)] font-semibold block text-[11px] uppercase tracking-wider">
                         Gemma 4 AI Initial Verdict:
                       </span>
@@ -1385,7 +1486,13 @@ export function ScreenshotAnalyzerView({
                       </div>
                     </div>
 
-                    <div className="p-4 rounded-xl bg-[var(--onyx-bg-elevated)] border border-[var(--onyx-border)] space-y-1.5 onyx-floating-card backdrop-blur-[24px]">
+                    <div
+                      className="p-4 rounded-2xl border space-y-1.5"
+                      style={{
+                        background: "color-mix(in srgb, var(--onyx-text-primary) 4%, transparent)",
+                        borderColor: "color-mix(in srgb, var(--onyx-text-primary) 10%, transparent)",
+                      }}
+                    >
                       <span className="text-[var(--onyx-text-tertiary)] font-semibold block text-[11px] uppercase tracking-wider">
                         Participant Reason & Claim:
                       </span>
@@ -1489,17 +1596,16 @@ export function ScreenshotAnalyzerView({
       )}
 
       {/* DISPUTE SUBMISSION MODAL */}
-      {disputeModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-[var(--onyx-blur-sm)] animate-in fade-in">
-          <div
-            className="border border-white/15 rounded-3xl w-full max-w-md p-6 space-y-4 shadow-2xl onyx-modal-panel"
-            style={{
-              background: "linear-gradient(165deg, rgba(16, 25, 38, 0.52) 0%, rgba(10, 16, 25, 0.38) 100%)",
-              backdropFilter: "blur(24px) saturate(190%)",
-              WebkitBackdropFilter: "blur(24px) saturate(190%)",
-              boxShadow: "0 24px 64px -10px rgba(0, 0, 0, 0.70), 0 0 32px var(--theme-glow, rgba(255, 38, 63, 0.20)), inset 0 1.5px 1.5px rgba(255, 255, 255, 0.28), inset 0 -1.5px 2px rgba(0, 0, 0, 0.45)",
-            }}
-          >
+      {disputeModalOpen && createPortal(
+        <div
+          className="onyx-modal-backdrop fixed inset-0 z-[100] flex items-center justify-center p-4 animate-in fade-in"
+          style={{
+            background: "rgba(5, 7, 12, 0.56)",
+            backdropFilter: "blur(32px) saturate(160%)",
+            WebkitBackdropFilter: "blur(32px) saturate(160%)",
+          }}
+        >
+          <div className="onyx-modal-panel rounded-3xl w-full max-w-md p-6 space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-[var(--onyx-border)]">
               <h3 className="text-sm font-bold text-[var(--onyx-text-primary)] flex items-center gap-2">
                 <AlertTriangle className="w-4 h-4 text-[var(--onyx-warning)]" />
@@ -1507,9 +1613,10 @@ export function ScreenshotAnalyzerView({
               </h3>
               <button
                 onClick={() => setDisputeModalOpen(false)}
-                className="text-[var(--onyx-text-tertiary)] hover:text-[var(--onyx-text-primary)] transition"
+                className="onyx-icon-btn !w-8 !h-8"
+                aria-label="Close modal"
               >
-                <X size={16} />
+                <X size={15} />
               </button>
             </div>
 
@@ -1528,7 +1635,7 @@ export function ScreenshotAnalyzerView({
                   value={disputeReason}
                   onChange={(e) => setDisputeReason(e.target.value)}
                   placeholder="e.g. Gemma detected RivalSquad as winner, but our team clutched round 24 on overtime with 13-11 scoreline."
-                  className="w-full px-3 py-2 text-xs bg-[var(--onyx-bg-input)] border border-[var(--onyx-border-strong)] focus:border-[var(--onyx-accent)] rounded-xl text-[var(--onyx-text-primary)] resize-none outline-none"
+                  className="onyx-textarea w-full px-3 py-2 text-xs resize-none"
                 />
               </div>
 
@@ -1536,20 +1643,21 @@ export function ScreenshotAnalyzerView({
                 <button
                   type="button"
                   onClick={() => setDisputeModalOpen(false)}
-                  className="px-3 py-1.5 text-xs rounded-xl text-[var(--onyx-text-secondary)] hover:text-[var(--onyx-text-primary)] transition"
+                  className="onyx-btn-ghost px-3 py-1.5 text-xs"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 text-xs font-semibold rounded-xl bg-[var(--onyx-highlight)] hover:bg-[var(--onyx-highlight-hover)] text-[var(--onyx-text-inverse)] transition shadow-md"
+                  className="onyx-btn-primary px-4 py-2 text-xs font-semibold"
                 >
                   Submit for Admin Review
                 </button>
               </div>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* Real Postgres Referee Review Queue (Trade-Off #1) */}
