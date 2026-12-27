@@ -30,14 +30,14 @@ export function ThemeSelectorModal({ isOpen, onClose }: ThemeSelectorModalProps)
 
   return (
     <div
-      className="modal-backdrop animate-in fade-in duration-200"
+      className="onyx-modal-backdrop animate-in fade-in duration-200"
       role="presentation"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
       <section
-        className="app-modal max-w-xl w-full"
+        className="onyx-modal-panel app-modal max-w-xl w-full"
         role="dialog"
         aria-modal="true"
         aria-labelledby="theme-modal-title"
