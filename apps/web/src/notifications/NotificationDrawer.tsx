@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef } from "react";
+import { useSlidingPill } from "../hooks/useSlidingPill";
 import {
   Bell,
   CheckCircle2,
@@ -55,6 +56,8 @@ export function NotificationDrawer({
 }: NotificationDrawerProps) {
   const [notifications, setNotifications] = useState<OnyxNotification[]>(() => getNotifications());
   const [filter, setFilter] = useState<"all" | "unread">("all");
+  const { containerRef: filterTrackRef, pillStyle: filterPillStyle, animate: filterPillAnimate } =
+    useSlidingPill(filter);
   const [deletingIds, setDeletingIds] = useState<Set<string>>(new Set());
   const [isClearing, setIsClearing] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -217,39 +220,41 @@ export function NotificationDrawer({
         </div>
       </div>
 
-      {/* Filter Tabs */}
+      {/* Filter Tabs with Smooth Sliding Liquid Glass Pill */}
       <div
-        className="flex items-center gap-2 pt-2 px-1 text-xs border-b pb-2"
+        ref={filterTrackRef}
+        className="relative flex items-center gap-1.5 pt-2 px-1 text-xs border-b pb-2"
         style={{ borderColor: "var(--onyx-border-subtle)" }}
       >
+        <div
+          aria-hidden="true"
+          className={`onyx-nav-sliding-pill ${filterPillAnimate ? "animate" : ""}`}
+          style={filterPillStyle}
+        />
         <button
           type="button"
+          data-pill-active={filter === "all" ? "true" : "false"}
           onClick={() => {
             soundFX.playClick();
             setFilter("all");
           }}
-          className="px-3 py-1 rounded-full text-xs font-medium transition"
+          className="relative z-[1] px-3 py-1 rounded-full text-xs font-medium transition-colors border border-transparent bg-transparent"
           style={{
-            background: filter === "all" ? "linear-gradient(180deg, rgba(0,0,0,0.14) 0%, rgba(255,255,255,0.04) 60%, rgba(255,255,255,0.09) 100%)" : "transparent",
             color: filter === "all" ? "var(--onyx-accent)" : "var(--onyx-text-secondary)",
-            border: filter === "all" ? "1px solid rgba(255, 255, 255, 0.20)" : "1px solid transparent",
-            boxShadow: filter === "all" ? "inset 0 2px 5px rgba(0,0,0,0.30), inset 0 -1px 0 rgba(255,255,255,0.18), inset 0 -2px 6px color-mix(in srgb, var(--onyx-accent) 18%, transparent)" : "none",
           }}
         >
           All ({notifications.length})
         </button>
         <button
           type="button"
+          data-pill-active={filter === "unread" ? "true" : "false"}
           onClick={() => {
             soundFX.playClick();
             setFilter("unread");
           }}
-          className="px-3 py-1 rounded-full text-xs font-medium transition"
+          className="relative z-[1] px-3 py-1 rounded-full text-xs font-medium transition-colors border border-transparent bg-transparent"
           style={{
-            background: filter === "unread" ? "linear-gradient(180deg, rgba(0,0,0,0.14) 0%, rgba(255,255,255,0.04) 60%, rgba(255,255,255,0.09) 100%)" : "transparent",
             color: filter === "unread" ? "var(--onyx-accent)" : "var(--onyx-text-secondary)",
-            border: filter === "unread" ? "1px solid rgba(255, 255, 255, 0.20)" : "1px solid transparent",
-            boxShadow: filter === "unread" ? "inset 0 2px 5px rgba(0,0,0,0.30), inset 0 -1px 0 rgba(255,255,255,0.18), inset 0 -2px 6px color-mix(in srgb, var(--onyx-accent) 18%, transparent)" : "none",
           }}
         >
           Unread ({unreadCount})

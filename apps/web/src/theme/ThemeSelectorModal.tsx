@@ -1,4 +1,5 @@
 import { Check, Palette, Sparkles, X, Gamepad2, Sun, Moon, Laptop } from "lucide-react";
+import { useSlidingPill } from "../hooks/useSlidingPill";
 import { useTheme, THEMES } from "./ThemeContext";
 import type { ThemeKey } from "./ThemeContext";
 import { soundFX } from "../audio/soundFX";
@@ -12,6 +13,8 @@ interface ThemeSelectorModalProps {
 export function ThemeSelectorModal({ isOpen, onClose }: ThemeSelectorModalProps) {
   const { currentTheme, setTheme, autoGameTheme, setAutoGameTheme } = useTheme();
   const { appearance, setAppearance } = useAppearance();
+  const { containerRef: appearanceTrackRef, pillStyle: appearancePillStyle, animate: appearancePillAnimate } =
+    useSlidingPill(isOpen ? appearance : null);
 
   if (!isOpen) return null;
 
@@ -87,25 +90,29 @@ export function ThemeSelectorModal({ isOpen, onClose }: ThemeSelectorModalProps)
           </div>
 
           <div
-            className="flex items-center rounded-full p-1 gap-1 border self-start sm:self-auto"
+            ref={appearanceTrackRef}
+            className="relative flex items-center rounded-full p-1 gap-1 border self-start sm:self-auto"
             style={{
               background: "linear-gradient(180deg, rgba(0, 0, 0, 0.22) 0%, rgba(255, 255, 255, 0.04) 100%)",
               borderColor: "rgba(255, 255, 255, 0.12)",
               boxShadow: "inset 0 2px 5px rgba(0, 0, 0, 0.30)",
             }}
           >
+            <div
+              aria-hidden="true"
+              className={`onyx-nav-sliding-pill ${appearancePillAnimate ? "animate" : ""}`}
+              style={appearancePillStyle}
+            />
             <button
               type="button"
+              data-pill-active={appearance === "light" ? "true" : "false"}
               onClick={() => {
                 soundFX.playClick();
                 setAppearance("light");
               }}
-              className="px-3 py-1 rounded-full text-xs font-semibold flex items-center gap-1.5 transition"
+              className="relative z-[1] px-3 py-1 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-colors border border-transparent bg-transparent"
               style={{
-                background: appearance === "light" ? "linear-gradient(180deg, rgba(0,0,0,0.12) 0%, rgba(255,255,255,0.10) 100%)" : "transparent",
                 color: appearance === "light" ? "var(--onyx-accent)" : "var(--onyx-text-secondary)",
-                border: appearance === "light" ? "1px solid rgba(255,255,255,0.20)" : "1px solid transparent",
-                boxShadow: appearance === "light" ? "inset 0 2px 4px rgba(0,0,0,0.25), inset 0 -1px 0 rgba(255,255,255,0.18)" : "none",
               }}
             >
               <Sun className="w-3.5 h-3.5" />
@@ -113,16 +120,14 @@ export function ThemeSelectorModal({ isOpen, onClose }: ThemeSelectorModalProps)
             </button>
             <button
               type="button"
+              data-pill-active={appearance === "dark" ? "true" : "false"}
               onClick={() => {
                 soundFX.playClick();
                 setAppearance("dark");
               }}
-              className="px-3 py-1 rounded-full text-xs font-semibold flex items-center gap-1.5 transition"
+              className="relative z-[1] px-3 py-1 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-colors border border-transparent bg-transparent"
               style={{
-                background: appearance === "dark" ? "linear-gradient(180deg, rgba(0,0,0,0.12) 0%, rgba(255,255,255,0.10) 100%)" : "transparent",
                 color: appearance === "dark" ? "var(--onyx-accent)" : "var(--onyx-text-secondary)",
-                border: appearance === "dark" ? "1px solid rgba(255,255,255,0.20)" : "1px solid transparent",
-                boxShadow: appearance === "dark" ? "inset 0 2px 4px rgba(0,0,0,0.25), inset 0 -1px 0 rgba(255,255,255,0.18)" : "none",
               }}
             >
               <Moon className="w-3.5 h-3.5" />
@@ -130,16 +135,14 @@ export function ThemeSelectorModal({ isOpen, onClose }: ThemeSelectorModalProps)
             </button>
             <button
               type="button"
+              data-pill-active={appearance === "system" ? "true" : "false"}
               onClick={() => {
                 soundFX.playClick();
                 setAppearance("system");
               }}
-              className="px-3 py-1 rounded-full text-xs font-semibold flex items-center gap-1.5 transition"
+              className="relative z-[1] px-3 py-1 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-colors border border-transparent bg-transparent"
               style={{
-                background: appearance === "system" ? "linear-gradient(180deg, rgba(0,0,0,0.12) 0%, rgba(255,255,255,0.10) 100%)" : "transparent",
                 color: appearance === "system" ? "var(--onyx-accent)" : "var(--onyx-text-secondary)",
-                border: appearance === "system" ? "1px solid rgba(255,255,255,0.20)" : "1px solid transparent",
-                boxShadow: appearance === "system" ? "inset 0 2px 4px rgba(0,0,0,0.25), inset 0 -1px 0 rgba(255,255,255,0.18)" : "none",
               }}
             >
               <Laptop className="w-3.5 h-3.5" />

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useSlidingPill } from "../hooks/useSlidingPill";
 import {
   ShieldCheck,
   KeyRound,
@@ -53,6 +54,8 @@ export function PasswordResetSection({
 
   // Active method: "immediate" (Case 1) or "email" (Case 2)
   const [activeMethod, setActiveMethod] = useState<"immediate" | "email">("immediate");
+  const { containerRef: methodTrackRef, pillStyle: methodPillStyle, animate: methodPillAnimate } =
+    useSlidingPill(activeMethod);
 
   // Visibility toggles
   const [showCurrent, setShowCurrent] = useState(false);
@@ -207,39 +210,40 @@ export function PasswordResetSection({
           </div>
         </div>
 
-        {/* Method Toggle Buttons */}
+        {/* Method Toggle Buttons with Smooth Sliding Accent Liquid Glass Pill */}
         <div
-          className="flex items-center gap-1 p-1 rounded-full border"
+          ref={methodTrackRef}
+          className="relative flex items-center gap-1 p-1 rounded-full border"
           style={{
             background: "linear-gradient(180deg, rgba(0, 0, 0, 0.20) 0%, rgba(255, 255, 255, 0.04) 100%)",
             borderColor: "rgba(255, 255, 255, 0.14)",
             boxShadow: "inset 0 2px 5px rgba(0, 0, 0, 0.28)",
           }}
         >
+          <div
+            aria-hidden="true"
+            className={`onyx-nav-sliding-pill ${methodPillAnimate ? "animate" : ""}`}
+            style={{
+              ...methodPillStyle,
+              background:
+                "linear-gradient(180deg, color-mix(in srgb, var(--onyx-accent) 26%, rgba(0, 0, 0, 0.18)) 0%, color-mix(in srgb, var(--onyx-accent) 16%, rgba(255, 255, 255, 0.04)) 60%, color-mix(in srgb, var(--onyx-accent) 34%, rgba(255, 255, 255, 0.08)) 100%)",
+              borderColor: "color-mix(in srgb, var(--onyx-accent) 52%, rgba(255, 255, 255, 0.24))",
+              boxShadow:
+                "inset 0 2px 5px rgba(0, 0, 0, 0.26), inset 0 -1px 0.5px rgba(255, 255, 255, 0.26), inset 0 -2px 8px color-mix(in srgb, var(--onyx-accent) 42%, transparent)",
+            }}
+          />
           <button
             type="button"
+            data-pill-active={activeMethod === "immediate" ? "true" : "false"}
             onClick={() => {
               soundFX.playClick();
               setActiveMethod("immediate");
               setStatusMessage(null);
             }}
-            className="px-3.5 py-1.5 text-[11px] font-semibold rounded-full transition-all cursor-pointer flex items-center gap-1.5"
-            style={
-              activeMethod === "immediate"
-                ? {
-                    background:
-                      "linear-gradient(180deg, color-mix(in srgb, var(--onyx-accent) 26%, rgba(0, 0, 0, 0.18)) 0%, color-mix(in srgb, var(--onyx-accent) 16%, rgba(255, 255, 255, 0.04)) 60%, color-mix(in srgb, var(--onyx-accent) 34%, rgba(255, 255, 255, 0.08)) 100%)",
-                    border: "1px solid color-mix(in srgb, var(--onyx-accent) 52%, rgba(255, 255, 255, 0.24))",
-                    color: "#FFFFFF",
-                    boxShadow:
-                      "inset 0 2px 5px rgba(0, 0, 0, 0.26), inset 0 -1px 0.5px rgba(255, 255, 255, 0.26), inset 0 -2px 8px color-mix(in srgb, var(--onyx-accent) 42%, transparent)",
-                  }
-                : {
-                    background: "transparent",
-                    border: "1px solid transparent",
-                    color: "var(--onyx-text-secondary)",
-                  }
-            }
+            className="relative z-[1] px-3.5 py-1.5 text-[11px] font-semibold rounded-full transition-colors cursor-pointer flex items-center gap-1.5 border border-transparent bg-transparent"
+            style={{
+              color: activeMethod === "immediate" ? "#FFFFFF" : "var(--onyx-text-secondary)",
+            }}
           >
             <KeyRound className="w-3 h-3" />
             <span>I Remember Password</span>
@@ -247,28 +251,16 @@ export function PasswordResetSection({
 
           <button
             type="button"
+            data-pill-active={activeMethod === "email" ? "true" : "false"}
             onClick={() => {
               soundFX.playClick();
               setActiveMethod("email");
               setStatusMessage(null);
             }}
-            className="px-3.5 py-1.5 text-[11px] font-semibold rounded-full transition-all cursor-pointer flex items-center gap-1.5"
-            style={
-              activeMethod === "email"
-                ? {
-                    background:
-                      "linear-gradient(180deg, color-mix(in srgb, var(--onyx-accent) 26%, rgba(0, 0, 0, 0.18)) 0%, color-mix(in srgb, var(--onyx-accent) 16%, rgba(255, 255, 255, 0.04)) 60%, color-mix(in srgb, var(--onyx-accent) 34%, rgba(255, 255, 255, 0.08)) 100%)",
-                    border: "1px solid color-mix(in srgb, var(--onyx-accent) 52%, rgba(255, 255, 255, 0.24))",
-                    color: "#FFFFFF",
-                    boxShadow:
-                      "inset 0 2px 5px rgba(0, 0, 0, 0.26), inset 0 -1px 0.5px rgba(255, 255, 255, 0.26), inset 0 -2px 8px color-mix(in srgb, var(--onyx-accent) 42%, transparent)",
-                  }
-                : {
-                    background: "transparent",
-                    border: "1px solid transparent",
-                    color: "var(--onyx-text-secondary)",
-                  }
-            }
+            className="relative z-[1] px-3.5 py-1.5 text-[11px] font-semibold rounded-full transition-colors cursor-pointer flex items-center gap-1.5 border border-transparent bg-transparent"
+            style={{
+              color: activeMethod === "email" ? "#FFFFFF" : "var(--onyx-text-secondary)",
+            }}
           >
             <Mail className="w-3 h-3" />
             <span>Forgot Password? (Email Link)</span>
