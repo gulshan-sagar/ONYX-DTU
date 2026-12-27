@@ -3,13 +3,28 @@ import {
   Trophy,
   Award,
   Crown,
-  Printer,
   X,
-  ShieldCheck,
   FileDown,
+  AlertCircle,
 } from "lucide-react";
 import { CertificateModal } from "../certificates/CertificateModal";
 import { soundFX } from "../audio/soundFX";
+
+const PODIUM_GAME_TITLES: Record<string, string> = {
+  fc26: "EA SPORTS FC 26",
+  tekken7: "Tekken 7",
+  mortal_kombat1: "Mortal Kombat 1",
+  valorant: "Valorant",
+  cs2: "Counter-Strike 2",
+  bgmi: "BGMI",
+  r6_siege: "Rainbow Six Siege",
+  f1_25: "F1 25",
+};
+
+export function formatPodiumGameTitle(game: string): string {
+  if (!game) return "Tournament";
+  return PODIUM_GAME_TITLES[game] ?? game.replace(/_/g, " ");
+}
 
 interface PodiumEntry {
   rank: number;
@@ -50,27 +65,46 @@ export function PodiumModal({
 }: PodiumModalProps) {
   const [data, setData] = useState<PodiumData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [selectedEntry, setSelectedEntry] = useState<PodiumEntry | null>(null);
   const [certificateMode, setCertificateMode] = useState(false);
 
   useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    setError(null);
+
     fetch(`${apiUrl}/api/organisations/${organisationId}/tournaments/${tournamentId}/podium`, {
       credentials: "include",
     })
-      .then((r) => r.json())
-      .then((res) => {
-        setData(res);
-        if (res.podium?.length > 0) {
-          setSelectedEntry(res.podium[0]);
+      .then(async (r) => {
+        const res = await r.json().catch(() => ({}));
+        if (!r.ok) {
+          throw new Error(
+            typeof res?.error === "string" && res.error
+              ? res.error
+              : `Failed to load podium standings (${r.status})`,
+          );
         }
+        return res as PodiumData;
       })
-      .catch((err) => console.error(err))
-      .finally(() => setLoading(false));
-  }, [tournamentId, organisationId]);
+      .then((res) => {
+        if (cancelled) return;
+        setData(res);
+        setSelectedEntry(res.podium?.length > 0 ? res.podium[0] : null);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setError(err instanceof Error ? err.message : "Failed to load podium standings");
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
 
-  const handlePrint = () => {
-    window.print();
-  };
+    return () => {
+      cancelled = true;
+    };
+  }, [tournamentId, organisationId, apiUrl]);
 
   const handleExportJSON = () => {
     if (!data) return;
@@ -103,7 +137,9 @@ export function PodiumModal({
                 Tournament Champions & Podium
               </h3>
               <p className="text-xs text-[var(--onyx-text-secondary)]">
-                {data?.tournamentName || "Tournament"} · {data?.game?.toUpperCase()} · {data?.format?.replace("_", " ")}
+                {data?.tournamentName || "Tournament"} ·{" "}
+                {data?.game ? formatPodiumGameTitle(data.game) : "Esports"} ·{" "}
+                {data?.format?.replace("_", " ")}
               </p>
             </div>
           </div>
@@ -119,6 +155,14 @@ export function PodiumModal({
           <div className="p-12 text-center text-[var(--onyx-text-secondary)] text-xs">
             Calculating official podium standings...
           </div>
+        ) : error ? (
+          <div className="p-12 text-center text-xs">
+            <AlertCircle className="w-10 h-10 mx-auto mb-3 text-[var(--onyx-error)]" />
+            <p className="font-semibold text-sm text-[var(--onyx-text-primary)]">
+              Unable to Load Podium
+            </p>
+            <p className="mt-1 text-[var(--onyx-text-secondary)]">{error}</p>
+          </div>
         ) : !data?.podium || data.podium.length === 0 ? (
           <div className="p-12 text-center text-[var(--onyx-text-secondary)] text-xs">
             <Trophy className="w-10 h-10 mx-auto mb-3 text-[var(--onyx-text-tertiary)]" />
@@ -126,82 +170,6 @@ export function PodiumModal({
             <p className="mt-1">
               Podium standings will be calculated once final bracket matches or round-robin fixtures are verified.
             </p>
-          </div>
-        ) : certificateMode && selectedEntry ? (
-          /* ── Certificate View ── */
-          <div className="space-y-4">
-            <div
-              id="printable-certificate"
-              className="p-8 bg-[var(--onyx-bg-elevated)] border-2 border-[var(--onyx-amber)]/60 rounded-xl relative overflow-hidden text-center shadow-inner"
-            >
-              {/* Corner Watermarks */}
-              <div className="absolute top-2 left-2 text-[9px] font-mono text-[var(--onyx-text-tertiary)]">
-                VERIFIED ESPORTS RECORD
-              </div>
-              <div className="absolute top-2 right-2 text-[9px] font-mono text-[var(--onyx-text-tertiary)]">
-                ONYX PLATFORM
-              </div>
-
-              <div className="w-12 h-12 mx-auto mb-3 rounded-full bg-gradient-to-tr from-amber-600 to-amber-300 p-0.5 flex items-center justify-center">
-                <div className="w-full h-full bg-[var(--onyx-bg-surface)] rounded-full flex items-center justify-center">
-                  <Crown className="w-6 h-6 text-[var(--onyx-amber)]" />
-                </div>
-              </div>
-
-              <div className="text-[10px] tracking-[0.25em] font-semibold text-[var(--onyx-amber)] uppercase mb-1">
-                Certificate of Competitive Excellence
-              </div>
-
-              <div className="text-xl font-extrabold text-[var(--onyx-text-primary)] my-2">
-                {selectedEntry.displayName}
-                {selectedEntry.gamerTag && (
-                  <span className="text-[var(--onyx-accent)] font-mono text-sm block font-normal">
-                    @{selectedEntry.gamerTag}
-                  </span>
-                )}
-              </div>
-
-              <p className="text-xs text-[var(--onyx-text-secondary)] max-w-md mx-auto mb-4">
-                Has achieved{" "}
-                <strong className="text-[var(--onyx-amber)]">
-                  {selectedEntry.rank === 1
-                    ? "1st Place Champion"
-                    : selectedEntry.rank === 2
-                    ? "2nd Place Runner-Up"
-                    : "3rd Place Podium Finalist"}
-                </strong>{" "}
-                in the official competition of{" "}
-                <span className="text-[var(--onyx-text-primary)] font-semibold">{data.tournamentName}</span> (
-                {data.game.toUpperCase()}).
-              </p>
-
-              <div className="pt-4 border-t border-[var(--onyx-border)] flex items-center justify-between text-[10px] text-[var(--onyx-text-tertiary)]">
-                <div className="text-left">
-                  <div>Issued: {new Date().toLocaleDateString()}</div>
-                  <div className="font-mono">ID: {selectedEntry.registrationId.slice(0, 12)}</div>
-                </div>
-                <div className="flex items-center gap-1.5 text-[var(--onyx-success)] font-semibold">
-                  <ShieldCheck className="w-4 h-4" /> Cryptographically Verified
-                </div>
-              </div>
-            </div>
-
-            <div className="flex items-center justify-between pt-2">
-              <button
-                onClick={() => setCertificateMode(false)}
-                className="onyx-btn-secondary text-xs"
-              >
-                ← Back to Podium
-              </button>
-              <div className="flex gap-2">
-                <button
-                  onClick={handlePrint}
-                  className="onyx-btn-primary text-xs flex items-center gap-1.5"
-                >
-                  <Printer className="w-3.5 h-3.5" /> Print / Save PDF
-                </button>
-              </div>
-            </div>
           </div>
         ) : (
           /* ── Podium View ── */
@@ -337,12 +305,7 @@ export function PodiumModal({
             gamerTag: selectedEntry.gamerTag,
             tournamentName: data.tournamentName,
             game: data.game,
-            gameTitle:
-              data.game === "tekken7"
-                ? "Tekken 7"
-                : data.game === "fc26"
-                ? "EA SPORTS FC 26"
-                : "Mortal Kombat 1",
+            gameTitle: formatPodiumGameTitle(data.game),
             placement:
               selectedEntry.rank === 1
                 ? "1st Place · Champion"

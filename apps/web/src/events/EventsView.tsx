@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   CalendarDays,
   Plus,
@@ -101,10 +102,70 @@ const DEFAULT_PRIZE_POOL: EventPrizePoolData = {
   partners: ["DTU Esports Council"],
 };
 
-function getEventPrizePool(event: Event | null): EventPrizePoolData {
+function hasMeaningfulPrizeText(value?: string | null): boolean {
+  return Boolean(value && /[a-zA-Z0-9₹$€£]/.test(value));
+}
+
+export function deriveAwardsRecognition(prizeData: EventPrizePoolData): {
+  title: string;
+  badgeLabel: string;
+  summaryLine: string;
+  description: string;
+  showDistribution: boolean;
+} {
+  const hasCashPurse = hasMeaningfulPrizeText(prizeData.totalPurse);
+  const hasDistribution = hasMeaningfulPrizeText(prizeData.distribution);
+  const trimmedPurse = prizeData.totalPurse.trim();
+  const trimmedDist = prizeData.distribution.trim();
+  const rawDesc = (prizeData.gameRewardsDescription || "").trim();
+  const isDefaultDesc =
+    !hasMeaningfulPrizeText(rawDesc) ||
+    rawDesc.toLowerCase().includes("official certificates, badges, and recognition are awarded upon tournament conclusion");
+  const hasCustomGameRewardsDesc = !isDefaultDesc;
+  const hasGameRewardsImage = Boolean(prizeData.rewardGamesImage);
+
+  let badgeLabel = "Certificates & Recognition";
+  if (hasCashPurse && (hasGameRewardsImage || hasCustomGameRewardsDesc)) {
+    badgeLabel = "Cash Prize & Game Rewards";
+  } else if (hasCashPurse) {
+    badgeLabel = "Cash Prize & Awards";
+  } else if (hasGameRewardsImage || hasCustomGameRewardsDesc) {
+    badgeLabel = "Game Rewards Included";
+  }
+
+  let summaryLine = "";
+  if (hasCashPurse && hasDistribution) {
+    summaryLine = `Winners share ${trimmedPurse} (${trimmedDist}).`;
+  } else if (hasCashPurse) {
+    summaryLine = `Total prize purse of ${trimmedPurse} awarded to winners.`;
+  } else if (hasDistribution) {
+    summaryLine = `Distribution: ${trimmedDist}.`;
+  }
+
+  const title =
+    hasMeaningfulPrizeText(prizeData.gameRewardsTitle)
+      ? prizeData.gameRewardsTitle.trim()
+      : hasCashPurse
+        ? "Awards, Cash Prize & Recognition"
+        : "Awards & Recognition";
+
+  const description = hasCustomGameRewardsDesc
+    ? rawDesc
+    : summaryLine || "Official certificates, badges, and recognition are awarded upon tournament conclusion.";
+
+  return {
+    title,
+    badgeLabel,
+    summaryLine,
+    description,
+    showDistribution: hasDistribution,
+  };
+}
+
+export function getEventPrizePool(event: Event | null): EventPrizePoolData {
   if (!event) return DEFAULT_PRIZE_POOL;
   try {
-    const local = localStorage.getItem(`onyx_prizepool_${event.id}`) || localStorage.getItem("onyx_prizepool_active");
+    const local = localStorage.getItem(`onyx_prizepool_${event.id}`);
     if (local) {
       const parsed = JSON.parse(local);
       if (parsed && typeof parsed === "object") {
@@ -181,6 +242,29 @@ interface UserTeam {
   isCaptain: boolean;
 }
 
+export function resolveEventSelectionForInitialId<T extends { id: string; slug: string }>(params: {
+  initialEventId?: string;
+  lastAppliedInitialEventId?: string;
+  events: T[];
+  currentSelectedEventId?: string | null;
+}): { nextEvent: T | null; nextAppliedInitialEventId: string | undefined } {
+  const { initialEventId, lastAppliedInitialEventId, events, currentSelectedEventId } = params;
+  if (!initialEventId || events.length === 0) {
+    return { nextEvent: null, nextAppliedInitialEventId: lastAppliedInitialEventId };
+  }
+  if (initialEventId === lastAppliedInitialEventId) {
+    return { nextEvent: null, nextAppliedInitialEventId: lastAppliedInitialEventId };
+  }
+  const match = events.find((e) => e.id === initialEventId || e.slug === initialEventId);
+  if (!match) {
+    return { nextEvent: null, nextAppliedInitialEventId: lastAppliedInitialEventId };
+  }
+  if (match.id === currentSelectedEventId) {
+    return { nextEvent: null, nextAppliedInitialEventId: initialEventId };
+  }
+  return { nextEvent: match, nextAppliedInitialEventId: initialEventId };
+}
+
 interface EventsViewProps {
   organisationId: string;
   apiUrl: string;
@@ -195,6 +279,7 @@ export function EventsView({ organisationId, apiUrl, userRole, onNavigateToTourn
   const [eventsList, setEventsList] = useState<Event[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedEvent, setSelectedEvent] = useState<Event | null>(null);
+  const lastAppliedInitialEventIdRef = useRef<string | undefined>(undefined);
   const [eventTournaments, setEventTournaments] = useState<Tournament[]>([]);
   const [userTeams, setUserTeams] = useState<UserTeam[]>([]);
   const [createModalOpen, setCreateModalOpen] = useState(false);
@@ -279,28 +364,41 @@ const FALLBACK_DEFAULT_EVENTS: Event[] = [
 ];
 
   useEffect(() => {
-    if (initialEventId && eventsList.length > 0) {
-      const match = eventsList.find((e) => e.id === initialEventId || e.slug === initialEventId);
-      if (match) {
-        setSelectedEvent(match);
-      }
+    if (!initialEventId) {
+      lastAppliedInitialEventIdRef.current = undefined;
+      return;
     }
-  }, [initialEventId, eventsList]);
+    const { nextEvent, nextAppliedInitialEventId } = resolveEventSelectionForInitialId({
+      initialEventId,
+      lastAppliedInitialEventId: lastAppliedInitialEventIdRef.current,
+      events: eventsList,
+      currentSelectedEventId: selectedEvent?.id,
+    });
+    lastAppliedInitialEventIdRef.current = nextAppliedInitialEventId;
+    if (nextEvent) {
+      setSelectedEvent(nextEvent);
+    }
+  }, [initialEventId, eventsList, selectedEvent?.id]);
 
   const loadEvents = async () => {
     try {
       setLoading(true);
       const res = await api("/events");
       if (res.events && res.events.length > 0) {
-        setEventsList(res.events);
-        if (initialEventId) {
-          const match = res.events.find((e: Event) => e.id === initialEventId || e.slug === initialEventId);
-          if (match) {
-            setSelectedEvent(match);
-            return;
-          }
+        const typedEvents = res.events as Event[];
+        setEventsList(typedEvents);
+        const { nextEvent, nextAppliedInitialEventId } = resolveEventSelectionForInitialId({
+          initialEventId,
+          lastAppliedInitialEventId: lastAppliedInitialEventIdRef.current,
+          events: typedEvents,
+          currentSelectedEventId: selectedEvent?.id,
+        });
+        lastAppliedInitialEventIdRef.current = nextAppliedInitialEventId;
+        if (nextEvent) {
+          setSelectedEvent(nextEvent);
+          return;
         }
-        if (!selectedEvent) setSelectedEvent(res.events[0]);
+        if (!selectedEvent) setSelectedEvent(typedEvents[0]);
       } else {
         setEventsList(FALLBACK_DEFAULT_EVENTS);
         if (!selectedEvent) setSelectedEvent(FALLBACK_DEFAULT_EVENTS[0]);
@@ -356,6 +454,7 @@ const FALLBACK_DEFAULT_EVENTS: Event[] = [
   };
 
   useEffect(() => {
+    lastAppliedInitialEventIdRef.current = undefined;
     loadEvents();
     loadUserTeams();
   }, [organisationId]);
@@ -408,30 +507,28 @@ const FALLBACK_DEFAULT_EVENTS: Event[] = [
     };
 
     try {
-      // 1. Local storage persistence (keyed by event ID + fallback active key)
-      localStorage.setItem(`onyx_prizepool_${selectedEvent.id}`, JSON.stringify(updatedData));
-      localStorage.setItem("onyx_prizepool_active", JSON.stringify(updatedData));
+      const serialized = JSON.stringify(updatedData);
+      // 1. Persist to API backend first so server errors surface honestly
+      await api(`/events/${selectedEvent.id}`, {
+        method: "PATCH",
+        body: JSON.stringify({ rules: serialized }),
+      });
+
+      // 2. Sync event-scoped localStorage cache and in-memory state after DB save succeeds
+      localStorage.setItem(`onyx_prizepool_${selectedEvent.id}`, serialized);
       setPrizeData(updatedData);
 
-      // 2. Update selectedEvent and eventsList in memory immediately
-      const updatedEvent: Event = { ...selectedEvent, rules: JSON.stringify(updatedData) };
+      const updatedEvent: Event = { ...selectedEvent, rules: serialized };
       setSelectedEvent(updatedEvent);
-      setEventsList((prev) => prev.map((ev) => ev.id === selectedEvent.id ? updatedEvent : ev));
+      setEventsList((prev) => prev.map((ev) => (ev.id === selectedEvent.id ? updatedEvent : ev)));
 
-      // 3. Persist to API backend (rules stores prize pool JSON)
-      try {
-        await api(`/events/${selectedEvent.id}`, {
-          method: "PATCH",
-          body: JSON.stringify({ rules: JSON.stringify(updatedData) }),
-        });
-      } catch (apiErr) {
-        console.warn("API save warning (saved locally):", apiErr);
-      }
-
-      setMessage({ text: "Prize pool & reward games successfully saved and updated!", type: "success" });
+      setMessage({ text: "Prize pool & awards updated and saved!", type: "success" });
       setPrizeModalOpen(false);
     } catch (err) {
-      setMessage({ text: "Failed to save prize pool", type: "error" });
+      setMessage({
+        text: err instanceof Error ? err.message : "Failed to save prize pool",
+        type: "error",
+      });
     } finally {
       setIsSavingPrize(false);
     }
@@ -568,10 +665,19 @@ const FALLBACK_DEFAULT_EVENTS: Event[] = [
         body: JSON.stringify(body),
       });
 
-      const status = res.registration?.status === "waitlisted" ? "Waitlisted" : "Confirmed";
-      setMessage({ text: `Registration successful! Status: ${status}`, type: "success" });
+      const isWaitlisted = res.registration?.status === "waitlisted";
+      const targetName = registeringTournament.name;
+      setMessage({
+        text: isWaitlisted
+          ? `Registration successful in ${targetName} (Waitlisted)`
+          : `Registration successful in ${targetName}`,
+        type: "success",
+      });
       setRegisteringTournament(null);
       setSelectedTeamId("");
+      if (typeof window !== "undefined") {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
     } catch (err) {
       setMessage({ text: err instanceof Error ? err.message : "Registration failed", type: "error" });
     } finally {
@@ -649,6 +755,8 @@ const FALLBACK_DEFAULT_EVENTS: Event[] = [
     }
   };
 
+  const awardsInfo = deriveAwardsRecognition(prizeData);
+
   return (
     <div className="onyx-page-transition space-y-6">
       {/* Header */}
@@ -705,7 +813,9 @@ const FALLBACK_DEFAULT_EVENTS: Event[] = [
       {/* Status feedback message banner */}
       {message && (
         <div
-          className="p-3.5 rounded-xl text-xs flex items-center justify-between"
+          role="status"
+          aria-live="polite"
+          className="sticky top-2 z-40 p-3.5 rounded-xl text-xs flex items-center justify-between shadow-lg backdrop-blur-md"
           style={{
             background: message.type === "success" ? "var(--onyx-success-bg)" : "var(--onyx-error-bg)",
             border: `1px solid ${message.type === "success" ? "var(--onyx-success-border)" : "var(--onyx-error-border)"}`,
@@ -1084,7 +1194,7 @@ const FALLBACK_DEFAULT_EVENTS: Event[] = [
                   </div>
 
                   {/* Middle Row: Prize Distribution Breakdown */}
-                  {prizeData.distribution && (
+                  {awardsInfo.showDistribution && (
                     <div
                       className="p-3 rounded-xl flex items-center gap-2.5 text-xs flex-wrap"
                       style={{
@@ -1107,8 +1217,8 @@ const FALLBACK_DEFAULT_EVENTS: Event[] = [
                     </div>
                   )}
 
-                  {/* Game Rewards Card / Uploaded Image Showcase */}
-                  {(prizeData.rewardGamesImage || prizeData.gameRewardsDescription || canEditPrize) && (
+                  {/* Awards & Recognition Card (dynamically synced with Event Prize Pool) */}
+                  {(prizeData.rewardGamesImage || prizeData.gameRewardsDescription || prizeData.totalPurse || awardsInfo.showDistribution || canEditPrize) && (
                     <div
                       className="p-4 rounded-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-4"
                       style={{
@@ -1120,18 +1230,21 @@ const FALLBACK_DEFAULT_EVENTS: Event[] = [
                         <div className="flex items-center gap-2 flex-wrap">
                           <Gamepad2 className="w-4 h-4 text-[var(--onyx-accent)]" />
                           <span className="font-bold text-xs uppercase tracking-wider" style={{ color: "var(--onyx-text-primary)" }}>
-                            {prizeData.gameRewardsTitle || "Bonus Game Key Rewards for Winners"}
+                            {awardsInfo.title}
                           </span>
                           <span
                             className="text-[9px] font-mono px-2 py-0.5 rounded-full font-bold uppercase tracking-wider"
                             style={{ background: "rgba(120, 170, 164, 0.2)", color: "var(--onyx-accent)" }}
                           >
-                            Game Rewards Included
+                            {awardsInfo.badgeLabel}
                           </span>
                         </div>
-                        {prizeData.gameRewardsDescription && (
-                          <p className="text-[11px] leading-relaxed" style={{ color: "var(--onyx-text-secondary)" }}>
-                            {prizeData.gameRewardsDescription}
+                        <p className="text-[11px] leading-relaxed" style={{ color: "var(--onyx-text-secondary)" }}>
+                          {awardsInfo.description}
+                        </p>
+                        {awardsInfo.summaryLine && awardsInfo.description !== awardsInfo.summaryLine && (
+                          <p className="text-[11px] font-medium leading-relaxed" style={{ color: "var(--onyx-accent-champagne)" }}>
+                            {awardsInfo.summaryLine}
                           </p>
                         )}
                         {!prizeData.rewardGamesImage && canEditPrize && (
@@ -1718,12 +1831,14 @@ const FALLBACK_DEFAULT_EVENTS: Event[] = [
         </div>
       )}
 
-      {/* Owner & Admin Only: Edit Prize Pool & Reward Games Modal */}
-      {prizeModalOpen && canEditPrize && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/75 backdrop-blur-md animate-fade-in"
-          onClick={() => !isSavingPrize && setPrizeModalOpen(false)}
-        >
+      {/* Owner & Admin Only: Edit Prize Pool & Reward Games Modal (portaled to body for viewport centering) */}
+      {prizeModalOpen &&
+        canEditPrize &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/75 backdrop-blur-md animate-fade-in"
+            onClick={() => !isSavingPrize && setPrizeModalOpen(false)}
+          >
           <div
             className="relative max-w-2xl w-full max-h-[90vh] flex flex-col rounded-2xl overflow-hidden shadow-2xl border-2"
             style={{
@@ -1996,8 +2111,9 @@ const FALLBACK_DEFAULT_EVENTS: Event[] = [
               </button>
             </div>
           </div>
-        </div>
-      )}
+          </div>,
+          document.body,
+        )}
 
       {/* Full-Resolution Lightbox Modal for Reward Games Image */}
       {lightboxImage && (

@@ -33,23 +33,33 @@ export interface FC26Score {
   participant2PenaltyGoals?: number;
 }
 
-// ── Tekken 7 ─────────────────────────────────────────────────────────
+/**
+ * Strictly parses a non-negative integer without coercing strings, booleans, or null to 0.
+ */
+function parseStrictNonNegativeInt(value: unknown): number | null {
+  if (typeof value !== "number" || !Number.isInteger(value) || value < 0) {
+    return null;
+  }
+  return value;
+}
 
-export function validateTekken7Score(
+function validateBestOfWinsScore(
+  game: "tekken7" | "mortal_kombat1",
+  gameLabel: string,
   scoreData: Record<string, unknown>,
   participant1RegId: string,
   participant2RegId: string,
-  bestOf: number = 3,
+  bestOf: number,
 ): ScoringValidationResult {
   if (bestOf !== 3 && bestOf !== 5) {
-    return { valid: false, error: "bestOf must be 3 or 5 for Tekken 7.", normalisedScore: {} };
+    return { valid: false, error: `bestOf must be 3 or 5 for ${gameLabel}.`, normalisedScore: {} };
   }
 
   const winsNeeded = Math.ceil(bestOf / 2);
-  const p1Wins = Number(scoreData.participant1Wins);
-  const p2Wins = Number(scoreData.participant2Wins);
+  const p1Wins = parseStrictNonNegativeInt(scoreData.participant1Wins);
+  const p2Wins = parseStrictNonNegativeInt(scoreData.participant2Wins);
 
-  if (!Number.isInteger(p1Wins) || !Number.isInteger(p2Wins) || p1Wins < 0 || p2Wins < 0) {
+  if (p1Wins === null || p2Wins === null) {
     return { valid: false, error: "Wins must be non-negative integers.", normalisedScore: {} };
   }
 
@@ -75,7 +85,7 @@ export function validateTekken7Score(
     valid: true,
     winnerId,
     normalisedScore: {
-      game: "tekken7",
+      game,
       bestOf,
       participant1Wins: p1Wins,
       participant2Wins: p2Wins,
@@ -83,6 +93,24 @@ export function validateTekken7Score(
       participant2RegistrationId: participant2RegId,
     },
   };
+}
+
+// ── Tekken 7 ─────────────────────────────────────────────────────────
+
+export function validateTekken7Score(
+  scoreData: Record<string, unknown>,
+  participant1RegId: string,
+  participant2RegId: string,
+  bestOf: number = 3,
+): ScoringValidationResult {
+  return validateBestOfWinsScore(
+    "tekken7",
+    "Tekken 7",
+    scoreData,
+    participant1RegId,
+    participant2RegId,
+    bestOf,
+  );
 }
 
 // ── Mortal Kombat 1 ──────────────────────────────────────────────────
@@ -93,48 +121,14 @@ export function validateMortalKombat1Score(
   participant2RegId: string,
   bestOf: number = 3,
 ): ScoringValidationResult {
-  if (bestOf !== 3 && bestOf !== 5) {
-    return { valid: false, error: "bestOf must be 3 or 5 for Mortal Kombat 1.", normalisedScore: {} };
-  }
-
-  const winsNeeded = Math.ceil(bestOf / 2);
-  const p1Wins = Number(scoreData.participant1Wins);
-  const p2Wins = Number(scoreData.participant2Wins);
-
-  if (!Number.isInteger(p1Wins) || !Number.isInteger(p2Wins) || p1Wins < 0 || p2Wins < 0) {
-    return { valid: false, error: "Wins must be non-negative integers.", normalisedScore: {} };
-  }
-
-  if (p1Wins !== winsNeeded && p2Wins !== winsNeeded) {
-    return {
-      valid: false,
-      error: `Exactly one player must have ${winsNeeded} wins (best of ${bestOf}).`,
-      normalisedScore: {},
-    };
-  }
-
-  if (p1Wins === winsNeeded && p2Wins === winsNeeded) {
-    return { valid: false, error: "Both players cannot win the set.", normalisedScore: {} };
-  }
-
-  if (p1Wins + p2Wins > bestOf) {
-    return { valid: false, error: `Total games cannot exceed ${bestOf}.`, normalisedScore: {} };
-  }
-
-  const winnerId = p1Wins === winsNeeded ? participant1RegId : participant2RegId;
-
-  return {
-    valid: true,
-    winnerId,
-    normalisedScore: {
-      game: "mortal_kombat1",
-      bestOf,
-      participant1Wins: p1Wins,
-      participant2Wins: p2Wins,
-      participant1RegistrationId: participant1RegId,
-      participant2RegistrationId: participant2RegId,
-    },
-  };
+  return validateBestOfWinsScore(
+    "mortal_kombat1",
+    "Mortal Kombat 1",
+    scoreData,
+    participant1RegId,
+    participant2RegId,
+    bestOf,
+  );
 }
 
 // ── EA SPORTS FC 26 ──────────────────────────────────────────────────
@@ -145,15 +139,23 @@ export function validateFC26Score(
   participant2RegId: string,
   isKnockout: boolean = true,
 ): ScoringValidationResult {
-  const p1Goals = Number(scoreData.participant1Goals);
-  const p2Goals = Number(scoreData.participant2Goals);
+  const p1Goals = parseStrictNonNegativeInt(scoreData.participant1Goals);
+  const p2Goals = parseStrictNonNegativeInt(scoreData.participant2Goals);
 
-  if (!Number.isInteger(p1Goals) || !Number.isInteger(p2Goals) || p1Goals < 0 || p2Goals < 0) {
+  if (p1Goals === null || p2Goals === null) {
     return { valid: false, error: "Goals must be non-negative integers.", normalisedScore: {} };
   }
 
-  const extraTime = Boolean(scoreData.extraTime);
-  const penaltyShootout = Boolean(scoreData.penaltyShootout);
+  if (scoreData.extraTime !== undefined && typeof scoreData.extraTime !== "boolean") {
+    return { valid: false, error: "extraTime must be a boolean.", normalisedScore: {} };
+  }
+
+  if (scoreData.penaltyShootout !== undefined && typeof scoreData.penaltyShootout !== "boolean") {
+    return { valid: false, error: "penaltyShootout must be a boolean.", normalisedScore: {} };
+  }
+
+  const extraTime = scoreData.extraTime === true;
+  const penaltyShootout = scoreData.penaltyShootout === true;
 
   // If there's a penalty shootout, extra time must also be true
   if (penaltyShootout && !extraTime) {
@@ -164,21 +166,31 @@ export function validateFC26Score(
     };
   }
 
+  if (penaltyShootout && p1Goals !== p2Goals) {
+    return {
+      valid: false,
+      error: "Penalty shootout can only occur when goals are tied.",
+      normalisedScore: {},
+    };
+  }
+
   let winnerId: string | undefined;
+  let p1Pens: number | undefined;
+  let p2Pens: number | undefined;
 
   if (p1Goals !== p2Goals) {
     // Clear winner from regulation/extra time goals
     winnerId = p1Goals > p2Goals ? participant1RegId : participant2RegId;
   } else if (penaltyShootout) {
     // Goals are tied in regulation+ET, resolve via penalties
-    const p1Pens = Number(scoreData.participant1PenaltyGoals);
-    const p2Pens = Number(scoreData.participant2PenaltyGoals);
+    const parsedP1Pens = parseStrictNonNegativeInt(scoreData.participant1PenaltyGoals);
+    const parsedP2Pens = parseStrictNonNegativeInt(scoreData.participant2PenaltyGoals);
 
-    if (!Number.isInteger(p1Pens) || !Number.isInteger(p2Pens) || p1Pens < 0 || p2Pens < 0) {
+    if (parsedP1Pens === null || parsedP2Pens === null) {
       return { valid: false, error: "Penalty goals must be non-negative integers.", normalisedScore: {} };
     }
 
-    if (p1Pens === p2Pens) {
+    if (parsedP1Pens === parsedP2Pens) {
       return {
         valid: false,
         error: "Penalty shootout must produce a winner (penalties cannot be tied).",
@@ -186,6 +198,8 @@ export function validateFC26Score(
       };
     }
 
+    p1Pens = parsedP1Pens;
+    p2Pens = parsedP2Pens;
     winnerId = p1Pens > p2Pens ? participant1RegId : participant2RegId;
   } else if (isKnockout) {
     // In knockout, a draw is not allowed
@@ -206,8 +220,8 @@ export function validateFC26Score(
       participant2Goals: p2Goals,
       extraTime,
       penaltyShootout,
-      participant1PenaltyGoals: penaltyShootout ? Number(scoreData.participant1PenaltyGoals) : undefined,
-      participant2PenaltyGoals: penaltyShootout ? Number(scoreData.participant2PenaltyGoals) : undefined,
+      participant1PenaltyGoals: penaltyShootout ? p1Pens : undefined,
+      participant2PenaltyGoals: penaltyShootout ? p2Pens : undefined,
       participant1RegistrationId: participant1RegId,
       participant2RegistrationId: participant2RegId,
     },

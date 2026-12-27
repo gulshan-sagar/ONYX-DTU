@@ -69,6 +69,27 @@ describe("Day 2 Game Scoring Validation", () => {
       );
       expect(res.valid).toBe(false);
     });
+
+    it("rejects empty strings, whitespace, null, booleans, NaN, and floats instead of coercing to 0 or 1", () => {
+      const invalidInputs: unknown[] = ["", " ", null, false, true, Number.NaN, 1.5, undefined, []];
+      for (const bad of invalidInputs) {
+        const res1 = validateTekken7Score(
+          { participant1Wins: bad, participant2Wins: 2 },
+          p1,
+          p2,
+          3,
+        );
+        expect(res1.valid).toBe(false);
+
+        const res2 = validateTekken7Score(
+          { participant1Wins: 2, participant2Wins: bad },
+          p1,
+          p2,
+          3,
+        );
+        expect(res2.valid).toBe(false);
+      }
+    });
   });
 
   describe("Mortal Kombat 1 scoring", () => {
@@ -92,6 +113,18 @@ describe("Day 2 Game Scoring Validation", () => {
       );
       expect(res.valid).toBe(true);
       expect(res.winnerId).toBe(p1);
+    });
+
+    it("rejects coerced/non-integer values in MK1", () => {
+      for (const bad of ["", " ", null, false, Number.NaN, 1.2]) {
+        const res = validateMortalKombat1Score(
+          { participant1Wins: bad, participant2Wins: 2 },
+          p1,
+          p2,
+          3,
+        );
+        expect(res.valid).toBe(false);
+      }
     });
   });
 
@@ -165,6 +198,34 @@ describe("Day 2 Game Scoring Validation", () => {
       );
       expect(res.valid).toBe(false);
       expect(res.error).toContain("Penalty shootout must produce a winner");
+    });
+
+    it("rejects coerced/non-integer values for FC 26 regulation and penalty goals", () => {
+      const invalidInputs: unknown[] = ["", " ", null, false, true, Number.NaN, 1.5, undefined];
+      for (const bad of invalidInputs) {
+        const regRes = validateFC26Score(
+          { participant1Goals: bad, participant2Goals: 2 },
+          p1,
+          p2,
+          true,
+        );
+        expect(regRes.valid).toBe(false);
+
+        const penRes = validateFC26Score(
+          {
+            participant1Goals: 1,
+            participant2Goals: 1,
+            extraTime: true,
+            penaltyShootout: true,
+            participant1PenaltyGoals: bad,
+            participant2PenaltyGoals: 3,
+          },
+          p1,
+          p2,
+          true,
+        );
+        expect(penRes.valid).toBe(false);
+      }
     });
   });
 

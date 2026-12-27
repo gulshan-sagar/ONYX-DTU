@@ -6,15 +6,18 @@ import {
   Sliders,
 } from "lucide-react";
 
+export type OverlayBgMode = "transparent" | "chroma" | "studio";
+
 interface OBSOverlayViewProps {
   organisationId: string;
   apiUrl: string;
   initialTournamentId?: string;
   initialMatchId?: string;
+  mode?: OverlayBgMode;
   onClose?: () => void;
 }
 
-interface MatchDetail {
+export interface MatchDetail {
   id: string;
   matchNumber: number;
   status: string;
@@ -27,14 +30,89 @@ interface MatchDetail {
   p2: { name: string; tag: string | null; score: number };
 }
 
+export function parseOverlayBgMode(rawMode: string | null | undefined): OverlayBgMode {
+  if (rawMode === "chroma" || rawMode === "studio" || rawMode === "transparent") {
+    return rawMode;
+  }
+  return "transparent";
+}
+
+function readOverlayScores(scoreData: Record<string, unknown>): { p1Score: number; p2Score: number } {
+  if (scoreData.participant1Wins !== undefined || scoreData.participant2Wins !== undefined) {
+    return {
+      p1Score: Number(scoreData.participant1Wins) || 0,
+      p2Score: Number(scoreData.participant2Wins) || 0,
+    };
+  }
+  if (scoreData.participant1Goals !== undefined || scoreData.participant2Goals !== undefined) {
+    return {
+      p1Score: Number(scoreData.participant1Goals) || 0,
+      p2Score: Number(scoreData.participant2Goals) || 0,
+    };
+  }
+  if (scoreData.participant1Rounds !== undefined || scoreData.participant2Rounds !== undefined) {
+    return {
+      p1Score: Number(scoreData.participant1Rounds) || 0,
+      p2Score: Number(scoreData.participant2Rounds) || 0,
+    };
+  }
+  return { p1Score: 0, p2Score: 0 };
+}
+
+export function parseOverlayMatchPayload(data: unknown): MatchDetail | null {
+  if (!data || typeof data !== "object") return null;
+  const raw = data as Record<string, any>;
+  const m = raw.match && typeof raw.match === "object" ? raw.match : null;
+  if (!m || typeof m.id !== "string") return null;
+
+  const resultObj =
+    (m.result && typeof m.result === "object" ? m.result : null) ??
+    (raw.result && typeof raw.result === "object" ? raw.result : null);
+  const scoreData =
+    resultObj?.scoreData && typeof resultObj.scoreData === "object"
+      ? (resultObj.scoreData as Record<string, unknown>)
+      : {};
+  const { p1Score, p2Score } = readOverlayScores(scoreData);
+
+  const participants = Array.isArray(m.participants)
+    ? m.participants
+    : Array.isArray(raw.participants)
+    ? raw.participants
+    : [];
+  const p1Part = participants.find((p: any) => p?.slot === 1);
+  const p2Part = participants.find((p: any) => p?.slot === 2);
+
+  return {
+    id: m.id,
+    matchNumber: typeof m.matchNumber === "number" ? m.matchNumber : Number(m.matchNumber) || 0,
+    status: typeof m.status === "string" ? m.status : "scheduled",
+    stationName: typeof m.stationName === "string" ? m.stationName : null,
+    scheduledAt: typeof m.scheduledAt === "string" ? m.scheduledAt : null,
+    roundName: m.roundName || raw.round?.name || "Bracket Match",
+    tournamentName: m.tournamentName || raw.tournament?.name || "ONYX Championship",
+    game: m.game || raw.tournament?.game || "tekken7",
+    p1: {
+      name: p1Part?.participantName || p1Part?.teamName || p1Part?.displayName || "Player 1",
+      tag: p1Part?.gamerTag || null,
+      score: p1Score,
+    },
+    p2: {
+      name: p2Part?.participantName || p2Part?.teamName || p2Part?.displayName || "Player 2",
+      tag: p2Part?.gamerTag || null,
+      score: p2Score,
+    },
+  };
+}
+
 export function OBSOverlayView({
   organisationId,
   apiUrl,
   initialTournamentId,
   initialMatchId,
+  mode,
   onClose,
 }: OBSOverlayViewProps) {
-  const [bgMode, setBgMode] = useState<"transparent" | "chroma" | "studio">("transparent");
+  const [bgMode, setBgMode] = useState<OverlayBgMode>(() => parseOverlayBgMode(mode));
   const [hudType, setHudType] = useState<"scoreboard" | "ticker">("scoreboard");
   const [copiedUrl, setCopiedUrl] = useState(false);
   const [hideControls, setHideControls] = useState(false);
@@ -53,43 +131,10 @@ export function OBSOverlayView({
 
       if (res.ok) {
         const data = await res.json();
-        const m = data.match;
-        const resData = data.result?.scoreData || {};
-
-        let p1Score = 0;
-        let p2Score = 0;
-
-        if (resData.participant1Rounds !== undefined) {
-          p1Score = Number(resData.participant1Rounds) || 0;
-          p2Score = Number(resData.participant2Rounds) || 0;
-        } else if (resData.participant1Goals !== undefined) {
-          p1Score = Number(resData.participant1Goals) || 0;
-          p2Score = Number(resData.participant2Goals) || 0;
+        const parsed = parseOverlayMatchPayload(data);
+        if (parsed) {
+          setMatchData(parsed);
         }
-
-        const p1Part = data.participants?.find((p: any) => p.slot === 1);
-        const p2Part = data.participants?.find((p: any) => p.slot === 2);
-
-        setMatchData({
-          id: m.id,
-          matchNumber: m.matchNumber,
-          status: m.status,
-          stationName: m.stationName,
-          scheduledAt: m.scheduledAt,
-          roundName: data.round?.name || "Bracket Match",
-          tournamentName: data.tournament?.name || "ONYX Championship",
-          game: data.tournament?.game || "tekken7",
-          p1: {
-            name: p1Part?.displayName || p1Part?.teamName || "Player 1",
-            tag: p1Part?.gamerTag || null,
-            score: p1Score,
-          },
-          p2: {
-            name: p2Part?.displayName || p2Part?.teamName || "Player 2",
-            tag: p2Part?.gamerTag || null,
-            score: p2Score,
-          },
-        });
       }
     } catch {
       // Keep previous data on transient errors
@@ -127,7 +172,7 @@ export function OBSOverlayView({
   }, [organisationId, initialTournamentId, initialMatchId]);
 
   const copyOBSLink = () => {
-    const url = `${window.location.origin}?overlay=true&orgId=${organisationId}&tId=${initialTournamentId || ""}&mId=${initialMatchId || ""}`;
+    const url = `${window.location.origin}?overlay=true&orgId=${organisationId}&tId=${initialTournamentId || ""}&mId=${initialMatchId || ""}&mode=${bgMode}`;
     navigator.clipboard.writeText(url);
     setCopiedUrl(true);
     setTimeout(() => setCopiedUrl(false), 2000);

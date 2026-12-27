@@ -12,7 +12,7 @@
  * - Result correction with audit trail
  */
 import { Hono } from "hono";
-import { and, asc, desc, eq, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import {
   db,
   matches,
@@ -20,20 +20,15 @@ import {
   matchResults,
   playerProfiles,
   resultAuditLog,
+  teamMembers,
   teams,
   tournamentRegistrations,
   tournamentRounds,
   tournaments,
 } from "@onyx/db";
-import { requireOrganisationRole } from "../auth/permissions.js";
+import { requireOrganisationPermission } from "../auth/permissions.js";
 import { auth } from "../auth/index.js";
-import {
-  ALL_ORGANISATION_ROLES,
-  EVENT_MANAGEMENT_ROLES,
-  MANAGEMENT_ROLES,
-  MATCH_STAFF_ROLES,
-  isUuid,
-} from "../auth/role-policy.js";
+import { isUuid } from "../auth/role-policy.js";
 import { isPlainObject } from "./validation.js";
 import { generateSingleEliminationFixtures } from "./fixture-engine-se.js";
 import { generateRoundRobinFixtures } from "./fixture-engine-rr.js";
@@ -43,10 +38,14 @@ import { validateGameScore } from "./scoring.js";
 import { advanceSingleEliminationWinner, computeRoundRobinStandings } from "./progression.js";
 
 const routes = new Hono();
-const orgMembers = requireOrganisationRole(ALL_ORGANISATION_ROLES);
-const matchStaff = requireOrganisationRole(MATCH_STAFF_ROLES);
-const organisers = requireOrganisationRole(EVENT_MANAGEMENT_ROLES);
-const managers = requireOrganisationRole(MANAGEMENT_ROLES);
+const viewMatches = requireOrganisationPermission("matches:view");
+const manageTournaments = requireOrganisationPermission("tournaments:update");
+const generateFixtures = requireOrganisationPermission("matches:generate_fixtures");
+const rescheduleMatches = requireOrganisationPermission("matches:reschedule");
+const submitMatchScore = requireOrganisationPermission("matches:score_submit");
+const verifyMatchScore = requireOrganisationPermission("matches:score_verify");
+const disputeMatch = requireOrganisationPermission("matches:dispute");
+const correctMatchResult = requireOrganisationPermission("matches:correct");
 
 async function getSession(headers: Headers) {
   return auth.api.getSession({ headers });
@@ -62,7 +61,7 @@ async function getSession(headers: Headers) {
  */
 routes.post(
   "/:organisationId/tournaments/:tournamentId/close-registration",
-  organisers,
+  manageTournaments,
   async (c) => {
     const tournamentId = c.req.param("tournamentId");
     if (!isUuid(tournamentId)) {
@@ -109,7 +108,7 @@ routes.post(
  */
 routes.post(
   "/:organisationId/tournaments/:tournamentId/mark-ready",
-  organisers,
+  manageTournaments,
   async (c) => {
     const tournamentId = c.req.param("tournamentId");
     if (!isUuid(tournamentId)) {
@@ -161,7 +160,7 @@ routes.post(
  */
 routes.post(
   "/:organisationId/tournaments/:tournamentId/generate-fixtures",
-  organisers,
+  generateFixtures,
   async (c) => {
     const tournamentId = c.req.param("tournamentId");
     if (!isUuid(tournamentId)) {
@@ -240,7 +239,7 @@ routes.post(
  */
 routes.get(
   "/:organisationId/tournaments/:tournamentId/rounds",
-  orgMembers,
+  viewMatches,
   async (c) => {
     const tournamentId = c.req.param("tournamentId");
     if (!isUuid(tournamentId)) {
@@ -280,7 +279,7 @@ routes.get(
  */
 routes.get(
   "/:organisationId/tournaments/:tournamentId/matches",
-  orgMembers,
+  viewMatches,
   async (c) => {
     const tournamentId = c.req.param("tournamentId");
     if (!isUuid(tournamentId)) {
@@ -378,7 +377,7 @@ routes.get(
  */
 routes.get(
   "/:organisationId/tournaments/:tournamentId/matches/:matchId",
-  orgMembers,
+  viewMatches,
   async (c) => {
     const tournamentId = c.req.param("tournamentId");
     const matchId = c.req.param("matchId");
@@ -477,7 +476,7 @@ routes.get(
  */
 routes.patch(
   "/:organisationId/tournaments/:tournamentId/matches/:matchId/schedule",
-  matchStaff,
+  rescheduleMatches,
   async (c) => {
     const tournamentId = c.req.param("tournamentId");
     const matchId = c.req.param("matchId");
@@ -571,7 +570,7 @@ routes.patch(
  */
 routes.post(
   "/:organisationId/tournaments/:tournamentId/matches/:matchId/start",
-  matchStaff,
+  submitMatchScore,
   async (c) => {
     const tournamentId = c.req.param("tournamentId");
     const matchId = c.req.param("matchId");
@@ -624,7 +623,7 @@ routes.post(
  */
 routes.post(
   "/:organisationId/tournaments/:tournamentId/matches/:matchId/submit-result",
-  matchStaff,
+  submitMatchScore,
   async (c) => {
     const session = await getSession(c.req.raw.headers);
     if (!session) {
@@ -804,11 +803,11 @@ routes.post(
 
 /**
  * POST /:organisationId/tournaments/:tournamentId/matches/:matchId/verify-result
- * Admin verifies a submitted result, triggering winner progression.
+ * Match staff (owner, admin, organiser, referee) verifies a submitted result, triggering winner progression.
  */
 routes.post(
   "/:organisationId/tournaments/:tournamentId/matches/:matchId/verify-result",
-  organisers,
+  verifyMatchScore,
   async (c) => {
     const session = await getSession(c.req.raw.headers);
     if (!session) {
@@ -975,7 +974,7 @@ routes.post(
  */
 routes.post(
   "/:organisationId/tournaments/:tournamentId/matches/:matchId/correct-result",
-  managers,
+  correctMatchResult,
   async (c) => {
     const session = await getSession(c.req.raw.headers);
     if (!session) {
@@ -1130,7 +1129,7 @@ routes.post(
  */
 routes.post(
   "/:organisationId/tournaments/:tournamentId/matches/:matchId/walkover",
-  organisers,
+  verifyMatchScore,
   async (c) => {
     const session = await getSession(c.req.raw.headers);
     if (!session) return c.json({ error: "Authentication required." }, 401);
@@ -1263,10 +1262,11 @@ routes.post(
 /**
  * POST /:organisationId/tournaments/:tournamentId/matches/:matchId/dispute
  * Flag a match as disputed with reason and details.
+ * Allowed for match staff (matches:score_verify / referee+) or participants in that specific match.
  */
 routes.post(
   "/:organisationId/tournaments/:tournamentId/matches/:matchId/dispute",
-  orgMembers,
+  disputeMatch,
   async (c) => {
     const session = await getSession(c.req.raw.headers);
     if (!session) return c.json({ error: "Authentication required." }, 401);
@@ -1285,27 +1285,86 @@ routes.post(
 
     const disputeReason = body.reason.trim();
     const organisationId = c.get("organisation").id;
+    const membership = c.get("organisationMembership");
+    const hasPerm = c.get("hasPermission");
+    const isMatchStaff =
+      typeof hasPerm === "function"
+        ? hasPerm("matches:score_verify")
+        : Boolean(membership && ["owner", "admin", "organiser", "referee"].includes(membership.role));
 
     try {
       const outcome = await db.transaction(async (tx) => {
         const [match] = await tx
-          .select()
+          .select({ id: matches.id, status: matches.status })
           .from(matches)
+          .innerJoin(tournaments, eq(matches.tournamentId, tournaments.id))
           .where(
             and(
               eq(matches.id, matchId),
               eq(matches.tournamentId, tournamentId),
               eq(matches.organisationId, organisationId),
+              eq(tournaments.organisationId, organisationId),
             ),
           )
           .limit(1);
 
         if (!match) return { error: "Match not found.", status: 404 as const };
 
+        if (match.status === "bye" || match.status === "cancelled") {
+          return { error: "Cannot dispute a bye or cancelled match.", status: 409 as const };
+        }
+
+        if (!isMatchStaff) {
+          const participantRegs = await tx
+            .select({
+              participantUserId: tournamentRegistrations.participantUserId,
+              teamId: tournamentRegistrations.teamId,
+              captainUserId: teams.captainUserId,
+            })
+            .from(matchParticipants)
+            .innerJoin(
+              tournamentRegistrations,
+              eq(matchParticipants.registrationId, tournamentRegistrations.id),
+            )
+            .leftJoin(teams, eq(tournamentRegistrations.teamId, teams.id))
+            .where(eq(matchParticipants.matchId, match.id));
+
+          let isMatchParticipant = participantRegs.some(
+            (p) => p.participantUserId === session.user.id || p.captainUserId === session.user.id,
+          );
+
+          if (!isMatchParticipant) {
+            const teamIds = participantRegs
+              .map((p) => p.teamId)
+              .filter((id): id is string => Boolean(id));
+
+            if (teamIds.length > 0) {
+              const [teamMember] = await tx
+                .select({ id: teamMembers.id })
+                .from(teamMembers)
+                .where(
+                  and(
+                    inArray(teamMembers.teamId, teamIds),
+                    eq(teamMembers.userId, session.user.id),
+                  ),
+                )
+                .limit(1);
+              isMatchParticipant = Boolean(teamMember);
+            }
+          }
+
+          if (!isMatchParticipant) {
+            return {
+              error: "Only match participants or tournament staff can dispute this match.",
+              status: 403 as const,
+            };
+          }
+        }
+
         const [result] = await tx
           .select()
           .from(matchResults)
-          .where(eq(matchResults.matchId, matchId))
+          .where(eq(matchResults.matchId, match.id))
           .limit(1);
 
         if (result) {
@@ -1319,14 +1378,14 @@ routes.post(
             .where(eq(matchResults.id, result.id));
         } else {
           await tx.insert(matchResults).values({
-            matchId,
+            matchId: match.id,
             status: "disputed",
             notes: `Disputed: ${disputeReason}`,
           });
         }
 
         await tx.insert(resultAuditLog).values({
-          matchId,
+          matchId: match.id,
           action: "disputed",
           performedByUserId: session.user.id,
           reason: disputeReason,
@@ -1362,7 +1421,7 @@ routes.post(
  */
 routes.post(
   "/:organisationId/tournaments/:tournamentId/matches/:matchId/resolve-dispute",
-  organisers,
+  manageTournaments,
   async (c) => {
     const session = await getSession(c.req.raw.headers);
     if (!session) return c.json({ error: "Authentication required." }, 401);
@@ -1478,7 +1537,7 @@ routes.post(
  */
 routes.get(
   "/:organisationId/tournaments/:tournamentId/standings",
-  orgMembers,
+  viewMatches,
   async (c) => {
     const tournamentId = c.req.param("tournamentId");
     if (!isUuid(tournamentId)) {
@@ -1563,7 +1622,7 @@ routes.get(
  */
 routes.get(
   "/:organisationId/tournaments/:tournamentId/bracket",
-  orgMembers,
+  viewMatches,
   async (c) => {
     const tournamentId = c.req.param("tournamentId");
     if (!isUuid(tournamentId)) {

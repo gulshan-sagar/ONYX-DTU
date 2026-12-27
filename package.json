@@ -7,7 +7,7 @@
     "dev": "pnpm --parallel --filter @onyx/web --filter @onyx/api dev",
     "build": "pnpm -r build",
     "typecheck": "pnpm -r typecheck",
-    "test": "pnpm --filter @onyx/api test",
+    "test": "pnpm --filter @onyx/api test && pnpm --filter @onyx/web test",
     "format": "prettier --write .",
     "db:generate": "pnpm --filter @onyx/db db:generate",
     "db:migrate": "pnpm --filter @onyx/db db:migrate"

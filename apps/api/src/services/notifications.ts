@@ -1,4 +1,4 @@
-import { db, notifications, organisationMemberships, organisations, user, type Notification } from "@onyx/db";
+import { db, notifications, organisationMemberships, user, type Notification } from "@onyx/db";
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 
 export interface CreateNotificationInput {
@@ -89,9 +89,6 @@ export async function ensureDefaultNotifications(userId: string, organisationId?
       .limit(1);
     if (membership.length > 0) {
       resolvedOrgId = membership[0].orgId;
-    } else {
-      const firstOrg = await db.select({ id: organisations.id }).from(organisations).limit(1);
-      if (firstOrg.length > 0) resolvedOrgId = firstOrg[0].id;
     }
   }
 
@@ -231,11 +228,12 @@ export async function getUserNotifications(
   userId: string,
   options: { filter?: "all" | "unread"; limit?: number; organisationId?: string } = {},
 ) {
-  const { filter = "all", limit = 50 } = options;
-
-  await ensureDefaultNotifications(userId, options.organisationId);
+  const { filter = "all", limit = 50, organisationId } = options;
 
   const conditions = [eq(notifications.userId, userId)];
+  if (organisationId) {
+    conditions.push(eq(notifications.organisationId, organisationId));
+  }
   if (filter === "unread") {
     conditions.push(eq(notifications.read, false));
   }
@@ -247,10 +245,15 @@ export async function getUserNotifications(
     .orderBy(desc(notifications.createdAt))
     .limit(limit);
 
+  const unreadConditions = [eq(notifications.userId, userId), eq(notifications.read, false)];
+  if (organisationId) {
+    unreadConditions.push(eq(notifications.organisationId, organisationId));
+  }
+
   const [unreadRow] = await db
     .select({ count: sql<number>`count(*)::int` })
     .from(notifications)
-    .where(and(eq(notifications.userId, userId), eq(notifications.read, false)));
+    .where(and(...unreadConditions));
 
   const unreadCount = Number(unreadRow?.count || 0);
 

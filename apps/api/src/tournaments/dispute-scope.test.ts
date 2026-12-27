@@ -29,6 +29,7 @@ vi.mock("@onyx/db", () => ({
   matchResults: { id: "match_results.id", matchId: "match_results.match_id", status: "match_results.status" },
   playerProfiles: {},
   resultAuditLog: {},
+  teamMembers: {},
   teams: {},
   tournamentRegistrations: {},
   tournamentRounds: {},
@@ -43,11 +44,15 @@ vi.mock("../auth/index.js", () => ({
   },
 }));
 
-vi.mock("../auth/permissions.js", () => ({
-  requireOrganisationRole: () => async (_c: unknown, next: () => Promise<void>) => {
+vi.mock("../auth/permissions.js", () => {
+  const passThrough = () => async (_c: unknown, next: () => Promise<void>) => {
     await next();
-  },
-}));
+  };
+  return {
+    requireOrganisationPermission: passThrough,
+    requireOrganisationRole: passThrough,
+  };
+});
 
 vi.mock("../services/notifications.js", () => ({
   createNotification: mocks.createNotification,

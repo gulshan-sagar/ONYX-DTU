@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState, useMemo, useRef } from "react";
 import {
   Swords,
   Clock,
@@ -19,7 +19,11 @@ import {
 import { resolveAvatarSrc } from "../profile/avatarPresets";
 import { openPlayerProfile } from "../profile/playerProfileStore";
 import { soundFX } from "../audio/soundFX";
-import { canVerifyMatches } from "../auth/permissions";
+import {
+  canVerifyMatches,
+  hasPermission,
+  type PermissionContext,
+} from "../auth/permissions";
 
 interface Participant {
   id?: string;
@@ -76,18 +80,179 @@ interface MatchesViewProps {
   organisationId: string;
   apiUrl: string;
   userRole?: string;
+  permissionContext?: PermissionContext;
   initialTournamentId?: string | null;
   initialMatchId?: string | null;
+}
+
+export interface MatchScoreFormState {
+  p1Score: number;
+  p2Score: number;
+  extraTime: boolean;
+  penaltyShootout: boolean;
+  p1Pens: number;
+  p2Pens: number;
+}
+
+export function shouldApplyMatchesResponse(params: {
+  requestSeq: number;
+  latestSeq: number;
+  requestedTournamentId: string;
+  activeTournamentId: string;
+  aborted?: boolean;
+}): boolean {
+  if (params.aborted) return false;
+  if (params.requestSeq !== params.latestSeq) return false;
+  if (!params.requestedTournamentId) return false;
+  return params.requestedTournamentId === params.activeTournamentId;
+}
+
+export function shouldClearFeedbackOnMatchOpen(preserveTab: boolean): boolean {
+  return !preserveTab;
+}
+
+export function deriveMatchScoreFormState(
+  scoreData: Record<string, unknown> | null | undefined,
+): MatchScoreFormState {
+  const base: MatchScoreFormState = {
+    p1Score: 0,
+    p2Score: 0,
+    extraTime: false,
+    penaltyShootout: false,
+    p1Pens: 0,
+    p2Pens: 0,
+  };
+
+  if (!scoreData) return base;
+
+  if ("participant1Goals" in scoreData) {
+    const extraTime = Boolean(scoreData.extraTime);
+    const penaltyShootout = extraTime && Boolean(scoreData.penaltyShootout);
+    return {
+      p1Score: Number(scoreData.participant1Goals) || 0,
+      p2Score: Number(scoreData.participant2Goals) || 0,
+      extraTime,
+      penaltyShootout,
+      p1Pens: penaltyShootout ? Number(scoreData.participant1PenaltyGoals) || 0 : 0,
+      p2Pens: penaltyShootout ? Number(scoreData.participant2PenaltyGoals) || 0 : 0,
+    };
+  }
+
+  if ("participant1Wins" in scoreData) {
+    return {
+      ...base,
+      p1Score: Number(scoreData.participant1Wins) || 0,
+      p2Score: Number(scoreData.participant2Wins) || 0,
+    };
+  }
+
+  return base;
+}
+
+export function buildMatchScorePayload(
+  game: string | undefined,
+  form: MatchScoreFormState,
+): Record<string, unknown> {
+  if (game === "fc26") {
+    return {
+      participant1Goals: Number(form.p1Score),
+      participant2Goals: Number(form.p2Score),
+      extraTime: form.extraTime,
+      penaltyShootout: form.penaltyShootout,
+      participant1PenaltyGoals: form.penaltyShootout ? Number(form.p1Pens) : undefined,
+      participant2PenaltyGoals: form.penaltyShootout ? Number(form.p2Pens) : undefined,
+    };
+  }
+
+  return {
+    participant1Wins: Number(form.p1Score),
+    participant2Wins: Number(form.p2Score),
+  };
+}
+
+export function getMatchDisplayStatus(match: Pick<Match, "status" | "result">): {
+  key: "disputed" | "completed" | "in_progress" | "ready" | "pending" | "cancelled" | "bye" | "scheduled";
+  label: string;
+  resultStatus: string | null;
+} {
+  const resultStatus = match.result?.status ?? null;
+  if (match.status === "disputed" || resultStatus === "disputed") {
+    return { key: "disputed", label: "DISPUTED", resultStatus };
+  }
+  if (match.status === "completed") {
+    return { key: "completed", label: "COMPLETED", resultStatus };
+  }
+  if (match.status === "in_progress") {
+    return { key: "in_progress", label: "LIVE NOW", resultStatus };
+  }
+  if (match.status === "ready") {
+    return { key: "ready", label: "READY", resultStatus };
+  }
+  if (match.status === "cancelled") {
+    return { key: "cancelled", label: "CANCELLED", resultStatus };
+  }
+  if (match.status === "bye") {
+    return { key: "bye", label: "BYE", resultStatus };
+  }
+  if (match.status === "pending" || resultStatus === "pending") {
+    return { key: "pending", label: match.status.toUpperCase(), resultStatus };
+  }
+  return { key: "scheduled", label: match.status.toUpperCase(), resultStatus };
+}
+
+export function computeMatchMetrics(matches: Match[]) {
+  const total = matches.length;
+  const isDisputed = (m: Match) => m.status === "disputed" || m.result?.status === "disputed";
+  const inProgress = matches.filter((m) => m.status === "in_progress" && !isDisputed(m)).length;
+  const ready = matches.filter((m) => m.status === "ready" && !isDisputed(m)).length;
+  const completed = matches.filter((m) => m.status === "completed" && !isDisputed(m)).length;
+  const scheduled = matches.filter(
+    (m) => (m.status === "scheduled" || m.status === "pending") && !isDisputed(m),
+  ).length;
+  const disputed = matches.filter(isDisputed).length;
+  const activeStations = new Set(
+    matches
+      .filter((m) => (m.status === "in_progress" || m.status === "ready") && !isDisputed(m) && m.stationName)
+      .map((m) => m.stationName),
+  ).size;
+
+  return { total, inProgress, ready, completed, scheduled, disputed, activeStations };
+}
+
+export function filterMatchesByStatus(matches: Match[], statusFilter: string): Match[] {
+  return matches.filter((m) => {
+    const isDisputed = m.status === "disputed" || m.result?.status === "disputed";
+    if (statusFilter === "all") return true;
+    if (statusFilter === "disputed") {
+      return isDisputed;
+    }
+    if (statusFilter === "in_progress" || statusFilter === "active") {
+      return !isDisputed && (m.status === "in_progress" || m.status === "ready");
+    }
+    if (statusFilter === "scheduled") {
+      return !isDisputed && (m.status === "scheduled" || m.status === "pending");
+    }
+    if (statusFilter === "completed") {
+      return !isDisputed && m.status === "completed";
+    }
+    return m.status === statusFilter;
+  });
 }
 
 export function MatchesView({
   organisationId,
   apiUrl,
   userRole,
+  permissionContext,
   initialTournamentId,
   initialMatchId,
 }: MatchesViewProps) {
-  const canVerify = canVerifyMatches(userRole);
+  const permCtx = permissionContext ?? userRole;
+  const canVerify = canVerifyMatches(permCtx);
+  const canCorrect = hasPermission(permCtx, "matches:correct");
+  const canResolveDispute = hasPermission(permCtx, "tournaments:update");
+  const canDispute = hasPermission(permCtx, "matches:dispute");
+
   const [tournaments, setTournaments] = useState<Tournament[]>([]);
   const [selectedTournamentId, setSelectedTournamentId] = useState<string>(initialTournamentId || "");
   const [matches, setMatches] = useState<Match[]>([]);
@@ -97,6 +262,16 @@ export function MatchesView({
   const [modalOpen, setModalOpen] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
   const [feedback, setFeedback] = useState<{ text: string; type: "success" | "error" } | null>(null);
+
+  // Request sequence and AbortController refs to prevent stale tournament/match responses
+  const selectedTournamentIdRef = useRef(selectedTournamentId);
+  selectedTournamentIdRef.current = selectedTournamentId;
+  const matchesRequestSeqRef = useRef(0);
+  const matchesAbortRef = useRef<AbortController | null>(null);
+  const detailRequestSeqRef = useRef(0);
+  const detailAbortRef = useRef<AbortController | null>(null);
+  const tournamentsRequestSeqRef = useRef(0);
+  const tournamentsAbortRef = useRef<AbortController | null>(null);
 
   // Form states for match modal
   const [stationName, setStationName] = useState("");
@@ -108,9 +283,12 @@ export function MatchesView({
   const [penaltyShootout, setPenaltyShootout] = useState(false);
   const [p1Pens, setP1Pens] = useState<number>(0);
   const [p2Pens, setP2Pens] = useState<number>(0);
-  // Walkover & Dispute states
+  // Walkover, Correction & Dispute states
   const [walkoverWinnerId, setWalkoverWinnerId] = useState("");
+  const [correctionReason, setCorrectionReason] = useState("");
   const [disputeReason, setDisputeReason] = useState("");
+  const [disputeResolution, setDisputeResolution] = useState("");
+  const [disputeResolveAction, setDisputeResolveAction] = useState<"affirm" | "reset">("affirm");
   const [activeActionTab, setActiveActionTab] = useState<"score" | "schedule" | "walkover" | "dispute">("score");
 
   const currentTournament = tournaments.find((t) => t.id === selectedTournamentId);
@@ -127,75 +305,151 @@ export function MatchesView({
   };
 
   const loadTournaments = async () => {
+    tournamentsAbortRef.current?.abort();
+    const controller = new AbortController();
+    tournamentsAbortRef.current = controller;
+    const seq = ++tournamentsRequestSeqRef.current;
+
     try {
-      const res = await api("/tournaments");
-      setTournaments(res.tournaments || []);
-      if (res.tournaments?.length && !selectedTournamentId) {
-        setSelectedTournamentId(res.tournaments[0].id);
+      const res = await api("/tournaments", { signal: controller.signal });
+      if (controller.signal.aborted || seq !== tournamentsRequestSeqRef.current) return;
+      const list: Tournament[] = res.tournaments || [];
+      setTournaments(list);
+      if (list.length && !selectedTournamentIdRef.current) {
+        setSelectedTournamentId(list[0].id);
+      } else if (list.length === 0) {
+        setMatches([]);
       }
-    } catch {
+    } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") return;
       // ignore
     }
   };
 
   const loadMatches = async (tournamentId: string) => {
     if (!tournamentId) return;
+    matchesAbortRef.current?.abort();
+    const controller = new AbortController();
+    matchesAbortRef.current = controller;
+    const seq = ++matchesRequestSeqRef.current;
+
     try {
       setLoading(true);
-      const res = await api(`/tournaments/${tournamentId}/matches`);
+      const res = await api(`/tournaments/${tournamentId}/matches`, { signal: controller.signal });
+      if (
+        !shouldApplyMatchesResponse({
+          requestSeq: seq,
+          latestSeq: matchesRequestSeqRef.current,
+          requestedTournamentId: tournamentId,
+          activeTournamentId: selectedTournamentIdRef.current,
+          aborted: controller.signal.aborted,
+        })
+      ) {
+        return;
+      }
       setMatches(res.matches || []);
     } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") return;
+      if (seq !== matchesRequestSeqRef.current || tournamentId !== selectedTournamentIdRef.current) return;
       setFeedback({ text: err instanceof Error ? err.message : "Failed to load matches", type: "error" });
     } finally {
-      setLoading(false);
+      if (seq === matchesRequestSeqRef.current && !controller.signal.aborted) {
+        setLoading(false);
+      }
     }
   };
 
-  const openMatchDetail = async (matchId: string) => {
+  const openMatchDetail = async (matchId: string, preserveTab = false) => {
     if (!selectedTournamentId) return;
+    detailAbortRef.current?.abort();
+    const controller = new AbortController();
+    detailAbortRef.current = controller;
+    const seq = ++detailRequestSeqRef.current;
+    const targetTournamentId = selectedTournamentId;
+
     try {
-      const res = await api(`/tournaments/${selectedTournamentId}/matches/${matchId}`);
+      const res = await api(`/tournaments/${targetTournamentId}/matches/${matchId}`, {
+        signal: controller.signal,
+      });
+      if (
+        controller.signal.aborted ||
+        seq !== detailRequestSeqRef.current ||
+        targetTournamentId !== selectedTournamentIdRef.current
+      ) {
+        return;
+      }
+
       const m: Match = res.match;
       setActiveMatch(m);
       setStationName(m.stationName || "");
       setMatchNotes(m.notes || "");
 
-      // Pre-fill existing score if available
-      if (m.result?.scoreData) {
-        const sd = m.result.scoreData;
-        if ("participant1Goals" in sd) {
-          setP1Score(Number(sd.participant1Goals) || 0);
-          setP2Score(Number(sd.participant2Goals) || 0);
-          setExtraTime(Boolean(sd.extraTime));
-          setPenaltyShootout(Boolean(sd.penaltyShootout));
-          setP1Pens(Number(sd.participant1PenaltyGoals) || 0);
-          setP2Pens(Number(sd.participant2PenaltyGoals) || 0);
-        } else if ("participant1Wins" in sd) {
-          setP1Score(Number(sd.participant1Wins) || 0);
-          setP2Score(Number(sd.participant2Wins) || 0);
-        }
-      } else {
-        setP1Score(0);
-        setP2Score(0);
-        setExtraTime(false);
-        setPenaltyShootout(false);
+      const scoreForm = deriveMatchScoreFormState(m.result?.scoreData);
+      setP1Score(scoreForm.p1Score);
+      setP2Score(scoreForm.p2Score);
+      setExtraTime(scoreForm.extraTime);
+      setPenaltyShootout(scoreForm.penaltyShootout);
+      setP1Pens(scoreForm.p1Pens);
+      setP2Pens(scoreForm.p2Pens);
+
+      if (!preserveTab) {
+        setActiveActionTab("score");
+        setWalkoverWinnerId("");
+        setDisputeReason("");
+        setCorrectionReason("");
+        setDisputeResolution("");
+        setDisputeResolveAction("affirm");
       }
 
       setModalOpen(true);
-      setFeedback(null);
+      if (shouldClearFeedbackOnMatchOpen(preserveTab)) {
+        setFeedback(null);
+      }
     } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") return;
       setFeedback({ text: err instanceof Error ? err.message : "Failed to open match", type: "error" });
     }
   };
 
   useEffect(() => {
+    matchesAbortRef.current?.abort();
+    detailAbortRef.current?.abort();
+    matchesRequestSeqRef.current += 1;
+    detailRequestSeqRef.current += 1;
+    setMatches([]);
+    setActiveMatch(null);
+    setModalOpen(false);
+    const nextTournamentId = initialTournamentId || "";
+    selectedTournamentIdRef.current = nextTournamentId;
+    setSelectedTournamentId(nextTournamentId);
     loadTournaments();
+
+    return () => {
+      tournamentsAbortRef.current?.abort();
+      matchesAbortRef.current?.abort();
+      detailAbortRef.current?.abort();
+    };
   }, [organisationId]);
+
+  useEffect(() => {
+    if (initialTournamentId) {
+      selectedTournamentIdRef.current = initialTournamentId;
+      setSelectedTournamentId(initialTournamentId);
+    }
+  }, [initialTournamentId]);
 
   useEffect(() => {
     if (selectedTournamentId) {
       loadMatches(selectedTournamentId);
+    } else {
+      matchesAbortRef.current?.abort();
+      matchesRequestSeqRef.current += 1;
+      setMatches([]);
+      setLoading(false);
     }
+    return () => {
+      matchesAbortRef.current?.abort();
+    };
   }, [selectedTournamentId]);
 
   useEffect(() => {
@@ -205,41 +459,13 @@ export function MatchesView({
   }, [initialMatchId, selectedTournamentId]);
 
   // Operational metrics summary
-  const metrics = useMemo(() => {
-    const total = matches.length;
-    const inProgress = matches.filter((m) => m.status === "in_progress").length;
-    const ready = matches.filter((m) => m.status === "ready").length;
-    const completed = matches.filter((m) => m.status === "completed").length;
-    const scheduled = matches.filter((m) => m.status === "scheduled" || m.status === "pending").length;
-    const disputed = matches.filter((m) => m.status === "disputed" || m.result?.status === "disputed").length;
-    const activeStations = new Set(
-      matches
-        .filter((m) => (m.status === "in_progress" || m.status === "ready") && m.stationName)
-        .map((m) => m.stationName)
-    ).size;
-
-    return { total, inProgress, ready, completed, scheduled, disputed, activeStations };
-  }, [matches]);
+  const metrics = useMemo(() => computeMatchMetrics(matches), [matches]);
 
   // Filter matches
-  const filteredMatches = useMemo(() => {
-    return matches.filter((m) => {
-      if (statusFilter === "all") return true;
-      if (statusFilter === "in_progress" || statusFilter === "active") {
-        return m.status === "in_progress" || m.status === "ready";
-      }
-      if (statusFilter === "scheduled") {
-        return m.status === "scheduled" || m.status === "pending";
-      }
-      if (statusFilter === "completed") {
-        return m.status === "completed";
-      }
-      if (statusFilter === "disputed") {
-        return m.status === "disputed" || m.result?.status === "disputed";
-      }
-      return m.status === statusFilter;
-    });
-  }, [matches, statusFilter]);
+  const filteredMatches = useMemo(
+    () => filterMatchesByStatus(matches, statusFilter),
+    [matches, statusFilter],
+  );
 
   // Action handlers
   const handleSchedule = async () => {
@@ -253,7 +479,7 @@ export function MatchesView({
       soundFX.playClick();
       setFeedback({ text: "Station and schedule updated successfully!", type: "success" });
       await loadMatches(selectedTournamentId);
-      await openMatchDetail(activeMatch.id);
+      await openMatchDetail(activeMatch.id, true);
     } catch (err) {
       setFeedback({ text: err instanceof Error ? err.message : "Schedule update failed", type: "error" });
     } finally {
@@ -269,7 +495,7 @@ export function MatchesView({
       soundFX.playClick();
       setFeedback({ text: "Match is now LIVE in progress!", type: "success" });
       await loadMatches(selectedTournamentId);
-      await openMatchDetail(activeMatch.id);
+      await openMatchDetail(activeMatch.id, true);
     } catch (err) {
       setFeedback({ text: err instanceof Error ? err.message : "Failed to start match", type: "error" });
     } finally {
@@ -281,23 +507,14 @@ export function MatchesView({
     if (!activeMatch || !currentTournament) return;
     try {
       setActionLoading(true);
-      let scoreData: Record<string, unknown> = {};
-
-      if (currentTournament.game === "fc26") {
-        scoreData = {
-          participant1Goals: Number(p1Score),
-          participant2Goals: Number(p2Score),
-          extraTime,
-          penaltyShootout,
-          participant1PenaltyGoals: penaltyShootout ? Number(p1Pens) : undefined,
-          participant2PenaltyGoals: penaltyShootout ? Number(p2Pens) : undefined,
-        };
-      } else {
-        scoreData = {
-          participant1Wins: Number(p1Score),
-          participant2Wins: Number(p2Score),
-        };
-      }
+      const scoreData = buildMatchScorePayload(currentTournament.game, {
+        p1Score,
+        p2Score,
+        extraTime,
+        penaltyShootout,
+        p1Pens,
+        p2Pens,
+      });
 
       await api(`/tournaments/${selectedTournamentId}/matches/${activeMatch.id}/submit-result`, {
         method: "POST",
@@ -307,7 +524,7 @@ export function MatchesView({
       soundFX.playPredict();
       setFeedback({ text: "Score submitted successfully! Ready for admin verification.", type: "success" });
       await loadMatches(selectedTournamentId);
-      await openMatchDetail(activeMatch.id);
+      await openMatchDetail(activeMatch.id, true);
     } catch (err) {
       setFeedback({ text: err instanceof Error ? err.message : "Score submission failed", type: "error" });
     } finally {
@@ -328,9 +545,42 @@ export function MatchesView({
         type: "success",
       });
       await loadMatches(selectedTournamentId);
-      await openMatchDetail(activeMatch.id);
+      await openMatchDetail(activeMatch.id, true);
     } catch (err) {
       setFeedback({ text: err instanceof Error ? err.message : "Verification failed", type: "error" });
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleCorrectResult = async () => {
+    if (!activeMatch || !currentTournament || !canCorrect || correctionReason.trim().length < 5) return;
+    try {
+      setActionLoading(true);
+      const scoreData = buildMatchScorePayload(currentTournament.game, {
+        p1Score,
+        p2Score,
+        extraTime,
+        penaltyShootout,
+        p1Pens,
+        p2Pens,
+      });
+
+      await api(`/tournaments/${selectedTournamentId}/matches/${activeMatch.id}/correct-result`, {
+        method: "POST",
+        body: JSON.stringify({
+          scoreData,
+          reason: correctionReason.trim(),
+        }),
+      });
+
+      soundFX.playVictory();
+      setCorrectionReason("");
+      setFeedback({ text: "Verified score corrected and logged in audit trail.", type: "success" });
+      await loadMatches(selectedTournamentId);
+      await openMatchDetail(activeMatch.id, true);
+    } catch (err) {
+      setFeedback({ text: err instanceof Error ? err.message : "Score correction failed", type: "error" });
     } finally {
       setActionLoading(false);
     }
@@ -350,7 +600,7 @@ export function MatchesView({
       soundFX.playVictory();
       setFeedback({ text: "Walkover recorded and officially verified. Winner advanced!", type: "success" });
       await loadMatches(selectedTournamentId);
-      await openMatchDetail(activeMatch.id);
+      await openMatchDetail(activeMatch.id, true);
     } catch (err) {
       setFeedback({ text: err instanceof Error ? err.message : "Walkover failed", type: "error" });
     } finally {
@@ -359,19 +609,48 @@ export function MatchesView({
   };
 
   const handleDispute = async () => {
-    if (!activeMatch || !disputeReason) return;
+    if (!activeMatch || disputeReason.trim().length < 5) return;
     try {
       setActionLoading(true);
       await api(`/tournaments/${selectedTournamentId}/matches/${activeMatch.id}/dispute`, {
         method: "POST",
-        body: JSON.stringify({ reason: disputeReason }),
+        body: JSON.stringify({ reason: disputeReason.trim() }),
       });
       setFeedback({ text: "Dispute submitted and match progression locked for official review.", type: "success" });
       setDisputeReason("");
       await loadMatches(selectedTournamentId);
-      await openMatchDetail(activeMatch.id);
+      await openMatchDetail(activeMatch.id, true);
     } catch (err) {
       setFeedback({ text: err instanceof Error ? err.message : "Dispute failed", type: "error" });
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleResolveDispute = async () => {
+    if (!activeMatch || !canResolveDispute || disputeResolution.trim().length < 5) return;
+    try {
+      setActionLoading(true);
+      await api(`/tournaments/${selectedTournamentId}/matches/${activeMatch.id}/resolve-dispute`, {
+        method: "POST",
+        body: JSON.stringify({
+          resolution: disputeResolution.trim(),
+          action: disputeResolveAction,
+        }),
+      });
+      soundFX.playVictory();
+      setDisputeResolution("");
+      setFeedback({
+        text:
+          disputeResolveAction === "reset"
+            ? "Dispute resolved: match reset to ready for rematch."
+            : "Dispute resolved: submitted score affirmed for verification.",
+        type: "success",
+      });
+      await loadMatches(selectedTournamentId);
+      await openMatchDetail(activeMatch.id, true);
+    } catch (err) {
+      setFeedback({ text: err instanceof Error ? err.message : "Dispute resolution failed", type: "error" });
     } finally {
       setActionLoading(false);
     }
@@ -415,6 +694,32 @@ export function MatchesView({
     { id: "completed", label: "Completed", count: metrics.completed },
     { id: "disputed", label: "Disputed", count: metrics.disputed },
   ];
+
+  const renderFeedbackBanner = () =>
+    feedback ? (
+      <div
+        className={`p-3.5 rounded-xl text-xs flex items-center justify-between border ${
+          feedback.type === "success"
+            ? "bg-[var(--onyx-success-bg)] border-[var(--onyx-success-border)] text-[var(--onyx-success)]"
+            : "bg-[var(--onyx-error-bg)] border-[var(--onyx-error-border)] text-[var(--onyx-error)]"
+        }`}
+      >
+        <div className="flex items-center gap-2">
+          {feedback.type === "success" ? (
+            <CheckCircle2 className="w-4 h-4 shrink-0" />
+          ) : (
+            <AlertTriangle className="w-4 h-4 shrink-0" />
+          )}
+          <span className="font-medium">{feedback.text}</span>
+        </div>
+        <button
+          onClick={() => setFeedback(null)}
+          className="text-xs underline hover:opacity-80 transition cursor-pointer ml-4"
+        >
+          Dismiss
+        </button>
+      </div>
+    ) : null;
 
   return (
     <div className="onyx-page-transition space-y-6">
@@ -530,30 +835,7 @@ export function MatchesView({
       </div>
 
       {/* 3. Feedback Notification Banner */}
-      {feedback && (
-        <div
-          className={`p-3.5 rounded-xl text-xs flex items-center justify-between border ${
-            feedback.type === "success"
-              ? "bg-[var(--onyx-success-bg)] border-[var(--onyx-success-border)] text-[var(--onyx-success)]"
-              : "bg-[var(--onyx-error-bg)] border-[var(--onyx-error-border)] text-[var(--onyx-error)]"
-          }`}
-        >
-          <div className="flex items-center gap-2">
-            {feedback.type === "success" ? (
-              <CheckCircle2 className="w-4 h-4 shrink-0" />
-            ) : (
-              <AlertTriangle className="w-4 h-4 shrink-0" />
-            )}
-            <span className="font-medium">{feedback.text}</span>
-          </div>
-          <button
-            onClick={() => setFeedback(null)}
-            className="text-xs underline hover:opacity-80 transition cursor-pointer ml-4"
-          >
-            Dismiss
-          </button>
-        </div>
-      )}
+      {renderFeedbackBanner()}
 
       {/* 4. Controls Bar: Tournament Selector & Filter Pills */}
       <div className="p-4 rounded-2xl border border-[var(--onyx-border)] bg-[var(--onyx-bg-surface)] flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4 shadow-sm">
@@ -567,7 +849,9 @@ export function MatchesView({
             value={selectedTournamentId}
             onChange={(e) => {
               soundFX.playClick();
-              setSelectedTournamentId(e.target.value);
+              const nextId = e.target.value;
+              selectedTournamentIdRef.current = nextId;
+              setSelectedTournamentId(nextId);
             }}
             className="bg-[var(--onyx-bg-input)] border border-[var(--onyx-border)] text-[var(--onyx-text-primary)] text-xs rounded-xl px-3.5 py-2 focus:border-[var(--onyx-accent)] focus:outline-none transition font-medium min-w-[220px]"
           >
@@ -617,9 +901,10 @@ export function MatchesView({
         {filteredMatches.map((m) => {
           const p1 = m.participants.find((p) => p.slot === 1);
           const p2 = m.participants.find((p) => p.slot === 2);
-          const isLive = m.status === "in_progress";
-          const isDisputed = m.status === "disputed" || m.result?.status === "disputed";
-          const isCompleted = m.status === "completed";
+          const displayStatus = getMatchDisplayStatus(m);
+          const isLive = displayStatus.key === "in_progress";
+          const isDisputed = displayStatus.key === "disputed";
+          const isCompleted = displayStatus.key === "completed";
           const score1 = getParticipantScore(m, 1);
           const score2 = getParticipantScore(m, 2);
 
@@ -835,7 +1120,7 @@ export function MatchesView({
                     )}
                   </div>
 
-                  {m.result?.status && m.result.status !== "pending" && (
+                  {m.result?.status && (
                     <div className="flex items-center justify-between text-[10px] pt-1">
                       <span className="text-[var(--onyx-text-tertiary)]">Score Proof Status:</span>
                       <span
@@ -846,18 +1131,30 @@ export function MatchesView({
                               ? "var(--onyx-success-bg)"
                               : m.result.status === "disputed"
                               ? "var(--onyx-error-bg)"
+                              : m.result.status === "corrected"
+                              ? "var(--onyx-accent-bg)"
+                              : m.result.status === "pending"
+                              ? "var(--onyx-bg-elevated)"
                               : "var(--onyx-warning-bg)",
                           color:
                             m.result.status === "verified"
                               ? "var(--onyx-success)"
                               : m.result.status === "disputed"
                               ? "var(--onyx-error)"
+                              : m.result.status === "corrected"
+                              ? "var(--onyx-accent)"
+                              : m.result.status === "pending"
+                              ? "var(--onyx-text-secondary)"
                               : "var(--onyx-warning)",
                           borderColor:
                             m.result.status === "verified"
                               ? "var(--onyx-success-border)"
                               : m.result.status === "disputed"
                               ? "var(--onyx-error-border)"
+                              : m.result.status === "corrected"
+                              ? "rgba(255,38,63,0.3)"
+                              : m.result.status === "pending"
+                              ? "var(--onyx-border)"
                               : "var(--onyx-warning-border)",
                         }}
                       >
@@ -949,55 +1246,67 @@ export function MatchesView({
               </button>
             </div>
 
+            {renderFeedbackBanner()}
+
             {/* Quick Status Bar */}
-            <div
-              className="flex items-center justify-between p-3 rounded-xl border border-[var(--onyx-border)] text-xs"
-              style={{ background: "var(--onyx-bg-elevated)" }}
-            >
-              <div className="flex items-center gap-2">
-                <span className="text-[var(--onyx-text-tertiary)]">Match State:</span>
-                <span
-                  className="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase border"
-                  style={{
-                    background:
-                      activeMatch.status === "completed"
-                        ? "var(--onyx-success-bg)"
-                        : activeMatch.status === "in_progress"
-                        ? "var(--onyx-accent-bg)"
-                        : activeMatch.status === "disputed"
-                        ? "var(--onyx-error-bg)"
-                        : "var(--onyx-bg-surface)",
-                    color:
-                      activeMatch.status === "completed"
-                        ? "var(--onyx-success)"
-                        : activeMatch.status === "in_progress"
-                        ? "var(--onyx-accent)"
-                        : activeMatch.status === "disputed"
-                        ? "var(--onyx-error)"
-                        : "var(--onyx-text-secondary)",
-                    borderColor:
-                      activeMatch.status === "completed"
-                        ? "var(--onyx-success-border)"
-                        : activeMatch.status === "in_progress"
-                        ? "rgba(255,38,63,0.3)"
-                        : activeMatch.status === "disputed"
-                        ? "var(--onyx-error-border)"
-                        : "var(--onyx-border)",
-                  }}
+            {(() => {
+              const modalDisplay = getMatchDisplayStatus(activeMatch);
+              return (
+                <div
+                  className="flex items-center justify-between p-3 rounded-xl border border-[var(--onyx-border)] text-xs"
+                  style={{ background: "var(--onyx-bg-elevated)" }}
                 >
-                  {activeMatch.status.replace("_", " ")}
-                </span>
-              </div>
-              {canVerify && activeMatch.status !== "in_progress" && activeMatch.status !== "completed" && (
-                <button
-                  onClick={handleStartMatch}
-                  disabled={actionLoading}
-                  className="onyx-btn-primary py-1 px-3 text-xs"
-                >
-                  Start Match
-                </button>
-              )}
-            </div>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-[var(--onyx-text-tertiary)]">Match State:</span>
+                    <span
+                      className="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase border"
+                      style={{
+                        background:
+                          modalDisplay.key === "completed"
+                            ? "var(--onyx-success-bg)"
+                            : modalDisplay.key === "in_progress"
+                            ? "var(--onyx-accent-bg)"
+                            : modalDisplay.key === "disputed"
+                            ? "var(--onyx-error-bg)"
+                            : "var(--onyx-bg-surface)",
+                        color:
+                          modalDisplay.key === "completed"
+                            ? "var(--onyx-success)"
+                            : modalDisplay.key === "in_progress"
+                            ? "var(--onyx-accent)"
+                            : modalDisplay.key === "disputed"
+                            ? "var(--onyx-error)"
+                            : "var(--onyx-text-secondary)",
+                        borderColor:
+                          modalDisplay.key === "completed"
+                            ? "var(--onyx-success-border)"
+                            : modalDisplay.key === "in_progress"
+                            ? "rgba(255,38,63,0.3)"
+                            : modalDisplay.key === "disputed"
+                            ? "var(--onyx-error-border)"
+                            : "var(--onyx-border)",
+                      }}
+                    >
+                      {modalDisplay.label}
+                    </span>
+                    {modalDisplay.resultStatus && (
+                      <span className="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase border border-[var(--onyx-border)] bg-[var(--onyx-bg-surface)] text-[var(--onyx-text-secondary)]">
+                        Result: {modalDisplay.resultStatus}
+                      </span>
+                    )}
+                  </div>
+                  {canVerify && activeMatch.status !== "in_progress" && activeMatch.status !== "completed" && activeMatch.status !== "bye" && activeMatch.status !== "cancelled" && (
+                    <button
+                      onClick={handleStartMatch}
+                      disabled={actionLoading}
+                      className="onyx-btn-primary py-1 px-3 text-xs"
+                    >
+                      Start Match
+                    </button>
+                  )}
+                </div>
+              );
+            })()}
 
             {/* Sub-tabs: Score Entry, Scheduling, Walkover, Dispute */}
             <div className="onyx-tabs border-b border-[var(--onyx-border)]">
@@ -1169,8 +1478,13 @@ export function MatchesView({
                 <div className="flex items-center gap-3 pt-1">
                   <button
                     onClick={handleSubmitScore}
-                    disabled={actionLoading}
-                    className="onyx-btn-primary flex-1 py-2.5 text-xs font-semibold justify-center"
+                    disabled={
+                      actionLoading ||
+                      activeMatch.result?.status === "verified" ||
+                      activeMatch.status === "bye" ||
+                      activeMatch.status === "cancelled"
+                    }
+                    className="onyx-btn-primary flex-1 py-2.5 text-xs font-semibold justify-center disabled:opacity-40 disabled:cursor-not-allowed"
                   >
                     <Send className="w-3.5 h-3.5" />
                     Submit Score
@@ -1191,6 +1505,48 @@ export function MatchesView({
                     </button>
                   )}
                 </div>
+
+                {/* Admin / Owner Score Correction (when already verified) */}
+                {activeMatch.result?.status === "verified" && (
+                  <div className="p-3.5 rounded-xl border border-[var(--onyx-border)] bg-[var(--onyx-bg-elevated)] space-y-3">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--onyx-accent)]">
+                        Verified Result Correction
+                      </span>
+                      <span className="text-[10px] text-[var(--onyx-text-tertiary)]">
+                        Audit-logged
+                      </span>
+                    </div>
+                    {canCorrect ? (
+                      <>
+                        <div>
+                          <label className="text-xs text-[var(--onyx-text-secondary)] font-medium block mb-1">
+                            Correction Reason (min 5 characters)
+                          </label>
+                          <input
+                            type="text"
+                            placeholder="Explain why the verified score is being corrected..."
+                            value={correctionReason}
+                            onChange={(e) => setCorrectionReason(e.target.value)}
+                            className="onyx-input text-xs"
+                          />
+                        </div>
+                        <button
+                          onClick={handleCorrectResult}
+                          disabled={actionLoading || correctionReason.trim().length < 5}
+                          className="onyx-btn-secondary w-full py-2 text-xs font-semibold justify-center border-[var(--onyx-accent)] text-[var(--onyx-accent)] disabled:opacity-40 disabled:cursor-not-allowed"
+                        >
+                          <ShieldCheck className="w-3.5 h-3.5" />
+                          Correct Verified Result
+                        </button>
+                      </>
+                    ) : (
+                      <p className="text-[11px] text-[var(--onyx-text-secondary)]">
+                        This result is officially verified. Only Organisation Owners and Administrators can submit a post-verification score correction.
+                      </p>
+                    )}
+                  </div>
+                )}
               </div>
             )}
 
@@ -1282,42 +1638,141 @@ export function MatchesView({
               </div>
             )}
 
-            {/* TAB 4: Dispute */}
+            {/* TAB 4: Dispute & Resolution */}
             {activeActionTab === "dispute" && (
               <div className="space-y-4">
-                <div
-                  className="p-3.5 rounded-xl border flex items-start gap-2.5 text-xs"
-                  style={{
-                    background: "var(--onyx-warning-bg)",
-                    borderColor: "var(--onyx-warning-border)",
-                    color: "var(--onyx-warning)",
-                  }}
-                >
-                  <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
-                  <span>
-                    Flagging a dispute locks the match progression and alerts tournament administrators for manual
-                    referee resolution.
-                  </span>
-                </div>
-                <div>
-                  <label className="text-xs text-[var(--onyx-text-secondary)] font-medium block mb-1.5">
-                    Reason for Dispute
-                  </label>
-                  <textarea
-                    rows={3}
-                    placeholder="Provide details regarding the dispute (rule violation, scoring mismatch, controller malfunction)..."
-                    value={disputeReason}
-                    onChange={(e) => setDisputeReason(e.target.value)}
-                    className="onyx-textarea"
-                  />
-                </div>
-                <button
-                  onClick={handleDispute}
-                  disabled={disputeReason.trim().length < 5 || actionLoading}
-                  className="onyx-btn-danger w-full py-2.5 text-xs font-semibold justify-center"
-                >
-                  Submit Official Dispute
-                </button>
+                {activeMatch.result?.status === "disputed" ? (
+                  <div className="space-y-4">
+                    <div
+                      className="p-3.5 rounded-xl border flex items-start gap-2.5 text-xs"
+                      style={{
+                        background: "var(--onyx-error-bg)",
+                        borderColor: "var(--onyx-error-border)",
+                        color: "var(--onyx-error)",
+                      }}
+                    >
+                      <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                      <div>
+                        <div className="font-semibold">Active Match Dispute</div>
+                        {activeMatch.result.notes && (
+                          <div className="mt-1 opacity-90">{activeMatch.result.notes}</div>
+                        )}
+                      </div>
+                    </div>
+
+                    {canResolveDispute ? (
+                      <div className="p-4 rounded-xl border border-[var(--onyx-border)] bg-[var(--onyx-bg-elevated)] space-y-3">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--onyx-text-tertiary)] block">
+                          Official Dispute Resolution
+                        </span>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                          <label
+                            className={`flex items-center gap-2 p-2.5 rounded-xl border text-xs cursor-pointer ${
+                              disputeResolveAction === "affirm"
+                                ? "bg-[var(--onyx-accent-bg)] border-[var(--onyx-accent)] text-[var(--onyx-text-primary)]"
+                                : "bg-[var(--onyx-bg-surface)] border-[var(--onyx-border)] text-[var(--onyx-text-secondary)]"
+                            }`}
+                          >
+                            <input
+                              type="radio"
+                              name="dispute-resolve-action"
+                              value="affirm"
+                              checked={disputeResolveAction === "affirm"}
+                              onChange={() => setDisputeResolveAction("affirm")}
+                              className="accent-[var(--onyx-accent)]"
+                            />
+                            <span>Affirm Score (Submitted)</span>
+                          </label>
+                          <label
+                            className={`flex items-center gap-2 p-2.5 rounded-xl border text-xs cursor-pointer ${
+                              disputeResolveAction === "reset"
+                                ? "bg-[var(--onyx-accent-bg)] border-[var(--onyx-accent)] text-[var(--onyx-text-primary)]"
+                                : "bg-[var(--onyx-bg-surface)] border-[var(--onyx-border)] text-[var(--onyx-text-secondary)]"
+                            }`}
+                          >
+                            <input
+                              type="radio"
+                              name="dispute-resolve-action"
+                              value="reset"
+                              checked={disputeResolveAction === "reset"}
+                              onChange={() => setDisputeResolveAction("reset")}
+                              className="accent-[var(--onyx-accent)]"
+                            />
+                            <span>Reset for Rematch (Pending)</span>
+                          </label>
+                        </div>
+                        <div>
+                          <label className="text-xs text-[var(--onyx-text-secondary)] font-medium block mb-1.5">
+                            Resolution Notes (min 5 characters)
+                          </label>
+                          <textarea
+                            rows={3}
+                            placeholder="Document VOD/rule review outcome and resolution decision..."
+                            value={disputeResolution}
+                            onChange={(e) => setDisputeResolution(e.target.value)}
+                            className="onyx-textarea"
+                          />
+                        </div>
+                        <button
+                          onClick={handleResolveDispute}
+                          disabled={disputeResolution.trim().length < 5 || actionLoading}
+                          className="onyx-btn-primary w-full py-2.5 text-xs font-semibold justify-center disabled:opacity-40 disabled:cursor-not-allowed"
+                        >
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                          Resolve Dispute
+                        </button>
+                      </div>
+                    ) : (
+                      <p className="text-xs text-[var(--onyx-text-secondary)]">
+                        This dispute is queued for review by a Tournament Organiser or Administrator.
+                      </p>
+                    )}
+                  </div>
+                ) : activeMatch.status === "bye" || activeMatch.status === "cancelled" ? (
+                  <p className="text-xs text-[var(--onyx-text-secondary)]">
+                    Bye and cancelled matches cannot be disputed.
+                  </p>
+                ) : canDispute ? (
+                  <>
+                    <div
+                      className="p-3.5 rounded-xl border flex items-start gap-2.5 text-xs"
+                      style={{
+                        background: "var(--onyx-warning-bg)",
+                        borderColor: "var(--onyx-warning-border)",
+                        color: "var(--onyx-warning)",
+                      }}
+                    >
+                      <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                      <span>
+                        Flagging a dispute locks the match progression and alerts tournament administrators for manual
+                        referee resolution.
+                      </span>
+                    </div>
+                    <div>
+                      <label className="text-xs text-[var(--onyx-text-secondary)] font-medium block mb-1.5">
+                        Reason for Dispute
+                      </label>
+                      <textarea
+                        rows={3}
+                        placeholder="Provide details regarding the dispute (rule violation, scoring mismatch, controller malfunction)..."
+                        value={disputeReason}
+                        onChange={(e) => setDisputeReason(e.target.value)}
+                        className="onyx-textarea"
+                      />
+                    </div>
+                    <button
+                      onClick={handleDispute}
+                      disabled={disputeReason.trim().length < 5 || actionLoading}
+                      className="onyx-btn-danger w-full py-2.5 text-xs font-semibold justify-center"
+                    >
+                      Submit Official Dispute
+                    </button>
+                  </>
+                ) : (
+                  <p className="text-xs text-[var(--onyx-text-secondary)]">
+                    You do not have permission to file a dispute in this organisation.
+                  </p>
+                )}
               </div>
             )}
 

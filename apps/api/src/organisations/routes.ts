@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { and, desc, eq, ne, or } from "drizzle-orm";
+import { and, desc, eq, ne, or, sql } from "drizzle-orm";
 import { isValidSocialLinks } from "./social-links.js";
 import { isValidDiscordWebhookUrl, sendDiscordNotification } from "../services/discord.js";
 import {
@@ -39,8 +39,50 @@ const publishEvents = requireOrganisationPermission("events:publish");
 const deleteDraftEvents = requireOrganisationPermission("events:delete_draft");
 const manageIntegrations = requireOrganisationPermission("integrations:manage");
 
+const UNSAFE_OBJECT_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+
+const hasOwn = (obj: Record<string, unknown>, key: string): boolean =>
+  Object.prototype.hasOwnProperty.call(obj, key);
+
 const isObject = (value: unknown): value is Record<string, unknown> =>
   Boolean(value) && typeof value === "object" && !Array.isArray(value);
+
+/**
+ * Shallow-merge incoming organisation settings onto existing settings so
+ * server-managed keys (e.g. securitySettings, discordWebhookUrl) omitted from
+ * partial PATCH payloads are preserved. Nested plain objects (not arrays) are
+ * also merged one level deep so updating a single nested property preserves
+ * sibling keys. Unsafe prototype-pollution keys are ignored at every level.
+ */
+export function mergeOrganisationSettings(
+  existing: Record<string, unknown>,
+  incoming: Record<string, unknown>,
+): Record<string, unknown> {
+  const merged: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(existing)) {
+    if (UNSAFE_OBJECT_KEYS.has(key)) continue;
+    merged[key] = value;
+  }
+  for (const [key, value] of Object.entries(incoming)) {
+    if (UNSAFE_OBJECT_KEYS.has(key) || value === undefined) continue;
+    const prev = hasOwn(merged, key) ? merged[key] : undefined;
+    if (isObject(prev) && isObject(value)) {
+      const nested: Record<string, unknown> = {};
+      for (const [pKey, pVal] of Object.entries(prev)) {
+        if (!UNSAFE_OBJECT_KEYS.has(pKey)) nested[pKey] = pVal;
+      }
+      for (const [nKey, nVal] of Object.entries(value)) {
+        if (!UNSAFE_OBJECT_KEYS.has(nKey) && nVal !== undefined) {
+          nested[nKey] = nVal;
+        }
+      }
+      merged[key] = nested;
+    } else {
+      merged[key] = value;
+    }
+  }
+  return merged;
+}
 
 const slugify = (value: string) => value.normalize("NFKD").toLowerCase().trim()
   .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 180);
@@ -142,7 +184,19 @@ routes.patch("/:organisationId", updateOrg, async (c) => {
       }
     }
 
-    updates.settings = body.settings;
+    const existingOrg = c.get("organisation");
+    const existingSettings = isObject(existingOrg.settings)
+      ? (existingOrg.settings as Record<string, unknown>)
+      : {};
+    const mergedSettings = mergeOrganisationSettings(existingSettings, body.settings);
+
+    if (Object.keys(mergedSettings).length > 50 || JSON.stringify(mergedSettings).length > 10000) {
+      return c.json({
+        error: "settings must contain at most 50 top-level keys and be no larger than 10 KB.",
+      }, 400);
+    }
+
+    updates.settings = mergedSettings;
   }
 
   if (Object.keys(updates).length === 1) {
@@ -252,6 +306,9 @@ routes.post("/:organisationId/members", inviteMembers, async (c) => {
   if (!isObject(body)) return c.json({ error: "Invalid body" }, 400);
 
   const identifier = typeof body.identifier === "string" ? body.identifier.trim() : "";
+  if (!identifier) {
+    return c.json({ error: "User email or ID is required." }, 400);
+  }
   const role = typeof body.role === "string" && ALL_ORGANISATION_ROLES.includes(body.role as MembershipRole)
     ? (body.role as MembershipRole)
     : "participant";
@@ -282,11 +339,12 @@ routes.post("/:organisationId/members", inviteMembers, async (c) => {
     customPermissions = body.permissions;
   }
 
-  // Look up user by email or user id
+  const normalizedEmail = identifier.toLowerCase();
+  // Look up user by email (case-insensitive) or user id
   const [foundUser] = await db
     .select({ id: user.id })
     .from(user)
-    .where(or(eq(user.id, identifier), eq(user.email, identifier)))
+    .where(or(eq(user.id, identifier), sql`lower(${user.email}) = ${normalizedEmail}`))
     .limit(1);
 
   if (!foundUser) {
@@ -424,7 +482,10 @@ routes.get("/:organisationId/events", viewEvents, async (c) => {
   const orgId = c.get("organisation").id;
 
   // Non-management members (participants) can only view published events
-  const isManagement = ["owner", "admin", "organiser"].includes(actor.role);
+  const hasPerm = c.get("hasPermission");
+  const isManagement = hasPerm
+    ? hasPerm("events:create") || hasPerm("events:update")
+    : ["owner", "admin", "organiser"].includes(actor.role);
   const conditions = [eq(events.organisationId, orgId)];
   if (!isManagement) {
     conditions.push(ne(events.status, "draft"));
@@ -492,8 +553,40 @@ routes.patch("/:organisationId/events/:eventId", updateEvents, async (c) => {
     if (body.description !== null && (typeof body.description !== "string" || body.description.length > 10000)) return c.json({ error: "Description must be text up to 10,000 characters or null." }, 400);
     updates.description = body.description;
   }
+  if ("slug" in body) {
+    if (typeof body.slug !== "string") return c.json({ error: "A valid event slug is required." }, 400);
+    const nextSlug = slugify(body.slug);
+    if (!nextSlug) return c.json({ error: "A valid event slug is required." }, 400);
+    if (nextSlug !== existing.slug) {
+      const [duplicate] = await db.select({ id: events.id }).from(events).where(and(
+        eq(events.organisationId, orgId), eq(events.slug, nextSlug), ne(events.id, existing.id),
+      )).limit(1);
+      if (duplicate) return c.json({ error: "An event with this slug already exists." }, 409);
+    }
+    updates.slug = nextSlug;
+  }
+  if ("venueName" in body) {
+    if (body.venueName !== null && (typeof body.venueName !== "string" || body.venueName.trim().length > 180)) {
+      return c.json({ error: "venueName must be text up to 180 characters or null." }, 400);
+    }
+    updates.venueName = body.venueName === null ? null : (body.venueName.trim() || null);
+  }
+  if ("venueAddress" in body) {
+    if (body.venueAddress !== null && (typeof body.venueAddress !== "string" || body.venueAddress.trim().length > 2000)) {
+      return c.json({ error: "venueAddress must be text up to 2,000 characters or null." }, 400);
+    }
+    updates.venueAddress = body.venueAddress === null ? null : (body.venueAddress.trim() || null);
+  }
+  if ("capacity" in body) {
+    if (body.capacity !== null && (typeof body.capacity !== "number" || !Number.isInteger(body.capacity) || body.capacity < 1)) {
+      return c.json({ error: "Capacity must be a positive whole number or null." }, 400);
+    }
+    updates.capacity = body.capacity;
+  }
   if ("rules" in body) {
-    if (body.rules !== null && typeof body.rules !== "string") return c.json({ error: "Rules must be a string or null." }, 400);
+    if (body.rules !== null && (typeof body.rules !== "string" || body.rules.length > 10000)) {
+      return c.json({ error: "Rules must be text up to 10,000 characters or null." }, 400);
+    }
     updates.rules = body.rules;
   }
   if ("mode" in body) {
@@ -536,15 +629,30 @@ routes.get("/:organisationId/events/:eventId", viewEvents, async (c) => {
 
   if (!event) return c.json({ error: "Event not found in this organisation." }, 404);
 
-  const isManagement = ["owner", "admin", "organiser"].includes(actor.role);
-  if (!isManagement && event.status === "draft") {
+  const hasPerm = c.get("hasPermission");
+  const canManageEvents = hasPerm
+    ? hasPerm("events:create") || hasPerm("events:update")
+    : ["owner", "admin", "organiser"].includes(actor.role);
+  const canManageTournaments = hasPerm
+    ? hasPerm("tournaments:create") || hasPerm("tournaments:update")
+    : ["owner", "admin", "organiser"].includes(actor.role);
+
+  if (!canManageEvents && event.status === "draft") {
     return c.json({ error: "Event not found in this organisation." }, 404);
+  }
+
+  const tournamentConditions = [
+    eq(tournaments.eventId, event.id),
+    eq(tournaments.organisationId, orgId),
+  ];
+  if (!canManageTournaments) {
+    tournamentConditions.push(ne(tournaments.status, "draft"));
   }
 
   const eventTournaments = await db
     .select()
     .from(tournaments)
-    .where(eq(tournaments.eventId, event.id))
+    .where(and(...tournamentConditions))
     .orderBy(desc(tournaments.createdAt));
 
   return c.json({ event, tournaments: eventTournaments });
