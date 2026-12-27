@@ -1863,24 +1863,62 @@ html, body {
 .onyx-badge-purple { background: var(--onyx-purple-bg); color: var(--onyx-purple); border: 1px solid var(--onyx-purple-border); box-shadow: 0 0 12px rgba(168, 85, 247, 0.25), inset 0 1px 0.5px rgba(255, 255, 255, 0.25); }
 .onyx-badge-accent { background: var(--onyx-accent-bg); color: var(--onyx-brand); border: 1px solid var(--onyx-error-border); box-shadow: 0 0 12px rgba(255, 38, 63, 0.25), inset 0 1px 0.5px rgba(255, 255, 255, 0.25); }
 
-/* === TABS (Recessed Liquid Glass Pill Track) =========================== */
+/* === TABS (Luminous Recessed Liquid Glass Pill Track) ================= */
 .onyx-tabs {
   display: flex;
   align-items: center;
   gap: 4px;
-  background: linear-gradient(165deg, rgba(16, 25, 36, 0.52) 0%, rgba(10, 16, 24, 0.40) 100%);
-  backdrop-filter: blur(22px) saturate(190%);
-  -webkit-backdrop-filter: blur(22px) saturate(190%);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: linear-gradient(165deg, rgba(255, 255, 255, 0.07) 0%, rgba(12, 18, 28, 0.34) 100%);
+  backdrop-filter: blur(26px) saturate(210%) brightness(1.04);
+  -webkit-backdrop-filter: blur(26px) saturate(210%) brightness(1.04);
+  border: 1px solid rgba(255, 255, 255, 0.16);
   border-radius: 9999px;
   padding: 5px;
   position: relative;
   overflow-x: auto;
   scrollbar-width: none;
-  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.28),
-              inset 0 -1px 0.5px rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.30),
+              inset 0 -1px 0.5px rgba(255, 255, 255, 0.16);
 }
 .onyx-tabs::-webkit-scrollbar { display: none; }
+
+.onyx-tabs > .onyx-nav-sliding-pill {
+  background: linear-gradient(
+    180deg,
+    rgba(0, 0, 0, 0.18) 0%,
+    rgba(255, 255, 255, 0.07) 58%,
+    rgba(255, 255, 255, 0.14) 100%
+  );
+  backdrop-filter: blur(18px) saturate(200%) brightness(1.08);
+  -webkit-backdrop-filter: blur(18px) saturate(200%) brightness(1.08);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  box-shadow:
+    inset 0 2px 6px rgba(0, 0, 0, 0.32),
+    inset 0 1px 1px rgba(0, 0, 0, 0.20),
+    inset 0 -1px 0.5px rgba(255, 255, 255, 0.28),
+    inset 0 -2px 10px color-mix(in srgb, var(--onyx-accent) 28%, transparent);
+}
+.onyx-tabs > .onyx-nav-sliding-pill::after {
+  background: radial-gradient(
+    ellipse at 50% 100%,
+    color-mix(in srgb, var(--onyx-accent) 44%, rgba(255, 255, 255, 0.52)) 0%,
+    color-mix(in srgb, var(--onyx-accent) 16%, transparent) 55%,
+    transparent 80%
+  );
+}
+[data-appearance="light"] .onyx-tabs > .onyx-nav-sliding-pill {
+  background: linear-gradient(
+    180deg,
+    rgba(15, 23, 42, 0.05) 0%,
+    rgba(255, 255, 255, 0.62) 58%,
+    rgba(255, 255, 255, 0.88) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  box-shadow:
+    inset 0 2px 5px rgba(15, 23, 42, 0.08),
+    inset 0 -1px 0.5px rgba(255, 255, 255, 0.95),
+    inset 0 -2px 8px color-mix(in srgb, var(--onyx-accent) 18%, transparent);
+}
 
 .onyx-tab {
   position: relative;

@@ -31,15 +31,14 @@ export function useAutoSlidingTabs() {
         return;
       }
 
-      const tRect = track.getBoundingClientRect();
-      const aRect = activeTab.getBoundingClientRect();
-      if (aRect.width === 0 || aRect.height === 0) return;
+      const left = activeTab.offsetLeft;
+      const top = activeTab.offsetTop;
+      const width = activeTab.offsetWidth;
+      const height = activeTab.offsetHeight;
+      if (width === 0 || height === 0) return;
 
-      const left = aRect.left - tRect.left + track.scrollLeft;
-      const top = aRect.top - tRect.top + track.scrollTop;
-
-      pill.style.width = `${aRect.width}px`;
-      pill.style.height = `${aRect.height}px`;
+      pill.style.width = `${width}px`;
+      pill.style.height = `${height}px`;
       pill.style.opacity = "1";
       pill.style.transform = `translate3d(${left}px, ${top}px, 0) scale(1)`;
 
