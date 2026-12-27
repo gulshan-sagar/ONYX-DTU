@@ -161,15 +161,16 @@ describe("Task 8 pure helpers (behavioral)", () => {
     });
   });
 
-  it("isValidGamerTag and GAMER_TAG_REGEX enforce ^[a-zA-Z0-9_]{3,24}$", () => {
-    expect(GAMER_TAG_REGEX.source).toBe("^[a-zA-Z0-9_]{3,24}$");
+  it("isValidGamerTag and GAMER_TAG_REGEX allow safe special characters (3-32 chars) and reject unsafe ones", () => {
+    expect(GAMER_TAG_REGEX.source).toBe("^[a-zA-Z0-9_.\\-!@#%/\\\\*$&+~ ]{3,32}$");
     expect(isValidGamerTag("abc")).toBe(true);
     expect(isValidGamerTag("Zenith_DTU_01")).toBe(true);
-    expect(isValidGamerTag("a".repeat(24))).toBe(true);
+    expect(isValidGamerTag("Am the OWNER!@#%-/\\*")).toBe(true);
+    expect(isValidGamerTag("a".repeat(32))).toBe(true);
     expect(isValidGamerTag("ab")).toBe(false);
-    expect(isValidGamerTag("a".repeat(25))).toBe(false);
-    expect(isValidGamerTag("bad-tag")).toBe(false);
-    expect(isValidGamerTag("bad tag")).toBe(false);
+    expect(isValidGamerTag("a".repeat(33))).toBe(false);
+    expect(isValidGamerTag("bad<tag>")).toBe(false);
+    expect(isValidGamerTag("bad;tag")).toBe(false);
     expect(isValidGamerTag("")).toBe(false);
   });
 

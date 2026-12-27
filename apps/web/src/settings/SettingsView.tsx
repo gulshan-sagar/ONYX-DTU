@@ -50,7 +50,7 @@ import {
 } from "../contact/organizersStore";
 import { hasPermission, normalizeRole } from "../auth/permissions";
 
-export const GAMER_TAG_REGEX = /^[a-zA-Z0-9_]{3,24}$/;
+export const GAMER_TAG_REGEX = /^[a-zA-Z0-9_.\-!@#%/\\*$&+~ ]{3,32}$/;
 
 export function isValidGamerTag(value: string): boolean {
   return GAMER_TAG_REGEX.test(value);
@@ -469,9 +469,9 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
     loadData();
   }, [organisationId]);
 
-  // Clean username input (lowercase alphanumeric and underscore)
+  // Clean username input (allow letters, numbers, spaces, and safe special symbols)
   const handleUsernameChange = (val: string) => {
-    const cleaned = val.toLowerCase().replace(/[^a-z0-9_]/g, "").slice(0, 24);
+    const cleaned = val.replace(/[^a-zA-Z0-9_.\-!@#%/\\*$&+~ ]/g, "").slice(0, 32);
     setGamerTag(cleaned);
   };
 
@@ -992,12 +992,12 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
                           }`}
                           style={{ color: usernameValid ? "var(--onyx-success)" : "var(--onyx-warning)" }}
                         >
-                          {usernameValid ? "✓ Format Valid" : "3-24 chars (a-z, 0-9, _)"}
+                          {usernameValid ? "✓ Format Valid" : "3-32 chars (letters, 0-9, _ - ! @ # % / \\ *)"}
                         </span>
                       </div>
                       <div className="relative">
                         <span
-                          className="absolute left-3 top-2.5 font-mono text-xs"
+                          className="absolute left-3 top-1/2 -translate-y-1/2 font-mono text-xs pointer-events-none"
                           style={{ color: "var(--onyx-text-muted)" }}
                         >
                           @
@@ -1005,7 +1005,7 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
                         <input
                           type="text"
                           required
-                          maxLength={24}
+                          maxLength={32}
                           value={gamerTag}
                           onChange={(e) => handleUsernameChange(e.target.value)}
                           placeholder="username"
