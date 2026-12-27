@@ -289,6 +289,7 @@ export function EventsView({ organisationId, apiUrl, userRole, onNavigateToTourn
   // Prize Pool States
   const [prizeData, setPrizeData] = useState<EventPrizePoolData>(DEFAULT_PRIZE_POOL);
   const [prizeModalOpen, setPrizeModalOpen] = useState(false);
+  const [mobileDetailsOpen, setMobileDetailsOpen] = useState(false);
   const [lightboxImage, setLightboxImage] = useState<string | null>(null);
   const [isSavingPrize, setIsSavingPrize] = useState(false);
 
@@ -466,6 +467,15 @@ const FALLBACK_DEFAULT_EVENTS: Event[] = [
       setPrizeData(data);
     }
   }, [selectedEvent?.id, selectedEvent?.rules]);
+
+  useEffect(() => {
+    if (!mobileDetailsOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMobileDetailsOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [mobileDetailsOpen]);
 
   const handleOpenPrizeModal = () => {
     if (!canEditPrize) return;
@@ -861,7 +871,12 @@ const FALLBACK_DEFAULT_EVENTS: Event[] = [
               return (
                 <div
                   key={evt.id}
-                  onClick={() => setSelectedEvent(evt)}
+                  onClick={() => {
+                    setSelectedEvent(evt);
+                    if (typeof window !== "undefined" && window.innerWidth < 1024) {
+                      setMobileDetailsOpen(true);
+                    }
+                  }}
                   className="onyx-card onyx-card-interactive onyx-living-bulge cursor-pointer transition-all text-left relative overflow-hidden"
                   style={{
                     borderColor: active ? "var(--onyx-accent)" : "var(--onyx-border)",
@@ -938,10 +953,46 @@ const FALLBACK_DEFAULT_EVENTS: Event[] = [
           </div>
         </div>
 
-        {/* Right Column: Selected Event Details & Registration Area */}
-        <div className="lg:col-span-2 space-y-4">
+        {/* Right Column: Selected Event Details & Registration Area (Desktop inline; Mobile opens as dialog) */}
+        <div
+          className={
+            mobileDetailsOpen && selectedEvent
+              ? "fixed inset-0 z-50 lg:static lg:z-auto lg:col-span-2 bg-black/75 backdrop-blur-md lg:bg-transparent lg:backdrop-blur-none p-3 sm:p-5 lg:p-0 overflow-y-auto lg:overflow-visible flex lg:block items-start justify-center"
+              : "hidden lg:block lg:col-span-2 space-y-4"
+          }
+          onClick={(e) => {
+            if (mobileDetailsOpen && e.target === e.currentTarget) {
+              setMobileDetailsOpen(false);
+            }
+          }}
+        >
           {selectedEvent ? (
-            <div className="space-y-5">
+            <div
+              className={
+                mobileDetailsOpen
+                  ? "w-full max-w-2xl lg:max-w-none space-y-5 my-auto lg:my-0 pb-20 lg:pb-0"
+                  : "space-y-5"
+              }
+              role={mobileDetailsOpen ? "dialog" : undefined}
+              aria-modal={mobileDetailsOpen ? "true" : undefined}
+              aria-label={mobileDetailsOpen ? `Event details: ${selectedEvent.name}` : undefined}
+            >
+              {/* Mobile Dialog Close Header */}
+              {mobileDetailsOpen && (
+                <div className="lg:hidden sticky top-0 z-10 flex items-center justify-between px-4 py-3 rounded-2xl bg-[var(--onyx-bg-elevated)] border border-[var(--onyx-border)] shadow-lg">
+                  <span className="text-xs font-bold uppercase tracking-wider text-[var(--onyx-accent)] truncate pr-2">
+                    Event Details
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setMobileDetailsOpen(false)}
+                    className="onyx-icon-btn shrink-0"
+                    aria-label="Close event details"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+              )}
               {/* Event Hero Card */}
               <div
                 className="onyx-card rounded-2xl p-6"
