@@ -54,7 +54,64 @@ export function AnnouncementsBanner({
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [currentIdx, setCurrentIdx] = useState(0);
   const [modalOpen, setModalOpen] = useState(false);
-  const [dismissedIds, setDismissedIds] = useState<string[]>([]);
+  const dismissedStorageKey = organisationId
+    ? `onyx_announcements_dismissed_${organisationId}`
+    : "";
+  const bannerHiddenStorageKey = organisationId
+    ? `onyx_announcements_hidden_${organisationId}`
+    : "";
+
+  const [dismissedIds, setDismissedIds] = useState<string[]>(() => {
+    if (!organisationId || typeof window === "undefined") return [];
+    try {
+      const raw = localStorage.getItem(`onyx_announcements_dismissed_${organisationId}`);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  });
+  const [bannerHidden, setBannerHidden] = useState<boolean>(() => {
+    if (!organisationId || typeof window === "undefined") return false;
+    try {
+      return localStorage.getItem(`onyx_announcements_hidden_${organisationId}`) === "true";
+    } catch {
+      return false;
+    }
+  });
+
+  useEffect(() => {
+    if (!organisationId || typeof window === "undefined") {
+      setDismissedIds([]);
+      setBannerHidden(false);
+      return;
+    }
+    try {
+      const raw = localStorage.getItem(dismissedStorageKey);
+      const parsed = raw ? JSON.parse(raw) : [];
+      setDismissedIds(Array.isArray(parsed) ? parsed : []);
+      setBannerHidden(localStorage.getItem(bannerHiddenStorageKey) === "true");
+    } catch {
+      setDismissedIds([]);
+      setBannerHidden(false);
+    }
+  }, [organisationId, dismissedStorageKey, bannerHiddenStorageKey]);
+
+  const handleDismissBanner = () => {
+    const allIds = Array.from(new Set([...dismissedIds, ...announcements.map((a) => a.id)]));
+    setDismissedIds(allIds);
+    setBannerHidden(true);
+    try {
+      if (dismissedStorageKey) {
+        localStorage.setItem(dismissedStorageKey, JSON.stringify(allIds));
+      }
+      if (bannerHiddenStorageKey) {
+        localStorage.setItem(bannerHiddenStorageKey, "true");
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  };
 
   // Create form
   const [title, setTitle] = useState("");
@@ -101,6 +158,20 @@ export function AnnouncementsBanner({
 
   const activeAnnouncements = announcements.filter((a) => !dismissedIds.includes(a.id));
 
+  // If a brand-new announcement arrives, automatically unhide the banner
+  useEffect(() => {
+    if (activeAnnouncements.length > 0 && bannerHidden) {
+      setBannerHidden(false);
+      try {
+        if (bannerHiddenStorageKey) {
+          localStorage.removeItem(bannerHiddenStorageKey);
+        }
+      } catch {
+        // Ignore storage errors
+      }
+    }
+  }, [activeAnnouncements.length, bannerHidden, bannerHiddenStorageKey]);
+
   // Cycle through active announcements
   useEffect(() => {
     if (activeAnnouncements.length <= 1) return;
@@ -146,7 +217,7 @@ export function AnnouncementsBanner({
     }
   };
 
-  if (activeAnnouncements.length === 0 && !modalOpen && !canCreate) {
+  if (activeAnnouncements.length === 0 && !modalOpen && (!canCreate || bannerHidden)) {
     return null;
   }
 
@@ -154,7 +225,7 @@ export function AnnouncementsBanner({
 
   return (
     <>
-      {(activeAnnouncements.length > 0 || canCreate) && (
+      {(activeAnnouncements.length > 0 || (canCreate && !bannerHidden)) && (
         <div className="onyx-announcements-bar bg-[var(--onyx-bg-surface)] border-b border-[var(--onyx-border)] px-4 py-2 flex items-center justify-between text-xs gap-3">
           <div className="flex items-center gap-2.5 flex-1 min-w-0">
             <div className="flex items-center gap-1.5 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-[var(--onyx-accent-bg)] text-[var(--onyx-accent)] border border-[rgba(255,38,63,0.25)] shrink-0">
@@ -200,15 +271,15 @@ export function AnnouncementsBanner({
               </button>
             )}
 
-            {currentItem && (
-              <button
-                onClick={() => setDismissedIds((prev) => [...prev, currentItem.id])}
-                className="text-[var(--onyx-text-tertiary)] hover:text-[var(--onyx-text-primary)] p-0.5"
-                title="Dismiss announcement"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={handleDismissBanner}
+              className="text-[var(--onyx-text-tertiary)] hover:text-[var(--onyx-text-primary)] p-1 rounded transition bg-transparent border-0 cursor-pointer shrink-0"
+              title="Dismiss live alert banner"
+              aria-label="Dismiss live alert banner"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
           </div>
         </div>
       )}
