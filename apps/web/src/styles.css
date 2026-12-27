@@ -1303,9 +1303,7 @@ footer span:first-child,
 .profile-popover,
 .org-popover,
 .notification-popover,
-.top-popover,
-.onyx-search-dialog-panel,
-.onyx-search-popover {
+.top-popover {
   background: linear-gradient(
     165deg,
     rgba(255, 255, 255, 0.10) 0%,
@@ -1322,6 +1320,27 @@ footer span:first-child,
     inset 0 1.5px 1px rgba(255, 255, 255, 0.32),
     inset 0 -1px 0.5px rgba(255, 255, 255, 0.14),
     inset 0 -2px 8px color-mix(in srgb, var(--onyx-accent) 10%, transparent) !important;
+  color: var(--onyx-text-primary);
+}
+
+.onyx-search-dialog-panel,
+.onyx-search-popover {
+  background: linear-gradient(
+    180deg,
+    rgba(0, 0, 0, 0.24) 0%,
+    rgba(16, 25, 36, 0.36) 55%,
+    rgba(255, 255, 255, 0.08) 100%
+  ) !important;
+  border: 1px solid rgba(255, 255, 255, 0.20) !important;
+  border-radius: 24px !important;
+  backdrop-filter: blur(28px) saturate(190%) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(190%) !important;
+  box-shadow:
+    0 24px 60px -12px rgba(0, 0, 0, 0.58),
+    inset 0 2px 6px rgba(0, 0, 0, 0.32),
+    inset 0 1px 1px rgba(0, 0, 0, 0.20),
+    inset 0 -1px 0.5px rgba(255, 255, 255, 0.18),
+    inset 0 -2px 10px color-mix(in srgb, var(--onyx-accent) 18%, transparent) !important;
   color: var(--onyx-text-primary);
 }
 
