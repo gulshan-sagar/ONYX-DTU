@@ -1278,15 +1278,22 @@ html, body {
 
 /* === CARDS & SURFACES ================================================== */
 .onyx-card {
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: linear-gradient(165deg, rgba(16, 25, 36, 0.52) 0%, rgba(10, 16, 24, 0.40) 100%);
-  backdrop-filter: blur(24px) saturate(190%);
-  -webkit-backdrop-filter: blur(24px) saturate(190%);
-  border-radius: 22px;
+  border: 1px solid rgba(255, 255, 255, 0.20);
+  background: linear-gradient(
+    180deg,
+    rgba(0, 0, 0, 0.24) 0%,
+    rgba(16, 25, 36, 0.36) 55%,
+    rgba(255, 255, 255, 0.08) 100%
+  );
+  backdrop-filter: blur(28px) saturate(190%);
+  -webkit-backdrop-filter: blur(28px) saturate(190%);
+  border-radius: 24px;
   padding: var(--onyx-space-6);
-  box-shadow: 0 12px 32px -10px rgba(0, 0, 0, 0.48),
-              inset 0 1px 0.5px rgba(255, 255, 255, 0.18),
-              inset 0 -1px 1px rgba(0, 0, 0, 0.28);
+  box-shadow: 0 20px 48px -12px rgba(0, 0, 0, 0.52),
+              inset 0 2px 6px rgba(0, 0, 0, 0.32),
+              inset 0 1px 1px rgba(0, 0, 0, 0.20),
+              inset 0 -1px 0.5px rgba(255, 255, 255, 0.18),
+              inset 0 -2px 10px color-mix(in srgb, var(--onyx-accent) 16%, transparent);
   transition: transform var(--onyx-duration-normal) var(--onyx-ease-spring),
               box-shadow var(--onyx-duration-normal) var(--onyx-ease-spring),
               border-color var(--onyx-duration-fast) var(--onyx-ease-default);
@@ -1415,11 +1422,16 @@ html, body {
 }
 
 .onyx-stat-card-spatial {
-  background: linear-gradient(165deg, rgba(16, 25, 36, 0.52) 0%, rgba(10, 16, 24, 0.40) 100%);
-  backdrop-filter: blur(24px) saturate(190%);
-  -webkit-backdrop-filter: blur(24px) saturate(190%);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 20px;
+  background: linear-gradient(
+    180deg,
+    rgba(0, 0, 0, 0.24) 0%,
+    rgba(16, 25, 36, 0.36) 55%,
+    rgba(255, 255, 255, 0.08) 100%
+  );
+  backdrop-filter: blur(28px) saturate(190%);
+  -webkit-backdrop-filter: blur(28px) saturate(190%);
+  border: 1px solid rgba(255, 255, 255, 0.20);
+  border-radius: 22px;
   padding: 18px 20px;
   display: flex;
   align-items: center;
@@ -1427,9 +1439,11 @@ html, body {
   cursor: pointer;
   position: relative;
   overflow: hidden;
-  box-shadow: 0 12px 30px -8px rgba(0, 0, 0, 0.46),
-              inset 0 1px 0.5px rgba(255, 255, 255, 0.18),
-              inset 0 -1px 1px rgba(0, 0, 0, 0.28);
+  box-shadow: 0 16px 38px -12px rgba(0, 0, 0, 0.52),
+              inset 0 2px 6px rgba(0, 0, 0, 0.32),
+              inset 0 1px 1px rgba(0, 0, 0, 0.20),
+              inset 0 -1px 0.5px rgba(255, 255, 255, 0.18),
+              inset 0 -2px 10px color-mix(in srgb, var(--onyx-accent) 14%, transparent);
   transition: transform var(--onyx-duration-normal) var(--onyx-ease-spring),
               box-shadow var(--onyx-duration-normal) var(--onyx-ease-spring),
               border-color var(--onyx-duration-fast) var(--onyx-ease-default);
@@ -1503,15 +1517,21 @@ html, body {
 /* === FEATURED TOURNAMENT CARD ========================================== */
 .onyx-featured-banner {
   position: relative;
-  border-radius: 20px;
-  background: linear-gradient(165deg, rgba(18, 28, 42, 0.58) 0%, rgba(11, 18, 28, 0.44) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  box-shadow: 0 20px 52px -8px rgba(0, 0, 0, 0.65),
-              0 0 32px var(--theme-glow, rgba(255, 38, 63, 0.20)),
-              inset 0 1.5px 1.5px rgba(255, 255, 255, 0.28),
-              inset 0 -1.5px 2px rgba(0, 0, 0, 0.45);
-  backdrop-filter: blur(24px) saturate(190%);
-  -webkit-backdrop-filter: blur(24px) saturate(190%);
+  border-radius: 24px;
+  background: linear-gradient(
+    180deg,
+    rgba(0, 0, 0, 0.24) 0%,
+    rgba(16, 25, 36, 0.36) 55%,
+    rgba(255, 255, 255, 0.08) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.20);
+  box-shadow: 0 20px 48px -12px rgba(0, 0, 0, 0.56),
+              inset 0 2px 6px rgba(0, 0, 0, 0.32),
+              inset 0 1px 1px rgba(0, 0, 0, 0.20),
+              inset 0 -1px 0.5px rgba(255, 255, 255, 0.18),
+              inset 0 -2px 10px color-mix(in srgb, var(--onyx-accent) 18%, transparent);
+  backdrop-filter: blur(28px) saturate(190%);
+  -webkit-backdrop-filter: blur(28px) saturate(190%);
   overflow: hidden;
   padding: 26px 30px;
 }
@@ -1577,64 +1597,63 @@ html, body {
 }
 
 .onyx-action-tile-red {
-  background: linear-gradient(135deg, rgba(255, 38, 63, 0.20) 0%, rgba(255, 38, 63, 0.06) 100%);
-  border-color: rgba(255, 38, 63, 0.35);
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.18) 0%, rgba(255, 38, 63, 0.10) 60%, rgba(255, 38, 63, 0.22) 100%);
+  border-color: rgba(255, 38, 63, 0.42);
   color: #FF263F;
-  box-shadow: 0 8px 24px -2px rgba(255, 38, 63, 0.24),
-              0 0 18px rgba(255, 38, 63, 0.20),
-              inset 0 1.5px 1px rgba(255, 255, 255, 0.30),
-              inset 0 -1px 1px rgba(0, 0, 0, 0.35);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.28),
+              inset 0 -1px 0.5px rgba(255, 255, 255, 0.22),
+              inset 0 -2px 10px rgba(255, 38, 63, 0.30);
 }
 .onyx-action-tile-red:hover {
   border-color: #FF263F;
-  box-shadow: 0 14px 34px -2px rgba(255, 38, 63, 0.42),
-              0 0 28px rgba(255, 38, 63, 0.36),
-              inset 0 1.5px 1.5px rgba(255, 255, 255, 0.40);
-  transform: translateY(-3px);
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.22),
+              inset 0 -1px 0.5px rgba(255, 255, 255, 0.30),
+              inset 0 -2px 12px rgba(255, 38, 63, 0.42),
+              0 0 18px rgba(255, 38, 63, 0.24);
+  transform: translateY(-2px);
 }
 
 .onyx-action-tile-purple {
-  background: linear-gradient(135deg, rgba(168, 85, 247, 0.20) 0%, rgba(168, 85, 247, 0.06) 100%);
-  border-color: rgba(168, 85, 247, 0.35);
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.18) 0%, rgba(168, 85, 247, 0.10) 60%, rgba(168, 85, 247, 0.22) 100%);
+  border-color: rgba(168, 85, 247, 0.42);
   color: #A855F7;
-  box-shadow: 0 8px 24px -2px rgba(168, 85, 247, 0.24),
-              0 0 18px rgba(168, 85, 247, 0.20),
-              inset 0 1.5px 1px rgba(255, 255, 255, 0.30),
-              inset 0 -1px 1px rgba(0, 0, 0, 0.35);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.28),
+              inset 0 -1px 0.5px rgba(255, 255, 255, 0.22),
+              inset 0 -2px 10px rgba(168, 85, 247, 0.30);
 }
 .onyx-action-tile-purple:hover {
   border-color: #A855F7;
-  box-shadow: 0 14px 34px -2px rgba(168, 85, 247, 0.42),
-              0 0 28px rgba(168, 85, 247, 0.36),
-              inset 0 1.5px 1.5px rgba(255, 255, 255, 0.40);
-  transform: translateY(-3px);
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.22),
+              inset 0 -1px 0.5px rgba(255, 255, 255, 0.30),
+              inset 0 -2px 12px rgba(168, 85, 247, 0.42),
+              0 0 18px rgba(168, 85, 247, 0.24);
+  transform: translateY(-2px);
 }
 
 .onyx-action-tile-emerald {
-  background: linear-gradient(135deg, rgba(0, 214, 154, 0.20) 0%, rgba(0, 214, 154, 0.06) 100%);
-  border-color: rgba(0, 214, 154, 0.35);
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.18) 0%, rgba(0, 214, 154, 0.10) 60%, rgba(0, 214, 154, 0.22) 100%);
+  border-color: rgba(0, 214, 154, 0.42);
   color: #00D69A;
-  box-shadow: 0 8px 24px -2px rgba(0, 214, 154, 0.24),
-              0 0 18px rgba(0, 214, 154, 0.20),
-              inset 0 1.5px 1px rgba(255, 255, 255, 0.30),
-              inset 0 -1px 1px rgba(0, 0, 0, 0.35);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.28),
+              inset 0 -1px 0.5px rgba(255, 255, 255, 0.22),
+              inset 0 -2px 10px rgba(0, 214, 154, 0.30);
 }
 .onyx-action-tile-emerald:hover {
   border-color: #00D69A;
-  box-shadow: 0 14px 34px -2px rgba(0, 214, 154, 0.42),
-              0 0 28px rgba(0, 214, 154, 0.36),
-              inset 0 1.5px 1.5px rgba(255, 255, 255, 0.40);
-  transform: translateY(-3px);
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.22),
+              inset 0 -1px 0.5px rgba(255, 255, 255, 0.30),
+              inset 0 -2px 12px rgba(0, 214, 154, 0.42),
+              0 0 18px rgba(0, 214, 154, 0.24);
+  transform: translateY(-2px);
 }
 
 .onyx-action-tile-amber {
-  background: linear-gradient(135deg, rgba(245, 166, 35, 0.20) 0%, rgba(245, 166, 35, 0.06) 100%);
-  border-color: rgba(245, 166, 35, 0.35);
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.18) 0%, rgba(245, 166, 35, 0.10) 60%, rgba(245, 166, 35, 0.22) 100%);
+  border-color: rgba(245, 166, 35, 0.42);
   color: #F5A623;
-  box-shadow: 0 8px 24px -2px rgba(245, 166, 35, 0.24),
-              0 0 18px rgba(245, 166, 35, 0.20),
-              inset 0 1.5px 1px rgba(255, 255, 255, 0.30),
-              inset 0 -1px 1px rgba(0, 0, 0, 0.35);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.28),
+              inset 0 -1px 0.5px rgba(255, 255, 255, 0.22),
+              inset 0 -2px 10px rgba(245, 166, 35, 0.30);
 }
 .onyx-action-tile-amber:hover {
   border-color: #F5A623;
@@ -1714,12 +1733,20 @@ html, body {
 .onyx-module-card,
 .onyx-recent-card,
 .onyx-upcoming-card {
-  border-radius: 18px;
-  background: var(--onyx-bg-surface);
-  backdrop-filter: blur(24px) saturate(190%);
-  -webkit-backdrop-filter: blur(24px) saturate(190%);
-  border: 1px solid var(--onyx-border);
-  box-shadow: var(--onyx-shadow-card);
+  border-radius: 22px;
+  background: linear-gradient(
+    180deg,
+    rgba(0, 0, 0, 0.24) 0%,
+    rgba(16, 25, 36, 0.36) 55%,
+    rgba(255, 255, 255, 0.08) 100%
+  );
+  backdrop-filter: blur(28px) saturate(190%);
+  -webkit-backdrop-filter: blur(28px) saturate(190%);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 16px 38px -12px rgba(0, 0, 0, 0.50),
+              inset 0 2px 6px rgba(0, 0, 0, 0.30),
+              inset 0 -1px 0.5px rgba(255, 255, 255, 0.16),
+              inset 0 -2px 8px color-mix(in srgb, var(--onyx-accent) 14%, transparent);
   cursor: pointer;
   transition: transform var(--onyx-duration-normal) var(--onyx-ease-spring),
               box-shadow var(--onyx-duration-normal) var(--onyx-ease-spring),
