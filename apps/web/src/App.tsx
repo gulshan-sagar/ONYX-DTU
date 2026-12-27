@@ -1037,25 +1037,6 @@ function App() {
               </button>
             )}
 
-            {/* Mobile Search Icon (expands animated search bar below topbar) */}
-            <div className="relative md:hidden" ref={mobileSearchRef}>
-              <button
-                type="button"
-                className={`onyx-icon-btn transition-transform duration-200 ${searchOpen ? "active scale-95" : ""}`}
-                aria-label="Search workspace"
-                title="Search workspace"
-                onClick={() => {
-                  soundFX.playClick();
-                  setSearchOpen((v) => !v);
-                  setMobileMoreOpen(false);
-                  setNotificationsOpen(false);
-                  setProfileMenuOpen(false);
-                }}
-              >
-                {searchOpen ? <X size={15} /> : <Search size={15} />}
-              </button>
-            </div>
-
             {/* Contact Directorate Button (desktop only) */}
             <button
               type="button"
@@ -1310,6 +1291,22 @@ function App() {
           </div>
         </header>
 
+        {/* Mobile inline centered search box symmetrically above Command Centre */}
+        <div ref={mobileSearchPanelRef} className="md:hidden px-3 pt-2 pb-1 max-w-md mx-auto w-full">
+          <GlobalSearch
+            organisationId={currentOrgId}
+            apiUrl={apiUrl}
+            searchOpen={searchOpen}
+            onClose={() => setSearchOpen(false)}
+            onOpen={() => setSearchOpen(true)}
+            onSelectEvent={handleSelectEvent}
+            onSelectTournament={handleSelectTournament}
+            onSelectPlayer={handleSelectPlayer}
+            onNavigatePage={(p) => navigate(p as PageKey)}
+            dynamicNavItems={dynamicNavItems}
+          />
+        </div>
+
         {/* Global Live Ticker on Overview only or when needed */}
         {page === "Overview" && currentOrgId && (
           <AnnouncementsBanner
@@ -1318,24 +1315,6 @@ function App() {
             userRole={effectiveRole}
             permissionContext={permissionContext}
           />
-        )}
-
-        {searchOpen && (
-          <div ref={mobileSearchPanelRef} className="md:hidden fixed inset-x-2 top-16 z-50">
-            <GlobalSearch
-              organisationId={currentOrgId}
-              apiUrl={apiUrl}
-              searchOpen={true}
-              onClose={() => setSearchOpen(false)}
-              onOpen={() => setSearchOpen(true)}
-              onSelectEvent={handleSelectEvent}
-              onSelectTournament={handleSelectTournament}
-              onSelectPlayer={handleSelectPlayer}
-              onNavigatePage={(p) => navigate(p as PageKey)}
-              dynamicNavItems={dynamicNavItems}
-              isMobile={true}
-            />
-          </div>
         )}
 
         {notificationsOpen && (
