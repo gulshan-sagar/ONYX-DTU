@@ -975,7 +975,7 @@ function App() {
           {/* Section 7.1 Navigation Groups in Inset Scroll Container */}
           <div
             ref={sidebarNavScrollRef}
-            className="onyx-sidebar-nav-scroll relative flex-1 overflow-y-auto overflow-x-hidden my-1 pr-1 onyx-tactile-scroll"
+            className="onyx-sidebar-nav-scroll relative flex-1 overflow-y-auto overflow-x-hidden my-1 onyx-tactile-scroll"
           >
             {/* Shared Sliding 3D Liquid Glass Pill Indicator */}
             <div
