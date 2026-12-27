@@ -1583,13 +1583,14 @@ const FALLBACK_DEFAULT_EVENTS: Event[] = [
           document.body,
         )}
 
-      {/* Modal: Create Event */}
-      {createModalOpen && (
-        <div
-          className="onyx-modal-backdrop"
-          onClick={(e) => e.target === e.currentTarget && setCreateModalOpen(false)}
-        >
-          <div className="onyx-modal onyx-modal-panel">
+      {/* Modal: Create Event (portaled to document.body so viewport blur isn't trapped by page transforms) */}
+      {createModalOpen &&
+        createPortal(
+          <div
+            className="onyx-modal-backdrop"
+            onClick={(e) => e.target === e.currentTarget && setCreateModalOpen(false)}
+          >
+            <div className="onyx-modal onyx-modal-panel">
             <div
               className="flex items-center justify-between pb-3.5 mb-4"
               style={{ borderBottom: "1px solid var(--onyx-border)" }}
@@ -1722,16 +1723,19 @@ const FALLBACK_DEFAULT_EVENTS: Event[] = [
               </div>
             </form>
           </div>
-        </div>
-      )}
+          </div>,
+          document.body,
+        )}
 
-      {/* Modal: Edit Draft Event */}
-      {editModalOpen && selectedEvent && (
-        <div
-          className="onyx-modal-backdrop"
-          onClick={(e) => e.target === e.currentTarget && setEditModalOpen(false)}
-        >
-          <div className="onyx-modal onyx-modal-panel">
+      {/* Modal: Edit Draft Event (portaled to document.body so viewport blur isn't trapped by page transforms) */}
+      {editModalOpen &&
+        selectedEvent &&
+        createPortal(
+          <div
+            className="onyx-modal-backdrop"
+            onClick={(e) => e.target === e.currentTarget && setEditModalOpen(false)}
+          >
+            <div className="onyx-modal onyx-modal-panel">
             <div
               className="flex items-center justify-between pb-3.5 mb-4"
               style={{ borderBottom: "1px solid var(--onyx-border)" }}
@@ -1824,16 +1828,18 @@ const FALLBACK_DEFAULT_EVENTS: Event[] = [
               </div>
             </form>
           </div>
-        </div>
-      )}
+          </div>,
+          document.body,
+        )}
 
-      {/* Modal: Register for Tournament */}
-      {registeringTournament && (
-        <div
-          className="onyx-modal-backdrop"
-          onClick={(e) => e.target === e.currentTarget && setRegisteringTournament(null)}
-        >
-          <div className="onyx-modal onyx-modal-compact onyx-modal-panel">
+      {/* Modal: Register for Tournament (portaled to document.body so viewport blur isn't trapped by page transforms) */}
+      {registeringTournament &&
+        createPortal(
+          <div
+            className="onyx-modal-backdrop"
+            onClick={(e) => e.target === e.currentTarget && setRegisteringTournament(null)}
+          >
+            <div className="onyx-modal onyx-modal-compact onyx-modal-panel">
             <div
               className="flex items-center justify-between pb-3.5 mb-4"
               style={{ borderBottom: "1px solid var(--onyx-border)" }}
@@ -1941,8 +1947,9 @@ const FALLBACK_DEFAULT_EVENTS: Event[] = [
               </button>
             </div>
           </div>
-        </div>
-      )}
+          </div>,
+          document.body,
+        )}
 
       {/* Owner & Admin Only: Edit Prize Pool & Reward Games Modal (portaled to body for viewport centering) */}
       {prizeModalOpen &&
