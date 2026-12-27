@@ -75,6 +75,7 @@ export function AnnouncementsBanner({
   };
 
   const loadAnnouncements = async () => {
+    if (!organisationId) return;
     try {
       const res = await api("/announcements");
       setAnnouncements(res.announcements || []);
@@ -84,6 +85,10 @@ export function AnnouncementsBanner({
   };
 
   useEffect(() => {
+    if (!organisationId) {
+      setAnnouncements([]);
+      return;
+    }
     loadAnnouncements();
     const interval = setInterval(() => {
       if (typeof document !== "undefined" && !shouldPollAnnouncements(document.hidden)) {
