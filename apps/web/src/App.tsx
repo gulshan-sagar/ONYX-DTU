@@ -2353,16 +2353,18 @@ function OverviewPage({
     <div className="space-y-6">
       {/* 1. HERO SECTION: ADAPTIVE SPATIAL COMMAND CENTRE / PLAYER ARENA */}
       <section className="onyx-hero-card">
-        {/* Contextual Hero Artwork / DTU Clocktower / Ambient Spatial Background */}
-        <div className="onyx-hero-visual-area">
-          <img
-            src={config.bgImage || "/assets/themes/theme-default.jpg"}
-            alt={config.name || "ONYX Esports Command Centre"}
-            className="w-full h-full object-cover"
-            loading="lazy"
-            decoding="async"
-          />
-        </div>
+        {/* Contextual Hero Artwork (hidden on default theme where animated SpatialHeroEmblem is shown) */}
+        {config.bgImage && !config.bgImage.includes("theme-default") && (
+          <div className="onyx-hero-visual-area">
+            <img
+              src={config.bgImage}
+              alt={config.name || "ONYX Esports Command Centre"}
+              className="w-full h-full object-cover"
+              loading="lazy"
+              decoding="async"
+            />
+          </div>
+        )}
 
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
           <div className="max-w-2xl space-y-3">
