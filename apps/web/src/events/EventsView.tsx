@@ -778,23 +778,18 @@ const FALLBACK_DEFAULT_EVENTS: Event[] = [
   const awardsInfo = deriveAwardsRecognition(prizeData);
 
   const renderEventDetailsBody = (event: Event, isMobileModal: boolean) => {
-    const softBorder = isMobileModal ? "1px solid transparent" : "1px solid var(--onyx-border)";
-    const softDivider = isMobileModal ? "1px solid rgba(148, 163, 184, 0.12)" : "1px solid var(--onyx-border)";
+    const glassWellBg = "color-mix(in srgb, var(--onyx-text-primary) 4%, transparent)";
+    const softBorder = isMobileModal
+      ? "1px solid transparent"
+      : "1px solid color-mix(in srgb, var(--onyx-text-primary) 10%, transparent)";
+    const softDivider = "1px solid color-mix(in srgb, var(--onyx-text-primary) 10%, transparent)";
+    const recessedShadow = "inset 0 1.5px 4px rgba(0, 0, 0, 0.14)";
 
     return (
       <div className="space-y-5">
         {/* Event Hero Card */}
         <div
-          className={isMobileModal ? "space-y-4" : "onyx-card rounded-2xl p-6"}
-          style={
-            isMobileModal
-              ? undefined
-              : {
-                  background: "var(--onyx-bg-surface)",
-                  border: "1px solid var(--onyx-border)",
-                  boxShadow: "var(--onyx-shadow-card)",
-                }
-          }
+          className={isMobileModal ? "space-y-4" : "onyx-card p-6"}
         >
           <div
             className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4"
@@ -869,10 +864,11 @@ const FALLBACK_DEFAULT_EVENTS: Event[] = [
           {/* Spatial Grid Stat Tiles */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
             <div
-              className="p-3 rounded-xl"
+              className="p-3 rounded-2xl"
               style={{
-                background: "var(--onyx-bg-elevated)",
+                background: glassWellBg,
                 border: softBorder,
+                boxShadow: recessedShadow,
               }}
             >
               <span
@@ -887,10 +883,11 @@ const FALLBACK_DEFAULT_EVENTS: Event[] = [
             </div>
 
             <div
-              className="p-3 rounded-xl"
+              className="p-3 rounded-2xl"
               style={{
-                background: "var(--onyx-bg-elevated)",
+                background: glassWellBg,
                 border: softBorder,
+                boxShadow: recessedShadow,
               }}
             >
               <span
@@ -908,10 +905,11 @@ const FALLBACK_DEFAULT_EVENTS: Event[] = [
             </div>
 
             <div
-              className="p-3 rounded-xl"
+              className="p-3 rounded-2xl"
               style={{
-                background: "var(--onyx-bg-elevated)",
+                background: glassWellBg,
                 border: softBorder,
+                boxShadow: recessedShadow,
               }}
             >
               <span
@@ -929,10 +927,11 @@ const FALLBACK_DEFAULT_EVENTS: Event[] = [
             </div>
 
             <div
-              className="p-3 rounded-xl"
+              className="p-3 rounded-2xl"
               style={{
-                background: "var(--onyx-bg-elevated)",
+                background: glassWellBg,
                 border: softBorder,
+                boxShadow: recessedShadow,
               }}
             >
               <span
@@ -953,10 +952,11 @@ const FALLBACK_DEFAULT_EVENTS: Event[] = [
           {/* Event Description */}
           {event.description && (
             <div
-              className="p-3.5 rounded-xl text-xs leading-relaxed"
+              className="p-3.5 rounded-2xl text-xs leading-relaxed"
               style={{
-                background: "var(--onyx-bg-elevated)",
+                background: glassWellBg,
                 border: softBorder,
+                boxShadow: recessedShadow,
                 color: "var(--onyx-text-secondary)",
               }}
             >
@@ -974,9 +974,11 @@ const FALLBACK_DEFAULT_EVENTS: Event[] = [
           <div
             className="p-4 sm:p-5 rounded-2xl flex flex-col gap-4 text-xs transition-all relative overflow-hidden"
             style={{
-              background: "var(--onyx-bg-elevated)",
+              background: "linear-gradient(180deg, color-mix(in srgb, var(--onyx-text-primary) 3%, transparent) 0%, color-mix(in srgb, var(--onyx-accent-champagne) 7%, transparent) 100%)",
               border: softBorder,
-              boxShadow: isMobileModal ? "none" : "0 4px 20px -2px rgba(0, 0, 0, 0.25)",
+              boxShadow: isMobileModal
+                ? "none"
+                : "inset 0 2px 6px rgba(0, 0, 0, 0.14), inset 0 -1px 8px color-mix(in srgb, var(--onyx-accent-champagne) 16%, transparent)",
             }}
           >
             {/* Subtle Ambient Champagne / Muted Teal Glow Accent */}
@@ -1027,9 +1029,9 @@ const FALLBACK_DEFAULT_EVENTS: Event[] = [
               {canEditPrize && (
                 <button
                   onClick={handleOpenPrizeModal}
-                  className="onyx-btn-secondary text-xs px-3.5 py-1.5 rounded-lg flex items-center gap-2 font-semibold transition-all hover:scale-[1.02] active:scale-[0.98]"
+                  className="onyx-btn-secondary text-xs px-3.5 py-1.5 rounded-full flex items-center gap-2 font-semibold transition-all"
                   style={{
-                    border: "1px solid var(--onyx-accent-champagne)",
+                    borderColor: "color-mix(in srgb, var(--onyx-accent-champagne) 55%, transparent)",
                     color: "var(--onyx-accent-champagne)",
                   }}
                   title="Owner and Admin Only: Edit Prize Purse & Upload Game Rewards"
@@ -1043,9 +1045,9 @@ const FALLBACK_DEFAULT_EVENTS: Event[] = [
             {/* Middle Row: Prize Distribution Breakdown */}
             {awardsInfo.showDistribution && (
               <div
-                className="p-3 rounded-xl flex items-center gap-2.5 text-xs flex-wrap"
+                className="p-3 rounded-2xl flex items-center gap-2.5 text-xs flex-wrap"
                 style={{
-                  background: "var(--onyx-bg-surface)",
+                  background: glassWellBg,
                   border: softBorder,
                 }}
               >
@@ -1152,9 +1154,9 @@ const FALLBACK_DEFAULT_EVENTS: Event[] = [
                 {prizeData.partners.map((partner, idx) => (
                   <span
                     key={idx}
-                    className="px-2.5 py-0.5 rounded-md font-medium text-[11px]"
+                    className="px-2.5 py-0.5 rounded-full font-medium text-[11px]"
                     style={{
-                      background: "var(--onyx-bg-surface)",
+                      background: glassWellBg,
                       border: softBorder,
                       color: "var(--onyx-text-secondary)",
                     }}
@@ -1198,11 +1200,15 @@ const FALLBACK_DEFAULT_EVENTS: Event[] = [
             {eventTournaments.map((t) => (
               <div
                 key={t.id}
-                className={isMobileModal ? "rounded-xl p-4 flex flex-col justify-between space-y-3.5 transition-all" : "onyx-card rounded-xl p-4 flex flex-col justify-between space-y-3.5 transition-all"}
-                style={{
-                  background: isMobileModal ? "var(--onyx-bg-elevated)" : "var(--onyx-bg-surface)",
-                  border: softBorder,
-                }}
+                className={isMobileModal ? "rounded-2xl p-4 flex flex-col justify-between space-y-3.5 transition-all" : "onyx-card p-4 flex flex-col justify-between space-y-3.5 transition-all"}
+                style={
+                  isMobileModal
+                    ? {
+                        background: glassWellBg,
+                        border: softBorder,
+                      }
+                    : undefined
+                }
               >
                 <div>
                   <div className="flex items-center justify-between mb-2">
@@ -1408,12 +1414,12 @@ const FALLBACK_DEFAULT_EVENTS: Event[] = [
                       setMobileDetailsOpen(true);
                     }
                   }}
-                  className="onyx-card onyx-card-interactive onyx-living-bulge cursor-pointer transition-all text-left relative overflow-hidden"
+                  className="onyx-card cursor-pointer transition-all text-left relative overflow-hidden"
                   style={{
-                    borderColor: active ? "var(--onyx-accent)" : "var(--onyx-border)",
-                    background: active ? "var(--onyx-bg-elevated)" : "var(--onyx-bg-surface)",
-                    boxShadow: active ? "var(--onyx-shadow-elevated)" : "var(--onyx-shadow-card)",
-                    transform: active ? "translateY(-1px)" : "none",
+                    borderColor: active ? "var(--onyx-accent)" : undefined,
+                    boxShadow: active
+                      ? "inset 0 2px 6px rgba(0, 0, 0, 0.24), inset 0 -2px 12px color-mix(in srgb, var(--onyx-accent) 26%, transparent), 0 0 18px color-mix(in srgb, var(--onyx-accent) 18%, transparent)"
+                      : undefined,
                   }}
                 >
                   {active && (
