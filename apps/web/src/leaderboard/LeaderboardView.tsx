@@ -715,7 +715,7 @@ export function LeaderboardView({ organisationId, apiUrl }: LeaderboardViewProps
   return (
     <div className="onyx-page-transition space-y-6">
       {/* 1. Header Card */}
-      <div className="p-6 sm:p-7 rounded-2xl border border-[var(--onyx-border)] bg-[var(--onyx-bg-surface)] shadow-[var(--onyx-shadow-card)] relative overflow-hidden">
+      <div className="onyx-card !p-6 sm:!p-7 relative overflow-hidden">
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-5">
           <div className="space-y-2">
             <div className="flex items-center gap-2.5 flex-wrap">
@@ -749,7 +749,7 @@ export function LeaderboardView({ organisationId, apiUrl }: LeaderboardViewProps
             <button
               onClick={loadLeaderboard}
               disabled={loading}
-              className="onyx-icon-btn p-2.5 border border-[var(--onyx-border)] rounded-xl bg-[var(--onyx-bg-surface)] hover:bg-[var(--onyx-bg-hover)]"
+              className="onyx-icon-btn"
               title="Refresh Leaderboard"
             >
               <RefreshCw className={`w-4 h-4 text-[var(--onyx-text-secondary)] ${loading ? "animate-spin" : ""}`} />
@@ -764,26 +764,12 @@ export function LeaderboardView({ organisationId, apiUrl }: LeaderboardViewProps
           {/* Game Title Filter Chips with Smooth Sliding Recessed Liquid Glass Pill */}
           <div
             ref={gameTrackRef}
-            className="relative flex items-center gap-1 p-1 rounded-full border overflow-x-auto max-w-full"
-            style={{
-              background: "linear-gradient(165deg, rgba(16, 25, 36, 0.52) 0%, rgba(10, 16, 24, 0.40) 100%)",
-              borderColor: "rgba(255, 255, 255, 0.14)",
-              backdropFilter: "blur(22px) saturate(190%)",
-              WebkitBackdropFilter: "blur(22px) saturate(190%)",
-              boxShadow: "inset 0 2px 6px rgba(0, 0, 0, 0.28), inset 0 -1px 0.5px rgba(255, 255, 255, 0.12)",
-            }}
+            className="onyx-tabs !gap-1 max-w-full"
           >
             <div
               aria-hidden="true"
               className={`onyx-nav-sliding-pill ${gamePillAnimate ? "animate" : ""}`}
-              style={{
-                ...gamePillStyle,
-                background:
-                  "linear-gradient(180deg, color-mix(in srgb, var(--onyx-accent) 24%, rgba(0, 0, 0, 0.18)) 0%, color-mix(in srgb, var(--onyx-accent) 14%, rgba(255, 255, 255, 0.04)) 60%, color-mix(in srgb, var(--onyx-accent) 30%, rgba(255, 255, 255, 0.08)) 100%)",
-                borderColor: "color-mix(in srgb, var(--onyx-accent) 48%, rgba(255, 255, 255, 0.22))",
-                boxShadow:
-                  "inset 0 2px 5px rgba(0, 0, 0, 0.26), inset 0 -1px 0.5px rgba(255, 255, 255, 0.24), inset 0 -2px 8px color-mix(in srgb, var(--onyx-accent) 36%, transparent)",
-              }}
+              style={gamePillStyle}
             />
             {GAME_FILTERS.map((item) => {
               const isActive = game === item.id;
@@ -795,8 +781,8 @@ export function LeaderboardView({ organisationId, apiUrl }: LeaderboardViewProps
                   onClick={() => handleSelectGame(item.id)}
                   className="relative z-[1] px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors flex items-center gap-1.5 border border-transparent bg-transparent cursor-pointer"
                   style={{
-                    color: isActive ? "#FFFFFF" : "var(--onyx-text-secondary)",
-                    textShadow: isActive ? "0 1px 6px color-mix(in srgb, var(--onyx-accent) 35%, transparent)" : "none",
+                    color: isActive ? "var(--onyx-accent)" : "var(--onyx-text-secondary)",
+                    textShadow: isActive ? "0 1px 8px color-mix(in srgb, var(--onyx-accent) 28%, transparent)" : "none",
                   }}
                 >
                   {item.emoji && <span className="text-xs">{item.emoji}</span>}
@@ -809,14 +795,7 @@ export function LeaderboardView({ organisationId, apiUrl }: LeaderboardViewProps
           {/* Solo vs Squad Standings Filter with Smooth Sliding Recessed Liquid Glass Pill */}
           <div
             ref={entityTrackRef}
-            className="relative flex items-center gap-1 p-1 rounded-full border text-xs"
-            style={{
-              background: "linear-gradient(165deg, rgba(16, 25, 36, 0.52) 0%, rgba(10, 16, 24, 0.40) 100%)",
-              borderColor: "rgba(255, 255, 255, 0.14)",
-              backdropFilter: "blur(22px) saturate(190%)",
-              WebkitBackdropFilter: "blur(22px) saturate(190%)",
-              boxShadow: "inset 0 2px 6px rgba(0, 0, 0, 0.28), inset 0 -1px 0.5px rgba(255, 255, 255, 0.12)",
-            }}
+            className="onyx-tabs !gap-1 text-xs"
           >
             <div
               aria-hidden="true"
@@ -877,7 +856,14 @@ export function LeaderboardView({ organisationId, apiUrl }: LeaderboardViewProps
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2 items-stretch">
           {/* Silver #2 */}
           {top2 ? (
-            <div className="p-5 rounded-2xl border border-[var(--onyx-border)] bg-[var(--onyx-bg-surface)] shadow-[var(--onyx-shadow-card)] relative overflow-hidden flex flex-col justify-between order-2 md:order-1 transition-all onyx-living-bulge hover:border-[var(--onyx-border-strong)]">
+            <div
+              className="onyx-card !p-5 relative overflow-hidden flex flex-col justify-between order-2 md:order-1 transition-all"
+              style={{
+                borderColor: "rgba(148, 163, 184, 0.30)",
+                boxShadow:
+                  "inset 0 2px 6px rgba(0, 0, 0, 0.22), inset 0 -2px 10px rgba(148, 163, 184, 0.16)",
+              }}
+            >
               <div>
                 <div className="flex items-center justify-between mb-3.5">
                   <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-[var(--onyx-bg-elevated)] text-[var(--onyx-text-secondary)] border border-[var(--onyx-border-strong)] font-mono">
@@ -943,12 +929,26 @@ export function LeaderboardView({ organisationId, apiUrl }: LeaderboardViewProps
 
           {/* Gold #1 */}
           {top1 && (
-            <div className="p-5 sm:p-6 rounded-2xl border-2 border-[var(--onyx-highlight)]/70 bg-gradient-to-b from-[var(--onyx-highlight-bg)] via-[var(--onyx-bg-surface)] to-[var(--onyx-bg-surface)] shadow-[var(--onyx-shadow-elevated)] relative overflow-hidden order-1 md:order-2 flex flex-col justify-between transition-all onyx-living-bulge hover:border-[var(--onyx-highlight)]">
+            <div
+              className="onyx-card !p-5 sm:!p-6 relative overflow-hidden order-1 md:order-2 flex flex-col justify-between transition-all"
+              style={{
+                borderColor: "color-mix(in srgb, var(--onyx-highlight) 58%, transparent)",
+                boxShadow:
+                  "inset 0 2px 6px rgba(0, 0, 0, 0.24), inset 0 -2px 14px color-mix(in srgb, var(--onyx-highlight) 28%, transparent), 0 0 22px color-mix(in srgb, var(--onyx-highlight) 18%, transparent)",
+              }}
+            >
               <div>
                 <div className="flex items-center justify-between mb-3.5">
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-[10px] font-black uppercase tracking-wider bg-[var(--onyx-highlight)] text-[var(--onyx-midnight-slate)] shadow-xs font-mono">
+                  <span
+                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider font-mono border"
+                    style={{
+                      background: "color-mix(in srgb, var(--onyx-highlight) 20%, transparent)",
+                      borderColor: "color-mix(in srgb, var(--onyx-highlight) 48%, transparent)",
+                      color: "var(--onyx-highlight)",
+                    }}
+                  >
                     <Crown className="w-3.5 h-3.5" />
-                    👑 Campus #1 · Gold
+                    Campus #1 · Gold
                   </span>
                   <span className="text-sm font-black text-[var(--onyx-highlight)] font-mono tracking-tight">
                     {top1.rating} <span className="text-[10px] text-[var(--onyx-text-secondary)] font-semibold">ELO</span>
@@ -1000,7 +1000,11 @@ export function LeaderboardView({ organisationId, apiUrl }: LeaderboardViewProps
                         rating: top1.rating,
                       });
                     }}
-                    className="inline-flex items-center gap-1.5 px-3 py-1 text-[11px] font-bold rounded-lg bg-[var(--onyx-highlight)] text-[var(--onyx-midnight-slate)] hover:opacity-90 transition shadow-sm"
+                    className="onyx-btn-secondary !py-1 !px-3 !text-[11px]"
+                    style={{
+                      borderColor: "color-mix(in srgb, var(--onyx-highlight) 52%, transparent)",
+                      color: "var(--onyx-highlight)",
+                    }}
                   >
                     <Award className="w-3.5 h-3.5" />
                     Certificate
@@ -1012,7 +1016,14 @@ export function LeaderboardView({ organisationId, apiUrl }: LeaderboardViewProps
 
           {/* Bronze #3 */}
           {top3 ? (
-            <div className="p-5 rounded-2xl border border-[var(--onyx-border)] bg-[var(--onyx-bg-surface)] shadow-[var(--onyx-shadow-card)] relative overflow-hidden flex flex-col justify-between order-3 transition-all onyx-living-bulge hover:border-[rgba(205,127,50,0.4)]">
+            <div
+              className="onyx-card !p-5 relative overflow-hidden flex flex-col justify-between order-3 transition-all"
+              style={{
+                borderColor: "rgba(205, 127, 50, 0.36)",
+                boxShadow:
+                  "inset 0 2px 6px rgba(0, 0, 0, 0.22), inset 0 -2px 10px rgba(205, 127, 50, 0.18)",
+              }}
+            >
               <div>
                 <div className="flex items-center justify-between mb-3.5">
                   <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-[rgba(205,127,50,0.12)] text-[#D49B6A] border border-[rgba(205,127,50,0.3)] font-mono">
@@ -1079,7 +1090,7 @@ export function LeaderboardView({ organisationId, apiUrl }: LeaderboardViewProps
       )}
 
       {/* 4. Main Leaderboard Table */}
-      <div className="rounded-2xl border border-[var(--onyx-border)] bg-[var(--onyx-bg-surface)] shadow-[var(--onyx-shadow-card)] overflow-hidden">
+      <div className="onyx-card !p-0 overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead>
