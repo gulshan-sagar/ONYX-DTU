@@ -5,51 +5,17 @@ interface CampusLiveTickerProps {
   onNavigate?: (page: string) => void;
 }
 
-const DEFAULT_TICKER_ITEMS = [
-  {
-    id: "item-1",
-    tag: "PLATFORM LAUNCH",
-    text: "ONYX DTU live operations active · Official esports tournament platform for Delhi Technological University",
-    icon: Trophy,
-    page: "Tournaments",
-    badgeColor: "bg-rose-500/20 text-rose-300 border-rose-500/40",
-  },
-  {
-    id: "item-2",
-    tag: "CAMPUS ARENA",
-    text: "Academic Block 4 Esports Lab & LAN Gaming Stations operational",
-    icon: Gamepad2,
-    page: "Gaming stations",
-    badgeColor: "bg-blue-500/20 text-blue-300 border-blue-500/40",
-  },
-  {
-    id: "item-3",
-    tag: "CAMPUS POWER RANKINGS",
-    text: "Dynamic Elo rating engine online · Verified leaderboard calibrated for active titles",
-    icon: Zap,
-    page: "Leaderboard",
-    badgeColor: "bg-amber-500/20 text-amber-300 border-amber-500/40",
-  },
-  {
-    id: "item-4",
-    tag: "AI MATCH VERIFICATION",
-    text: "Gemma AI automated scoreboard and match proof analysis desk ready",
-    icon: TrendingUp,
-    page: "AI Match Analyzer",
-    badgeColor: "bg-emerald-500/20 text-emerald-300 border-emerald-500/40",
-  },
-  {
-    id: "item-5",
-    tag: "PRODUCTION DESK",
-    text: "Live broadcast studio & OBS clean-feed overlay feeds ready for stream cast",
-    icon: Radio,
-    page: "Broadcast Studio",
-    badgeColor: "bg-purple-500/20 text-purple-300 border-purple-500/40",
-  },
-];
+interface TickerItem {
+  id: string;
+  tag: string;
+  text: string;
+  icon: typeof Trophy;
+  page: string;
+  badgeColor: string;
+}
 
 export function CampusLiveTicker({ onNavigate }: CampusLiveTickerProps) {
-  const [items, setItems] = useState(DEFAULT_TICKER_ITEMS);
+  const [items, setItems] = useState<TickerItem[]>([]);
   const [activeIdx, setActiveIdx] = useState(0);
   const [isDismissed, setIsDismissed] = useState(() => {
     if (typeof window !== "undefined") {
@@ -60,7 +26,7 @@ export function CampusLiveTicker({ onNavigate }: CampusLiveTickerProps) {
 
   // Cycle items smoothly every 5 seconds
   useEffect(() => {
-    if (isDismissed) return;
+    if (isDismissed || items.length === 0) return;
     const timer = setInterval(() => {
       setActiveIdx((prev) => (prev + 1) % items.length);
     }, 5000);
@@ -94,7 +60,7 @@ export function CampusLiveTicker({ onNavigate }: CampusLiveTickerProps) {
     return () => window.removeEventListener("onyx_leaderboard_updated", handleLeaderboardUpdate);
   }, []);
 
-  if (isDismissed) return null;
+  if (isDismissed || items.length === 0) return null;
 
   const current = items[activeIdx] || items[0];
   const Icon = current.icon;

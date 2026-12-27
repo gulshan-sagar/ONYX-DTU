@@ -385,60 +385,8 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
     }
   };
 
-  // Sample verified campus directory for lookup
-  const SAMPLE_PLAYERS: SearchedPlayer[] = [
-    {
-      id: "p1",
-      displayName: "Aryan Malhotra",
-      username: "zenith_dtu",
-      department: "Computer Engineering (COE)",
-      batch: "2026",
-      avatarUrl: "avatar:cyber-ninja",
-      elo: 1540,
-      tier: "👑 Grand Champion",
-      wins: 28,
-      losses: 3,
-      winRate: 90.3,
-      streak: "12W",
-      primaryGame: "Valorant",
-      mainRole: "Duelist (Jett / Reyna)",
-      badges: ["Campus #1", "Spike Cup Winner", "Verified Pro"],
-    },
-    {
-      id: "p2",
-      displayName: "Rohan Verma",
-      username: "vortex_strike",
-      department: "Information Technology (IT)",
-      batch: "2025",
-      avatarUrl: "avatar:mecha-striker",
-      elo: 1470,
-      tier: "🥈 Master Class",
-      wins: 24,
-      losses: 6,
-      winRate: 80.0,
-      streak: "6W",
-      primaryGame: "Tekken 7",
-      mainRole: "Jin Kazama (Fujin)",
-      badges: ["Iron Fist Finalist", "LAN Veteran"],
-    },
-    {
-      id: "p3",
-      displayName: "Kabir Singh",
-      username: "striker_delhi",
-      department: "Mechanical Engineering (ME)",
-      batch: "2026",
-      avatarUrl: "avatar:campus-champion",
-      elo: 1390,
-      tier: "🥉 Diamond Tier",
-      wins: 19,
-      losses: 8,
-      winRate: 70.4,
-      streak: "3W",
-      primaryGame: "EA Sports FC 26",
-      mainRole: "Real Madrid CF (5-2-3)",
-      badges: ["Champions Cup Bronze"],
-    },
-  ];
+  // Mock sample players removed so lookup relies on live verified player records only
+  const SAMPLE_PLAYERS: SearchedPlayer[] = [];
 
   const loadData = async () => {
     try {
