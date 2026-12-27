@@ -350,7 +350,10 @@ export function GlobalSearch({
   const renderCategoryTabs = () => {
     if (!searchText.trim()) return null;
     return (
-      <div className="flex items-center gap-1.5 px-3 py-2 border-b border-[var(--onyx-border)] overflow-x-auto onyx-tactile-scroll">
+      <div
+        className="flex items-center gap-1.5 px-3 py-2 border-b border-[var(--onyx-border)] overflow-x-auto"
+        style={{ scrollbarWidth: "none" }}
+      >
         <button
           type="button"
           onClick={() => setActiveCategory("all")}
@@ -441,11 +444,11 @@ export function GlobalSearch({
         type="button"
         key={`t-${item.id}`}
         onClick={() => executeItemAction({ type: "tournament", data: item })}
-        className={`onyx-search-item w-full flex items-center justify-between p-2.5 px-3 rounded-xl transition-all text-left ${
+        className={`onyx-search-item w-full flex items-center justify-between gap-2.5 p-2.5 px-3 rounded-xl transition-all text-left overflow-hidden ${
           isHighlighted ? "bg-[rgba(255,38,63,0.18)] text-[var(--onyx-text-primary)]" : ""
         }`}
       >
-        <div className="flex items-center gap-3 min-w-0">
+        <div className="flex items-center gap-2.5 flex-1 min-w-0 overflow-hidden">
           <div
             className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border"
             style={{
@@ -456,46 +459,31 @@ export function GlobalSearch({
           >
             <Trophy size={14} />
           </div>
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-semibold text-[var(--onyx-text-primary)] truncate">
-                {item.name}
-              </span>
+          <div className="min-w-0 flex-1 overflow-hidden space-y-0.5">
+            <div className="text-xs font-semibold text-[var(--onyx-text-primary)] truncate">
+              {item.name}
+            </div>
+            <div className="flex items-center gap-1.5 text-[10px] text-[var(--onyx-text-muted)] overflow-hidden min-w-0">
               <span
-                className="text-[9px] font-bold px-1.5 py-0.5 rounded uppercase shrink-0 border"
+                className="text-[9px] font-bold px-1.5 py-0.5 rounded uppercase truncate max-w-[140px] shrink-0"
                 style={{
                   background: badgeStyle.bg,
                   color: badgeStyle.color,
-                  borderColor: badgeStyle.border,
                 }}
               >
                 {item.gameTitle || item.game}
               </span>
-            </div>
-            <div className="flex items-center gap-2 text-[10px] text-[var(--onyx-text-muted)] mt-0.5 truncate">
-              <span>{formatFormat(item.format)}</span>
-              <span>•</span>
-              <span className="capitalize">{item.entryType}</span>
-              {item.capacity && (
-                <>
-                  <span>•</span>
-                  <span>{item.capacity} Max</span>
-                </>
-              )}
-              {item.eventName && (
-                <>
-                  <span>•</span>
-                  <span className="text-[var(--onyx-text-secondary)] truncate">in {item.eventName}</span>
-                </>
-              )}
+              <span className="truncate">
+                {formatFormat(item.format)} · <span className="capitalize">{item.entryType}</span>
+              </span>
             </div>
           </div>
         </div>
-        <div className="flex items-center gap-1 text-[var(--onyx-text-muted)] shrink-0 ml-2">
-          <span className="text-[10px] uppercase font-bold text-[var(--onyx-accent)] opacity-80 hidden sm:inline">
-            {formatStatus(item.status)}
+        <div className="flex items-center gap-1 text-[var(--onyx-text-muted)] shrink-0 pl-1">
+          <span className="text-[9px] uppercase font-bold tracking-wide text-[var(--onyx-accent)] opacity-85 hidden sm:inline whitespace-nowrap">
+            {formatStatus(item.status).replace("REGISTRATION ", "")}
           </span>
-          <ArrowUpRight size={13} />
+          <ArrowUpRight size={13} className="shrink-0" />
         </div>
       </button>
     );
@@ -510,50 +498,36 @@ export function GlobalSearch({
         type="button"
         key={`e-${item.id}`}
         onClick={() => executeItemAction({ type: "event", data: item })}
-        className={`onyx-search-item w-full flex items-center justify-between p-2.5 px-3 rounded-xl transition-all text-left ${
+        className={`onyx-search-item w-full flex items-center justify-between gap-2.5 p-2.5 px-3 rounded-xl transition-all text-left overflow-hidden ${
           isHighlighted ? "bg-[rgba(255,38,63,0.18)] text-[var(--onyx-text-primary)]" : ""
         }`}
       >
-        <div className="flex items-center gap-3 min-w-0">
+        <div className="flex items-center gap-2.5 flex-1 min-w-0 overflow-hidden">
           <div className="w-8 h-8 rounded-lg bg-[rgba(56,189,248,0.12)] border border-[rgba(56,189,248,0.3)] text-[#38bdf8] flex items-center justify-center shrink-0">
             <Calendar size={14} />
           </div>
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-semibold text-[var(--onyx-text-primary)] truncate">
-                {item.name}
-              </span>
-              <span className="text-[9px] font-bold px-1.5 py-0.5 rounded uppercase shrink-0 bg-[rgba(56,189,248,0.15)] text-[#38bdf8] border border-[rgba(56,189,248,0.3)]">
+          <div className="min-w-0 flex-1 overflow-hidden space-y-0.5">
+            <div className="text-xs font-semibold text-[var(--onyx-text-primary)] truncate">
+              {item.name}
+            </div>
+            <div className="flex items-center gap-1.5 text-[10px] text-[var(--onyx-text-muted)] overflow-hidden min-w-0">
+              <span className="text-[9px] font-bold px-1.5 py-0.5 rounded uppercase shrink-0 bg-[rgba(56,189,248,0.15)] text-[#38bdf8]">
                 {item.mode}
               </span>
-            </div>
-            <div className="flex items-center gap-2 text-[10px] text-[var(--onyx-text-muted)] mt-0.5 truncate">
               {item.venueName && (
-                <span className="flex items-center gap-1">
-                  <MapPin size={9} />
+                <span className="flex items-center gap-1 truncate min-w-0">
+                  <MapPin size={9} className="shrink-0" />
                   <span className="truncate">{item.venueName}</span>
                 </span>
-              )}
-              {item.capacity && (
-                <>
-                  <span>•</span>
-                  <span>{item.capacity} Cap</span>
-                </>
-              )}
-              {item.description && (
-                <>
-                  <span>•</span>
-                  <span className="truncate max-w-[200px]">{item.description}</span>
-                </>
               )}
             </div>
           </div>
         </div>
-        <div className="flex items-center gap-1 text-[var(--onyx-text-muted)] shrink-0 ml-2">
-          <span className="text-[10px] uppercase font-bold text-[var(--onyx-cyan)] opacity-80 hidden sm:inline">
+        <div className="flex items-center gap-1 text-[var(--onyx-text-muted)] shrink-0 pl-1">
+          <span className="text-[9px] uppercase font-bold tracking-wide text-[var(--onyx-cyan)] opacity-85 hidden sm:inline whitespace-nowrap">
             {formatStatus(item.status)}
           </span>
-          <ArrowUpRight size={13} />
+          <ArrowUpRight size={13} className="shrink-0" />
         </div>
       </button>
     );
