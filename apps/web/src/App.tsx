@@ -2988,19 +2988,36 @@ function OverviewPage({
 
           <div className="space-y-3">
             {stats?.recentEvents && stats.recentEvents.length > 0 ? (
-              stats.recentEvents.slice(0, 4).map((item, idx) => (
-                <div key={idx} className="flex items-center justify-between p-2.5 rounded-xl hover:bg-[var(--onyx-bg-elevated)] transition-colors">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-8 h-8 rounded-lg bg-[rgba(0,214,154,0.12)] text-[#00D69A] flex items-center justify-center shrink-0">
-                      <Trophy size={14} />
+              stats.recentEvents.slice(0, 4).map((item, idx) => {
+                const targetId = (item as { id?: string }).id;
+                const targetSlug = (item as { slug?: string }).slug;
+                return (
+                  <button
+                    key={targetId || idx}
+                    type="button"
+                    onClick={() => {
+                      if (targetId) {
+                        onSelectEvent(targetId, targetSlug);
+                      } else {
+                        onNavigate("Events");
+                      }
+                    }}
+                    className="w-full text-left flex items-center justify-between p-2.5 rounded-xl hover:bg-[var(--onyx-bg-elevated)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--onyx-accent)] transition-colors cursor-pointer bg-transparent border-0 group"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-8 h-8 rounded-lg bg-[rgba(0,214,154,0.12)] text-[#00D69A] flex items-center justify-center shrink-0">
+                        <Trophy size={14} />
+                      </div>
+                      <span className="text-xs text-[var(--onyx-text-primary)] group-hover:text-[var(--onyx-accent)] truncate font-medium transition-colors">
+                        {item.name || "Collegiate Tournament Event"}
+                      </span>
                     </div>
-                    <span className="text-xs text-[var(--onyx-text-primary)] truncate font-medium">
-                      {item.name || "Collegiate Tournament Event"}
+                    <span className="text-[10px] text-[var(--onyx-text-tertiary)] group-hover:text-[var(--onyx-accent)] shrink-0 ml-2 transition-colors">
+                      Open →
                     </span>
-                  </div>
-                  <span className="text-[10px] text-[var(--onyx-text-tertiary)] shrink-0 ml-2">Recent</span>
-                </div>
-              ))
+                  </button>
+                );
+              })
             ) : (
               <>
                 <div className="flex items-center justify-between p-2.5 rounded-xl hover:bg-[var(--onyx-bg-elevated)] transition-colors">
