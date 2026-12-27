@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useState, useRef, useCallback } from "react";
+import { createPortal } from "react-dom";
 import { useAutoSlidingTabs } from "./hooks/useAutoSlidingTabs";
 import { useSlidingPill } from "./hooks/useSlidingPill";
 import type { ElementType } from "react";
@@ -250,6 +251,26 @@ function App() {
   const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
   const mobileMoreRef = useRef<HTMLDivElement>(null);
   const [orgMenuOpen, setOrgMenuOpen] = useState(false);
+  useLayoutEffect(() => {
+    if (!orgMenuOpen) return;
+    const updatePos = () => {
+      const rect = orgMenuRef.current?.getBoundingClientRect();
+      if (!rect) return;
+      setOrgPopoverPos({
+        top: Math.round(rect.bottom + 8),
+        left: Math.round(rect.left),
+        width: Math.round(rect.width),
+      });
+    };
+    updatePos();
+    window.addEventListener("resize", updatePos);
+    window.addEventListener("scroll", updatePos, true);
+    return () => {
+      window.removeEventListener("resize", updatePos);
+      window.removeEventListener("scroll", updatePos, true);
+    };
+  }, [orgMenuOpen]);
+
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [notificationsList, setNotificationsList] = useState<OnyxNotification[]>(() => getNotifications());
 
@@ -331,6 +352,12 @@ function App() {
     animate: topbarAppearancePillAnimate,
   } = useSlidingPill(appearance);
   const orgMenuRef = useRef<HTMLDivElement>(null);
+  const orgPopoverRef = useRef<HTMLDivElement>(null);
+  const [orgPopoverPos, setOrgPopoverPos] = useState<{ top: number; left: number; width: number }>({
+    top: 140,
+    left: 28,
+    width: 224,
+  });
   const sidebarNavScrollRef = useRef<HTMLDivElement>(null);
   const hasMeasuredSidebarPillRef = useRef(false);
   const [sidebarPillAnimate, setSidebarPillAnimate] = useState(false);
@@ -450,7 +477,11 @@ function App() {
       ) {
         setNotificationsOpen(false);
       }
-      if (orgMenuOpen && orgMenuRef.current && !orgMenuRef.current.contains(target)) {
+      if (
+        orgMenuOpen &&
+        !(orgMenuRef.current && orgMenuRef.current.contains(target)) &&
+        !(orgPopoverRef.current && orgPopoverRef.current.contains(target))
+      ) {
         setOrgMenuOpen(false);
       }
       if (mobileMoreOpen && mobileMoreRef.current && !mobileMoreRef.current.contains(target)) {
@@ -922,8 +953,19 @@ function App() {
               </div>
               <ChevronDown size={14} className="text-[var(--onyx-text-muted)]"/>
             </button>
-            {orgMenuOpen && (
-              <div className="onyx-floating-menu org-popover shadow-2xl">
+            {orgMenuOpen && createPortal(
+              <div
+                ref={orgPopoverRef}
+                className="onyx-floating-menu org-popover shadow-2xl"
+                style={{
+                  position: "fixed",
+                  top: `${orgPopoverPos.top}px`,
+                  left: `${orgPopoverPos.left}px`,
+                  right: "auto",
+                  width: `${orgPopoverPos.width}px`,
+                  zIndex: 120,
+                }}
+              >
                 <div className="px-2.5 py-2 border-b border-[var(--onyx-border-subtle)] mb-1.5">
                   <strong className="text-xs font-semibold text-[var(--onyx-text-primary)] block">Workspace Organisations</strong>
                   <span className="text-[10px] text-[var(--onyx-text-tertiary)] block mt-0.5">
@@ -987,7 +1029,8 @@ function App() {
                     </button>
                   </div>
                 )}
-              </div>
+              </div>,
+              document.body
             )}
           </div>
 
