@@ -208,7 +208,14 @@ export function PasswordResetSection({
         </div>
 
         {/* Method Toggle Buttons */}
-        <div className="flex items-center gap-1.5 p-1 rounded-xl bg-[var(--onyx-bg-elevated)] border border-[var(--onyx-border)]">
+        <div
+          className="flex items-center gap-1 p-1 rounded-full border"
+          style={{
+            background: "linear-gradient(180deg, rgba(0, 0, 0, 0.20) 0%, rgba(255, 255, 255, 0.04) 100%)",
+            borderColor: "rgba(255, 255, 255, 0.14)",
+            boxShadow: "inset 0 2px 5px rgba(0, 0, 0, 0.28)",
+          }}
+        >
           <button
             type="button"
             onClick={() => {
@@ -216,11 +223,23 @@ export function PasswordResetSection({
               setActiveMethod("immediate");
               setStatusMessage(null);
             }}
-            className={`px-3 py-1 text-[11px] font-semibold rounded-lg transition-all cursor-pointer border-none flex items-center gap-1.5 ${
+            className="px-3.5 py-1.5 text-[11px] font-semibold rounded-full transition-all cursor-pointer flex items-center gap-1.5"
+            style={
               activeMethod === "immediate"
-                ? "bg-[var(--onyx-accent)] text-white shadow-sm"
-                : "bg-transparent text-[var(--onyx-text-secondary)] hover:text-[var(--onyx-text-primary)]"
-            }`}
+                ? {
+                    background:
+                      "linear-gradient(180deg, color-mix(in srgb, var(--onyx-accent) 26%, rgba(0, 0, 0, 0.18)) 0%, color-mix(in srgb, var(--onyx-accent) 16%, rgba(255, 255, 255, 0.04)) 60%, color-mix(in srgb, var(--onyx-accent) 34%, rgba(255, 255, 255, 0.08)) 100%)",
+                    border: "1px solid color-mix(in srgb, var(--onyx-accent) 52%, rgba(255, 255, 255, 0.24))",
+                    color: "#FFFFFF",
+                    boxShadow:
+                      "inset 0 2px 5px rgba(0, 0, 0, 0.26), inset 0 -1px 0.5px rgba(255, 255, 255, 0.26), inset 0 -2px 8px color-mix(in srgb, var(--onyx-accent) 42%, transparent)",
+                  }
+                : {
+                    background: "transparent",
+                    border: "1px solid transparent",
+                    color: "var(--onyx-text-secondary)",
+                  }
+            }
           >
             <KeyRound className="w-3 h-3" />
             <span>I Remember Password</span>
@@ -233,11 +252,23 @@ export function PasswordResetSection({
               setActiveMethod("email");
               setStatusMessage(null);
             }}
-            className={`px-3 py-1 text-[11px] font-semibold rounded-lg transition-all cursor-pointer border-none flex items-center gap-1.5 ${
+            className="px-3.5 py-1.5 text-[11px] font-semibold rounded-full transition-all cursor-pointer flex items-center gap-1.5"
+            style={
               activeMethod === "email"
-                ? "bg-[var(--onyx-accent)] text-white shadow-sm"
-                : "bg-transparent text-[var(--onyx-text-secondary)] hover:text-[var(--onyx-text-primary)]"
-            }`}
+                ? {
+                    background:
+                      "linear-gradient(180deg, color-mix(in srgb, var(--onyx-accent) 26%, rgba(0, 0, 0, 0.18)) 0%, color-mix(in srgb, var(--onyx-accent) 16%, rgba(255, 255, 255, 0.04)) 60%, color-mix(in srgb, var(--onyx-accent) 34%, rgba(255, 255, 255, 0.08)) 100%)",
+                    border: "1px solid color-mix(in srgb, var(--onyx-accent) 52%, rgba(255, 255, 255, 0.24))",
+                    color: "#FFFFFF",
+                    boxShadow:
+                      "inset 0 2px 5px rgba(0, 0, 0, 0.26), inset 0 -1px 0.5px rgba(255, 255, 255, 0.26), inset 0 -2px 8px color-mix(in srgb, var(--onyx-accent) 42%, transparent)",
+                  }
+                : {
+                    background: "transparent",
+                    border: "1px solid transparent",
+                    color: "var(--onyx-text-secondary)",
+                  }
+            }
           >
             <Mail className="w-3 h-3" />
             <span>Forgot Password? (Email Link)</span>

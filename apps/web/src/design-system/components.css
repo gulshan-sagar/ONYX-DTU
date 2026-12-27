@@ -1001,34 +1001,65 @@ html, body {
   justify-content: center;
   gap: 8px;
   padding: 10px 22px;
-  border: 1px solid rgba(255, 120, 140, 0.35);
-  border-radius: var(--onyx-radius-full);
-  background: linear-gradient(135deg, #FF263F 0%, #D8142C 100%);
+  border: 1px solid color-mix(in srgb, var(--onyx-accent) 52%, rgba(255, 255, 255, 0.24));
+  border-radius: 9999px;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--onyx-accent) 26%, rgba(0, 0, 0, 0.20)) 0%,
+    color-mix(in srgb, var(--onyx-accent) 16%, rgba(255, 255, 255, 0.04)) 58%,
+    color-mix(in srgb, var(--onyx-accent) 34%, rgba(255, 255, 255, 0.08)) 100%
+  );
+  backdrop-filter: blur(14px) saturate(190%);
+  -webkit-backdrop-filter: blur(14px) saturate(190%);
   color: #FFFFFF;
   font-size: var(--onyx-text-xs);
   font-weight: 700;
   letter-spacing: 0.02em;
   cursor: pointer;
-  transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1),
-              box-shadow 220ms cubic-bezier(0.16, 1, 0.3, 1),
-              background 220ms ease;
-  box-shadow: 0 8px 24px -2px rgba(255, 38, 63, 0.45),
-              0 0 20px rgba(255, 38, 63, 0.30),
-              inset 0 1.5px 1.5px rgba(255, 255, 255, 0.40),
-              inset 0 -1.5px 1px rgba(0, 0, 0, 0.35);
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 200ms ease,
+              background 200ms ease,
+              border-color 200ms ease;
+  box-shadow:
+    inset 0 2px 6px rgba(0, 0, 0, 0.28),
+    inset 0 -1px 0.5px rgba(255, 255, 255, 0.26),
+    inset 0 -2px 10px color-mix(in srgb, var(--onyx-accent) 42%, transparent),
+    0 4px 16px -6px color-mix(in srgb, var(--onyx-accent) 45%, transparent);
+  text-shadow: 0 1px 6px color-mix(in srgb, var(--onyx-accent) 40%, transparent);
 }
 .onyx-btn-primary:hover {
-  background: linear-gradient(135deg, #FF3D55 0%, #E01931 100%);
-  transform: translateY(-2px) scale(1.02);
-  box-shadow: 0 12px 32px -2px rgba(255, 38, 63, 0.55),
-              0 0 28px rgba(255, 38, 63, 0.40),
-              inset 0 1.5px 1.5px rgba(255, 255, 255, 0.50),
-              inset 0 -1.5px 1px rgba(0, 0, 0, 0.40);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--onyx-accent) 34%, rgba(0, 0, 0, 0.14)) 0%,
+    color-mix(in srgb, var(--onyx-accent) 24%, rgba(255, 255, 255, 0.06)) 58%,
+    color-mix(in srgb, var(--onyx-accent) 44%, rgba(255, 255, 255, 0.12)) 100%
+  );
+  border-color: color-mix(in srgb, var(--onyx-accent) 68%, rgba(255, 255, 255, 0.34));
+  box-shadow:
+    inset 0 2px 5px rgba(0, 0, 0, 0.22),
+    inset 0 -1px 0.5px rgba(255, 255, 255, 0.34),
+    inset 0 -2px 12px color-mix(in srgb, var(--onyx-accent) 52%, transparent),
+    0 6px 22px -6px color-mix(in srgb, var(--onyx-accent) 55%, transparent);
 }
 .onyx-btn-primary:active {
-  transform: scale(0.97) translateY(1px);
-  box-shadow: 0 4px 14px rgba(255, 38, 63, 0.40),
-              inset 0 1px 1px rgba(0, 0, 0, 0.40);
+  transform: scale(0.97);
+  box-shadow:
+    inset 0 2px 6px rgba(0, 0, 0, 0.36),
+    inset 0 -1px 0.5px rgba(255, 255, 255, 0.20);
+}
+[data-appearance="light"] .onyx-btn-primary {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--onyx-accent) 16%, rgba(255, 255, 255, 0.72)) 0%,
+    color-mix(in srgb, var(--onyx-accent) 26%, rgba(255, 255, 255, 0.58)) 100%
+  );
+  border-color: color-mix(in srgb, var(--onyx-accent) 48%, rgba(255, 255, 255, 0.90));
+  color: var(--onyx-accent);
+  text-shadow: none;
+  box-shadow:
+    inset 0 2px 5px rgba(15, 23, 42, 0.06),
+    inset 0 -1px 0.5px rgba(255, 255, 255, 0.92),
+    inset 0 -2px 8px color-mix(in srgb, var(--onyx-accent) 22%, transparent);
 }
 .onyx-btn-primary:disabled { opacity: 0.55; cursor: not-allowed; transform: none; box-shadow: none; }
 
@@ -1099,42 +1130,41 @@ html, body {
   justify-content: center;
   gap: 7px;
   padding: 8px 18px;
-  border: 1px solid rgba(255, 75, 95, 0.55);
-  border-radius: var(--onyx-radius-full);
-  background: linear-gradient(135deg, #DC2626 0%, #991B1B 100%);
-  color: #FFFFFF;
+  border: 1px solid rgba(239, 68, 68, 0.52);
+  border-radius: 9999px;
+  background: linear-gradient(180deg, rgba(239, 68, 68, 0.24) 0%, rgba(185, 28, 28, 0.16) 58%, rgba(239, 68, 68, 0.32) 100%);
+  color: #FFE4E6;
   font-size: var(--onyx-text-xs);
   font-weight: 700;
   letter-spacing: 0.02em;
   cursor: pointer;
-  backdrop-filter: blur(24px) saturate(190%);
-  -webkit-backdrop-filter: blur(24px) saturate(190%);
-  transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1),
-              box-shadow 220ms cubic-bezier(0.16, 1, 0.3, 1),
-              background 220ms ease,
-              border-color 220ms ease;
-  box-shadow: 0 6px 20px -2px rgba(220, 38, 38, 0.55),
-              0 0 20px rgba(220, 38, 38, 0.35),
-              inset 0 1.5px 1.5px rgba(255, 255, 255, 0.45),
-              inset 0 -1.5px 1px rgba(0, 0, 0, 0.35);
-  will-change: transform, box-shadow;
+  backdrop-filter: blur(14px) saturate(190%);
+  -webkit-backdrop-filter: blur(14px) saturate(190%);
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 200ms ease,
+              background 200ms ease,
+              border-color 200ms ease;
+  box-shadow:
+    inset 0 2px 6px rgba(0, 0, 0, 0.28),
+    inset 0 -1px 0.5px rgba(255, 255, 255, 0.24),
+    inset 0 -2px 10px rgba(239, 68, 68, 0.38),
+    0 4px 16px -6px rgba(239, 68, 68, 0.42);
 }
 
 .onyx-btn-danger:hover {
-  background: linear-gradient(135deg, #EF4444 0%, #B91C1C 100%);
-  transform: translateY(-2px) scale(1.025);
-  border-color: rgba(255, 120, 140, 0.9);
-  box-shadow: 0 10px 28px -2px rgba(239, 68, 68, 0.70),
-              0 0 28px rgba(239, 68, 68, 0.50),
-              inset 0 1.5px 1.5px rgba(255, 255, 255, 0.55),
-              inset 0 -1.5px 1px rgba(0, 0, 0, 0.40);
+  background: linear-gradient(180deg, rgba(239, 68, 68, 0.34) 0%, rgba(185, 28, 28, 0.24) 58%, rgba(239, 68, 68, 0.44) 100%);
+  border-color: rgba(255, 120, 140, 0.72);
+  color: #FFFFFF;
+  box-shadow:
+    inset 0 2px 5px rgba(0, 0, 0, 0.22),
+    inset 0 -1px 0.5px rgba(255, 255, 255, 0.32),
+    inset 0 -2px 12px rgba(239, 68, 68, 0.50),
+    0 6px 20px -6px rgba(239, 68, 68, 0.52);
 }
 
 .onyx-btn-danger:active {
-  transform: scale(0.96) translateY(1px);
-  box-shadow: 0 3px 10px rgba(220, 38, 38, 0.45),
-              inset 0 1px 1px rgba(0, 0, 0, 0.40);
-  transition-duration: 100ms;
+  transform: scale(0.97);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.36);
 }
 
 .onyx-btn-danger:disabled {
