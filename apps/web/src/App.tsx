@@ -417,7 +417,7 @@ function App() {
       document.removeEventListener("touchstart", handleClickOutside);
       window.removeEventListener("keydown", handleEscKey);
     };
-  }, [searchOpen, profileMenuOpen, notificationsOpen, orgMenuOpen]);
+  }, [searchOpen, profileMenuOpen, mobileMoreOpen, notificationsOpen, orgMenuOpen]);
 
   // Maintain selected organisation synchronized with memberships
   useEffect(() => {
@@ -1211,41 +1211,51 @@ function App() {
                 />
               </button>
               {mobileMoreOpen && (
-                <div className="onyx-floating-menu right-0 top-[calc(100%+10px)] w-52 p-2 space-y-1 z-50">
+                <div
+                  className="onyx-floating-menu right-0 top-[calc(100%+10px)] z-50"
+                  style={{ width: "220px", padding: "8px", display: "flex", flexDirection: "column", gap: "2px" }}
+                >
                   <button
                     type="button"
+                    style={{ display: "flex", alignItems: "center", gap: "10px", width: "100%", padding: "9px 10px", borderRadius: "10px", textAlign: "left", whiteSpace: "nowrap" }}
                     onClick={() => {
                       soundFX.playClick();
                       setMobileMoreOpen(false);
                       handleGoBack();
                     }}
                   >
-                    <ArrowLeft size={14} /> Go Back
+                    <ArrowLeft size={15} className="shrink-0" />
+                    <span>Go Back</span>
                   </button>
                   {canAccessBroadcast(permissionContext) && (
                     <button
                       type="button"
+                      style={{ display: "flex", alignItems: "center", gap: "10px", width: "100%", padding: "9px 10px", borderRadius: "10px", textAlign: "left", whiteSpace: "nowrap" }}
                       onClick={() => {
                         soundFX.playClick();
                         setMobileMoreOpen(false);
                         navigate("Broadcast Studio");
                       }}
                     >
-                      <Radio size={14} /> Live Broadcast
+                      <Radio size={15} className="shrink-0" />
+                      <span>Live Broadcast</span>
                     </button>
                   )}
                   <button
                     type="button"
+                    style={{ display: "flex", alignItems: "center", gap: "10px", width: "100%", padding: "9px 10px", borderRadius: "10px", textAlign: "left", whiteSpace: "nowrap" }}
                     onClick={() => {
                       soundFX.playClick();
                       setMobileMoreOpen(false);
                       setContactModalOpen(true);
                     }}
                   >
-                    <Phone size={14} /> Contact Directorate
+                    <Phone size={15} className="shrink-0" />
+                    <span>Contact Directorate</span>
                   </button>
                   <button
                     type="button"
+                    style={{ display: "flex", alignItems: "center", gap: "10px", width: "100%", padding: "9px 10px", borderRadius: "10px", textAlign: "left", whiteSpace: "nowrap" }}
                     onClick={() => {
                       const next = soundFX.toggleMute();
                       setSfxMuted(next);
@@ -1253,35 +1263,41 @@ function App() {
                       setMobileMoreOpen(false);
                     }}
                   >
-                    {sfxMuted ? <VolumeX size={14} /> : <Volume2 size={14} />}
-                    {sfxMuted ? "Unmute Sound FX" : "Mute Sound FX"}
+                    {sfxMuted ? <VolumeX size={15} className="shrink-0" /> : <Volume2 size={15} className="shrink-0" />}
+                    <span>{sfxMuted ? "Unmute Sound FX" : "Mute Sound FX"}</span>
                   </button>
-                  <div className="pt-1 mt-1 border-t border-[var(--onyx-border)] flex items-center justify-between px-2 py-1">
+                  <div
+                    className="mt-1 pt-2 border-t border-[var(--onyx-border)]"
+                    style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "6px 10px" }}
+                  >
                     <span className="text-[10px] font-mono uppercase tracking-wider text-[var(--onyx-text-muted)]">Mode</span>
-                    <div className="flex items-center gap-1">
+                    <div style={{ display: "flex", alignItems: "center", gap: "4px" }}>
                       <button
                         type="button"
                         aria-label="Light mode"
                         onClick={() => { soundFX.playClick(); setAppearance("light"); }}
-                        className={`p-1.5 rounded-lg border-0 bg-transparent cursor-pointer ${appearance === "light" ? "text-[var(--onyx-accent)]" : "text-[var(--onyx-text-muted)]"}`}
+                        style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: "28px", height: "28px", padding: 0, borderRadius: "8px", border: 0, background: appearance === "light" ? "rgba(255,38,63,0.14)" : "transparent", cursor: "pointer" }}
+                        className={appearance === "light" ? "text-[var(--onyx-accent)]" : "text-[var(--onyx-text-muted)]"}
                       >
-                        <Sun size={13} />
+                        <Sun size={14} />
                       </button>
                       <button
                         type="button"
                         aria-label="Dark mode"
                         onClick={() => { soundFX.playClick(); setAppearance("dark"); }}
-                        className={`p-1.5 rounded-lg border-0 bg-transparent cursor-pointer ${appearance === "dark" ? "text-[var(--onyx-accent)]" : "text-[var(--onyx-text-muted)]"}`}
+                        style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: "28px", height: "28px", padding: 0, borderRadius: "8px", border: 0, background: appearance === "dark" ? "rgba(255,38,63,0.14)" : "transparent", cursor: "pointer" }}
+                        className={appearance === "dark" ? "text-[var(--onyx-accent)]" : "text-[var(--onyx-text-muted)]"}
                       >
-                        <Moon size={13} />
+                        <Moon size={14} />
                       </button>
                       <button
                         type="button"
                         aria-label="System mode"
                         onClick={() => { soundFX.playClick(); setAppearance("system"); }}
-                        className={`p-1.5 rounded-lg border-0 bg-transparent cursor-pointer ${appearance === "system" ? "text-[var(--onyx-accent)]" : "text-[var(--onyx-text-muted)]"}`}
+                        style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: "28px", height: "28px", padding: 0, borderRadius: "8px", border: 0, background: appearance === "system" ? "rgba(255,38,63,0.14)" : "transparent", cursor: "pointer" }}
+                        className={appearance === "system" ? "text-[var(--onyx-accent)]" : "text-[var(--onyx-text-muted)]"}
                       >
-                        <Laptop size={13} />
+                        <Laptop size={14} />
                       </button>
                     </div>
                   </div>
