@@ -582,6 +582,7 @@ const FALLBACK_DEFAULT_EVENTS: Event[] = [
       setVenueAddress("");
       setCapacity("");
       await loadEvents();
+      window.dispatchEvent(new CustomEvent("onyx_events_updated"));
     } catch (err) {
       setMessage({ text: err instanceof Error ? err.message : "Event creation failed", type: "error" });
     } finally {
@@ -612,6 +613,7 @@ const FALLBACK_DEFAULT_EVENTS: Event[] = [
       setMessage({ text: "Event updated successfully!", type: "success" });
       setEditModalOpen(false);
       await loadEvents();
+      window.dispatchEvent(new CustomEvent("onyx_events_updated"));
       if (res.event) {
         setSelectedEvent(res.event);
       }
@@ -632,6 +634,7 @@ const FALLBACK_DEFAULT_EVENTS: Event[] = [
       setMessage({ text: "Draft event deleted successfully.", type: "success" });
       setSelectedEvent(null);
       await loadEvents();
+      window.dispatchEvent(new CustomEvent("onyx_events_updated"));
     } catch (err) {
       setMessage({ text: err instanceof Error ? err.message : "Delete failed", type: "error" });
     } finally {
@@ -645,6 +648,7 @@ const FALLBACK_DEFAULT_EVENTS: Event[] = [
       await api(`/events/${eventId}/publish`, { method: "POST" });
       setMessage({ text: "Event published successfully!", type: "success" });
       await loadEvents();
+      window.dispatchEvent(new CustomEvent("onyx_events_updated"));
       if (selectedEvent?.id === eventId) {
         setSelectedEvent((prev) => (prev ? { ...prev, status: "published" } : null));
       }

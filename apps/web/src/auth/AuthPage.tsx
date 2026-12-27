@@ -51,16 +51,23 @@ export function AuthPage({
     typeof window !== "undefined"
       ? Boolean(
           new URLSearchParams(window.location.search).get("joinTournament") ||
-            localStorage.getItem("onyx_pending_join_tournament"),
+            new URLSearchParams(window.location.search).get("joinEvent") ||
+            localStorage.getItem("onyx_pending_join_tournament") ||
+            localStorage.getItem("onyx_pending_join_event"),
         )
       : false;
   const getReturnUrl = () => {
     if (typeof window === "undefined") return "";
-    const pendingId =
-      new URLSearchParams(window.location.search).get("joinTournament") ||
-      localStorage.getItem("onyx_pending_join_tournament");
-    if (pendingId) {
-      return `${window.location.origin}/?joinTournament=${encodeURIComponent(pendingId)}&checkin=1`;
+    const params = new URLSearchParams(window.location.search);
+    const pendingTournament =
+      params.get("joinTournament") || localStorage.getItem("onyx_pending_join_tournament");
+    if (pendingTournament) {
+      return `${window.location.origin}/?joinTournament=${encodeURIComponent(pendingTournament)}&checkin=1`;
+    }
+    const pendingEvent =
+      params.get("joinEvent") || localStorage.getItem("onyx_pending_join_event");
+    if (pendingEvent) {
+      return `${window.location.origin}/?joinEvent=${encodeURIComponent(pendingEvent)}&checkin=1`;
     }
     return window.location.origin;
   };

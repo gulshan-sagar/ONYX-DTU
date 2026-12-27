@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import QRCode from "qrcode";
 import writeXlsxFile from "write-excel-file/browser";
 import type { Row } from "write-excel-file/browser";
@@ -18,13 +19,18 @@ import {
   ShieldCheck,
   ArrowRight,
   Swords,
+  ChevronDown,
+  Trophy,
+  CalendarDays,
 } from "lucide-react";
 import { soundFX } from "../audio/soundFX";
 
-interface TournamentItem {
+interface QrTargetItem {
+  key: string; // "tournament:<id>" | "event:<id>"
+  kind: "tournament" | "event";
   id: string;
   eventId: string;
-  eventName?: string | null;
+  eventName: string | null;
   name: string;
   game?: string;
   status?: string;
@@ -53,6 +59,7 @@ interface QrCheckInViewProps {
   apiUrl: string;
   userRole?: string;
   onOpenTournament: (tournamentId: string) => void;
+  onOpenEvent?: (eventId: string) => void;
   onNavigateMatches: () => void;
 }
 
@@ -66,13 +73,21 @@ export function QrCheckInView({
   organisationId,
   apiUrl,
   onOpenTournament,
+  onOpenEvent,
   onNavigateMatches,
 }: QrCheckInViewProps) {
   const [activeTab, setActiveTab] = useState<"qr" | "current">("qr");
-  const [tournaments, setTournaments] = useState<TournamentItem[]>([]);
-  const [selectedTournamentId, setSelectedTournamentId] = useState<string>("");
+  const [items, setItems] = useState<QrTargetItem[]>([]);
+  const [selectedKey, setSelectedKey] = useState<string>("");
+  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [dropdownPos, setDropdownPos] = useState<{ top: number; left: number; width: number }>({
+    top: 200,
+    left: 200,
+    width: 360,
+  });
+
   const [checkIns, setCheckIns] = useState<CheckInRecord[]>([]);
-  const [loadingTournaments, setLoadingTournaments] = useState(false);
+  const [loadingTargets, setLoadingTargets] = useState(false);
   const [loadingCheckIns, setLoadingCheckIns] = useState(false);
   const [removingId, setRemovingId] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
@@ -84,11 +99,13 @@ export function QrCheckInView({
   const [feedback, setFeedback] = useState<{ text: string; type: "success" | "error" } | null>(null);
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
 
-  const loadTournaments = useCallback(async () => {
+  const loadTargets = useCallback(async () => {
     if (!organisationId || !apiUrl) return;
     try {
-      setLoadingTournaments(true);
+      setLoadingTargets(true);
       const [tourneyRes, eventsRes] = await Promise.all([
         fetch(`${apiUrl}/api/organisations/${organisationId}/tournaments`, {
           credentials: "include",
@@ -99,37 +116,127 @@ export function QrCheckInView({
       ]);
       const tData = tourneyRes.ok ? await tourneyRes.json().catch(() => null) : null;
       const eData = eventsRes.ok ? await eventsRes.json().catch(() => null) : null;
+
+      const rawEvents: Array<{ id: string; name: string; status?: string }> = Array.isArray(eData?.events)
+        ? eData.events
+        : [];
       const eventNameMap = new Map<string, string>();
-      for (const ev of eData?.events || []) {
+      for (const ev of rawEvents) {
         if (ev?.id && ev?.name) eventNameMap.set(String(ev.id), String(ev.name));
       }
-      const list: TournamentItem[] = (Array.isArray(tData?.tournaments) ? tData.tournaments : []).map(
-        (t: any) => ({
-          id: t.id,
-          eventId: t.eventId,
+
+      const rawTournaments: any[] = Array.isArray(tData?.tournaments) ? tData.tournaments : [];
+      const eventIdsWithTournament = new Set<string>();
+
+      const tournamentItems: QrTargetItem[] = rawTournaments.map((t) => {
+        eventIdsWithTournament.add(String(t.eventId));
+        return {
+          key: `tournament:${t.id}`,
+          kind: "tournament",
+          id: String(t.id),
+          eventId: String(t.eventId),
           eventName: eventNameMap.get(String(t.eventId)) || null,
-          name: t.name,
-          game: t.game,
-          status: t.status,
-          entryType: t.entryType,
-        }),
-      );
-      setTournaments(list);
-      setSelectedTournamentId((prev) =>
-        prev && list.some((t) => t.id === prev) ? prev : list[0]?.id || "",
+          name: String(t.name),
+          game: t.game ? String(t.game) : undefined,
+          status: t.status ? String(t.status) : undefined,
+          entryType: t.entryType ? String(t.entryType) : undefined,
+        };
+      });
+
+      // Standalone events (e.g. newly created event "XYZ" before any tournament is added)
+      const standaloneEventItems: QrTargetItem[] = rawEvents
+        .filter((ev) => !eventIdsWithTournament.has(String(ev.id)))
+        .map((ev) => ({
+          key: `event:${ev.id}`,
+          kind: "event",
+          id: String(ev.id),
+          eventId: String(ev.id),
+          eventName: String(ev.name),
+          name: String(ev.name),
+          status: ev.status ? String(ev.status) : undefined,
+        }));
+
+      const combined = [...standaloneEventItems, ...tournamentItems];
+      setItems(combined);
+      setSelectedKey((prev) =>
+        prev && combined.some((it) => it.key === prev) ? prev : combined[0]?.key || "",
       );
     } finally {
-      setLoadingTournaments(false);
+      setLoadingTargets(false);
     }
   }, [organisationId, apiUrl]);
 
   useEffect(() => {
-    loadTournaments();
-  }, [loadTournaments]);
+    loadTargets();
+  }, [loadTargets]);
+
+  // Live auto-sync when events or tournaments are created/updated/deleted or tab regains focus
+  useEffect(() => {
+    const handleSync = () => {
+      loadTargets();
+    };
+    const handleVisibility = () => {
+      if (document.visibilityState === "visible") loadTargets();
+    };
+    window.addEventListener("onyx_events_updated", handleSync);
+    window.addEventListener("onyx_tournaments_updated", handleSync);
+    window.addEventListener("focus", handleSync);
+    document.addEventListener("visibilitychange", handleVisibility);
+    return () => {
+      window.removeEventListener("onyx_events_updated", handleSync);
+      window.removeEventListener("onyx_tournaments_updated", handleSync);
+      window.removeEventListener("focus", handleSync);
+      document.removeEventListener("visibilitychange", handleVisibility);
+    };
+  }, [loadTargets]);
+
+  // Position custom portaled liquid glass dropdown below the trigger button
+  useLayoutEffect(() => {
+    if (!dropdownOpen) return;
+    const updatePos = () => {
+      const rect = triggerRef.current?.getBoundingClientRect();
+      if (!rect) return;
+      setDropdownPos({
+        top: Math.round(rect.bottom + 8),
+        left: Math.round(rect.left),
+        width: Math.round(rect.width),
+      });
+    };
+    updatePos();
+    window.addEventListener("resize", updatePos);
+    window.addEventListener("scroll", updatePos, true);
+    return () => {
+      window.removeEventListener("resize", updatePos);
+      window.removeEventListener("scroll", updatePos, true);
+    };
+  }, [dropdownOpen]);
+
+  // Close dropdown on click outside or Escape
+  useEffect(() => {
+    if (!dropdownOpen) return;
+    const handleClickOutside = (e: MouseEvent) => {
+      const target = e.target as Node;
+      if (
+        !(triggerRef.current && triggerRef.current.contains(target)) &&
+        !(menuRef.current && menuRef.current.contains(target))
+      ) {
+        setDropdownOpen(false);
+      }
+    };
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setDropdownOpen(false);
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    window.addEventListener("keydown", handleEsc);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      window.removeEventListener("keydown", handleEsc);
+    };
+  }, [dropdownOpen]);
 
   const selected = useMemo(
-    () => tournaments.find((t) => t.id === selectedTournamentId) || null,
-    [tournaments, selectedTournamentId],
+    () => items.find((it) => it.key === selectedKey) || null,
+    [items, selectedKey],
   );
 
   const loadCheckIns = useCallback(async () => {
@@ -139,12 +246,19 @@ export function QrCheckInView({
     }
     try {
       setLoadingCheckIns(true);
+      const query =
+        selected.kind === "tournament" ? `?tournamentId=${encodeURIComponent(selected.id)}` : "";
       const res = await fetch(
-        `${apiUrl}/api/organisations/${organisationId}/events/${selected.eventId}/check-ins?tournamentId=${encodeURIComponent(selected.id)}`,
+        `${apiUrl}/api/organisations/${organisationId}/events/${selected.eventId}/check-ins${query}`,
         { credentials: "include" },
       );
       const data = await res.json().catch(() => null);
       if (!res.ok) {
+        if (res.status === 404) {
+          setCheckIns([]);
+          await loadTargets();
+          return;
+        }
         throw new Error(data?.error || `Failed to load check-ins (HTTP ${res.status})`);
       }
       setCheckIns(Array.isArray(data?.checkIns) ? data.checkIns : []);
@@ -156,7 +270,7 @@ export function QrCheckInView({
     } finally {
       setLoadingCheckIns(false);
     }
-  }, [organisationId, apiUrl, selected]);
+  }, [organisationId, apiUrl, selected, loadTargets]);
 
   useEffect(() => {
     loadCheckIns();
@@ -164,13 +278,22 @@ export function QrCheckInView({
 
   const qrUrl =
     selected && typeof window !== "undefined"
-      ? `${window.location.origin}/?joinTournament=${encodeURIComponent(selected.id)}&checkin=1`
+      ? selected.kind === "tournament"
+        ? `${window.location.origin}/?joinTournament=${encodeURIComponent(selected.id)}&checkin=1`
+        : `${window.location.origin}/?joinEvent=${encodeURIComponent(selected.id)}&checkin=1`
       : "";
 
+  // Render or clear live QR canvas whenever selection changes (deleted items leave zero stale QR)
   useEffect(() => {
-    if (activeTab !== "qr" || !canvasRef.current || !qrUrl) return;
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    if (activeTab !== "qr" || !qrUrl) {
+      const ctx = canvas.getContext("2d");
+      if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+      return;
+    }
     QRCode.toCanvas(
-      canvasRef.current,
+      canvas,
       qrUrl,
       {
         width: 220,
@@ -223,7 +346,7 @@ export function QrCheckInView({
           body: JSON.stringify({
             query: checkInInput.trim(),
             method: "qr",
-            tournamentId: selected.id,
+            ...(selected.kind === "tournament" ? { tournamentId: selected.id } : {}),
           }),
         },
       );
@@ -304,15 +427,15 @@ export function QrCheckInView({
         { value: neutralizeExcelCell(ci.displayName), type: String },
         { value: neutralizeExcelCell(ci.gamerTag ? `@${ci.gamerTag}` : ""), type: String },
         { value: neutralizeExcelCell(ci.email || ""), type: String },
-        { value: neutralizeExcelCell(ci.tournamentName || selected.name), type: String },
-        { value: neutralizeExcelCell(selected.eventName || ""), type: String },
+        { value: neutralizeExcelCell(ci.tournamentName || (selected.kind === "tournament" ? selected.name : "")), type: String },
+        { value: neutralizeExcelCell(selected.eventName || selected.name), type: String },
         { value: neutralizeExcelCell(ci.teamName || ci.entryType || "Solo"), type: String },
         { value: neutralizeExcelCell((ci.method || "manual").toUpperCase()), type: String },
         { value: neutralizeExcelCell(ci.checkedInAt ? new Date(ci.checkedInAt).toLocaleString() : ""), type: String },
         { value: neutralizeExcelCell(ci.userId), type: String },
       ]);
 
-      const safeName = selected.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "tournament";
+      const safeName = selected.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "event";
       const fileName = `onyx-check-ins-${safeName}-${new Date().toISOString().slice(0, 10)}.xlsx`;
 
       await writeXlsxFile([headerRow, ...dataRows], {
@@ -386,7 +509,7 @@ export function QrCheckInView({
             </h1>
 
             <p className="text-xs text-[var(--onyx-text-secondary)] max-w-2xl leading-relaxed">
-              Generate unique tournament-specific QR codes for simultaneous events, manage live check-ins, remove entries, and export the Excel attendance sheet.
+              Generate unique QR codes for every event &amp; tournament automatically, manage live check-ins, remove entries, and export the Excel attendance sheet.
             </p>
           </div>
 
@@ -404,21 +527,21 @@ export function QrCheckInView({
               type="button"
               onClick={() => {
                 soundFX.playClick();
-                loadTournaments();
+                loadTargets();
                 loadCheckIns();
               }}
-              disabled={loadingTournaments || loadingCheckIns}
+              disabled={loadingTargets || loadingCheckIns}
               className="onyx-btn-secondary !rounded-full text-xs px-3.5 py-2 inline-flex items-center gap-1.5"
             >
               <RefreshCw
-                className={`w-3.5 h-3.5 ${loadingTournaments || loadingCheckIns ? "animate-spin" : ""}`}
+                className={`w-3.5 h-3.5 ${loadingTargets || loadingCheckIns ? "animate-spin" : ""}`}
               />
               Refresh
             </button>
           </div>
         </div>
 
-        {/* Tournament Selector Control (Shared across both tabs) */}
+        {/* Custom Recessed Luminous Liquid Glass Event / Tournament Selector */}
         <div
           className="p-3.5 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3"
           style={{
@@ -432,35 +555,52 @@ export function QrCheckInView({
             </div>
             <div className="min-w-0">
               <span className="text-xs font-semibold text-[var(--onyx-text-primary)] block">
-                Active Tournament QR Selection
+                Active Event / Tournament QR Selection
               </span>
               <span className="text-[11px] text-[var(--onyx-text-tertiary)] block truncate">
-                Each event/tournament generates its own unique QR code.
+                New events appear here automatically; deleted ones are removed with their QR.
               </span>
             </div>
           </div>
 
-          <select
-            value={selectedTournamentId}
-            onChange={(e) => {
+          <button
+            ref={triggerRef}
+            type="button"
+            onClick={() => {
               soundFX.playClick();
-              setSelectedTournamentId(e.target.value);
-              setFeedback(null);
+              setDropdownOpen((v) => !v);
             }}
-            className="onyx-select !rounded-full text-xs font-semibold cursor-pointer min-w-[260px]"
+            aria-expanded={dropdownOpen}
+            className="onyx-btn-secondary !rounded-full !justify-between text-xs font-semibold px-4 py-2 min-w-[260px] max-w-full sm:max-w-[440px] gap-2.5 cursor-pointer"
           >
-            {tournaments.length === 0 ? (
-              <option value="">No tournaments available</option>
-            ) : (
-              tournaments.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.name}
-                  {t.eventName ? ` · ${t.eventName}` : ""}
-                  {t.game ? ` (${t.game.toUpperCase()})` : ""}
-                </option>
-              ))
-            )}
-          </select>
+            <span className="flex items-center gap-2 min-w-0">
+              {selected ? (
+                <>
+                  {selected.kind === "tournament" ? (
+                    <Trophy className="w-3.5 h-3.5 text-[var(--onyx-accent)] shrink-0" />
+                  ) : (
+                    <CalendarDays className="w-3.5 h-3.5 text-[var(--onyx-success)] shrink-0" />
+                  )}
+                  <span className="truncate text-[var(--onyx-text-primary)]">
+                    {selected.name}
+                    {selected.kind === "tournament" && selected.eventName
+                      ? ` · ${selected.eventName}`
+                      : ""}
+                    {selected.game ? ` (${selected.game.toUpperCase()})` : ""}
+                  </span>
+                </>
+              ) : (
+                <span className="text-[var(--onyx-text-tertiary)]">
+                  No events or tournaments available
+                </span>
+              )}
+            </span>
+            <ChevronDown
+              className={`w-4 h-4 text-[var(--onyx-text-tertiary)] shrink-0 transition-transform ${
+                dropdownOpen ? "rotate-180" : ""
+              }`}
+            />
+          </button>
         </div>
 
         {/* Tabs (Auto-animated sliding recessed liquid glass pill via useAutoSlidingTabs) */}
@@ -489,6 +629,116 @@ export function QrCheckInView({
           </button>
         </div>
       </div>
+
+      {/* Portaled Recessed Luminous Liquid Glass Dropdown Menu */}
+      {dropdownOpen &&
+        createPortal(
+          <div
+            ref={menuRef}
+            className="onyx-floating-menu shadow-2xl"
+            style={{
+              position: "fixed",
+              top: `${dropdownPos.top}px`,
+              left: `${dropdownPos.left}px`,
+              width: `${dropdownPos.width}px`,
+              maxHeight: "340px",
+              overflowY: "auto",
+              zIndex: 140,
+              padding: "8px",
+            }}
+            role="listbox"
+            aria-label="Select event or tournament for QR check-in"
+          >
+            <div className="px-2.5 py-1.5 mb-1 border-b border-[var(--onyx-border-subtle)] flex items-center justify-between">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--onyx-text-tertiary)]">
+                Events &amp; Tournaments ({items.length})
+              </span>
+              <span className="text-[9px] font-mono text-[var(--onyx-text-muted)]">
+                Live Synced
+              </span>
+            </div>
+
+            {items.length === 0 ? (
+              <div className="p-4 text-center text-xs text-[var(--onyx-text-secondary)]">
+                No active events or tournaments yet.
+              </div>
+            ) : (
+              <div className="space-y-1 onyx-tactile-scroll max-h-[270px] overflow-y-auto pr-0.5">
+                {items.map((item) => {
+                  const isSelected = item.key === selectedKey;
+                  return (
+                    <button
+                      key={item.key}
+                      type="button"
+                      role="option"
+                      aria-selected={isSelected}
+                      onClick={() => {
+                        soundFX.playClick();
+                        setSelectedKey(item.key);
+                        setDropdownOpen(false);
+                        setFeedback(null);
+                      }}
+                      className="w-full text-left px-3 py-2.5 rounded-2xl text-xs flex items-center justify-between gap-2 transition cursor-pointer"
+                      style={{
+                        background: isSelected
+                          ? "linear-gradient(180deg, color-mix(in srgb, var(--onyx-accent) 12%, transparent) 0%, color-mix(in srgb, var(--onyx-accent) 22%, transparent) 100%)"
+                          : "transparent",
+                        border: isSelected
+                          ? "1px solid color-mix(in srgb, var(--onyx-accent) 44%, transparent)"
+                          : "1px solid transparent",
+                        boxShadow: isSelected
+                          ? "inset 0 2px 5px color-mix(in srgb, var(--onyx-accent) 16%, transparent), inset 0 -1px 0.5px rgba(255,255,255,0.28)"
+                          : "none",
+                      }}
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <span
+                          className="w-7 h-7 rounded-xl flex items-center justify-center shrink-0 border"
+                          style={{
+                            background:
+                              item.kind === "tournament"
+                                ? "var(--onyx-accent-bg)"
+                                : "var(--onyx-success-bg)",
+                            borderColor:
+                              item.kind === "tournament"
+                                ? "color-mix(in srgb, var(--onyx-accent) 28%, transparent)"
+                                : "var(--onyx-success-border)",
+                          }}
+                        >
+                          {item.kind === "tournament" ? (
+                            <Trophy className="w-3.5 h-3.5 text-[var(--onyx-accent)]" />
+                          ) : (
+                            <CalendarDays className="w-3.5 h-3.5 text-[var(--onyx-success)]" />
+                          )}
+                        </span>
+                        <div className="min-w-0">
+                          <div className="font-semibold text-[var(--onyx-text-primary)] truncate">
+                            {item.name}
+                          </div>
+                          <div className="flex items-center gap-1.5 text-[10px] text-[var(--onyx-text-tertiary)] truncate">
+                            <span className="uppercase font-mono font-bold">
+                              {item.kind === "tournament" ? "Tournament" : "Event"}
+                            </span>
+                            {item.kind === "tournament" && item.eventName && (
+                              <span className="truncate">· {item.eventName}</span>
+                            )}
+                            {item.game && (
+                              <span className="font-mono">({item.game.toUpperCase()})</span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                      {isSelected && (
+                        <Check className="w-4 h-4 text-[var(--onyx-accent)] shrink-0 stroke-[2.5]" />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>,
+          document.body,
+        )}
 
       {/* Status Banner */}
       {feedback && (
@@ -523,7 +773,7 @@ export function QrCheckInView({
           {!selected ? (
             <div className="onyx-card p-12 text-center text-xs text-[var(--onyx-text-secondary)]">
               <QrCode className="w-8 h-8 mx-auto mb-2 opacity-50" />
-              No tournaments found yet. Create a tournament first to generate its unique check-in QR code.
+              No active events or tournaments found. Create an event or tournament to generate its unique check-in QR code.
             </div>
           ) : (
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -531,12 +781,14 @@ export function QrCheckInView({
               <div className="lg:col-span-5 onyx-card p-6 flex flex-col items-center text-center space-y-4">
                 <div>
                   <span className="text-[10px] font-mono uppercase tracking-widest text-[var(--onyx-accent)] font-bold block">
-                    UNIQUE TOURNAMENT QR CODE
+                    {selected.kind === "tournament"
+                      ? "UNIQUE TOURNAMENT QR CODE"
+                      : "UNIQUE EVENT QR CODE"}
                   </span>
                   <h2 className="text-lg font-bold text-[var(--onyx-text-primary)] mt-1">
                     {selected.name}
                   </h2>
-                  {selected.eventName && (
+                  {selected.kind === "tournament" && selected.eventName && (
                     <span className="text-xs text-[var(--onyx-text-secondary)] block mt-0.5">
                       Event: {selected.eventName}
                     </span>
@@ -622,7 +874,7 @@ export function QrCheckInView({
                         {checkIns.length}
                       </div>
                       <span className="text-[10px] text-[var(--onyx-text-muted)] block mt-0.5">
-                        Verified for this QR tournament
+                        Verified for this QR {selected.kind}
                       </span>
                     </div>
                     <button
@@ -639,19 +891,34 @@ export function QrCheckInView({
 
                   <div className="onyx-card p-5 flex flex-col justify-between gap-3">
                     <span className="text-[10px] font-bold text-[var(--onyx-text-secondary)] uppercase tracking-wider block">
-                      Tournament Pairings &amp; Fixtures
+                      {selected.kind === "tournament"
+                        ? "Tournament Pairings & Fixtures"
+                        : "Event Management"}
                     </span>
                     <div className="flex flex-wrap gap-2">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          soundFX.playClick();
-                          onOpenTournament(selected.id);
-                        }}
-                        className="onyx-btn-secondary !rounded-full text-xs px-3 py-1.5 inline-flex items-center gap-1"
-                      >
-                        Open Tournament <ArrowRight className="w-3 h-3" />
-                      </button>
+                      {selected.kind === "tournament" ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            soundFX.playClick();
+                            onOpenTournament(selected.id);
+                          }}
+                          className="onyx-btn-secondary !rounded-full text-xs px-3 py-1.5 inline-flex items-center gap-1"
+                        >
+                          Open Tournament <ArrowRight className="w-3 h-3" />
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            soundFX.playClick();
+                            if (onOpenEvent) onOpenEvent(selected.id);
+                          }}
+                          className="onyx-btn-secondary !rounded-full text-xs px-3 py-1.5 inline-flex items-center gap-1"
+                        >
+                          Open Event <ArrowRight className="w-3 h-3" />
+                        </button>
+                      )}
                       <button
                         type="button"
                         onClick={() => {
@@ -726,7 +993,7 @@ export function QrCheckInView({
                     <td colSpan={5} className="py-12 text-center text-[var(--onyx-text-secondary)]">
                       <Users className="w-7 h-7 mx-auto mb-2 opacity-40" />
                       No users have checked in for{" "}
-                      <strong>{selected?.name || "this tournament"}</strong> yet.
+                      <strong>{selected?.name || "this event"}</strong> yet.
                     </td>
                   </tr>
                 ) : (

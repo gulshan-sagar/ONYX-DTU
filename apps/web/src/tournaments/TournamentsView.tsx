@@ -508,6 +508,7 @@ export function TournamentsView({ organisationId, apiUrl, userRole, onSelectMatc
       setCreateName("");
       setCreateCapacity("");
       await loadTournaments();
+      window.dispatchEvent(new CustomEvent("onyx_tournaments_updated"));
       if (res.tournament) {
         setSelectedTournament(res.tournament);
       }
@@ -632,6 +633,7 @@ export function TournamentsView({ organisationId, apiUrl, userRole, onSelectMatc
       setMessage({ text: "Draft tournament deleted successfully.", type: "success" });
       setSelectedTournament(null);
       await loadTournaments();
+      window.dispatchEvent(new CustomEvent("onyx_tournaments_updated"));
     } catch (err) {
       setMessage({ text: err instanceof Error ? err.message : "Failed to delete draft", type: "error" });
     } finally {

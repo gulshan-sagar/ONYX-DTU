@@ -325,14 +325,15 @@ function App() {
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
   const [selectedTournamentId, setSelectedTournamentId] = useState<string | null>(null);
 
-  // Persist QR check-in / registration deep link (?joinTournament=<id>) across SignUp / SignIn / OAuth
+  // Persist QR check-in / registration deep link (?joinTournament=<id> or ?joinEvent=<id>) across SignUp / SignIn / OAuth
   useEffect(() => {
     if (typeof window === "undefined") return;
     const params = new URLSearchParams(window.location.search);
-    const joinId = params.get("joinTournament");
-    if (!joinId) return;
+    const joinTournamentId = params.get("joinTournament");
+    const joinEventId = params.get("joinEvent");
     try {
-      localStorage.setItem("onyx_pending_join_tournament", joinId);
+      if (joinTournamentId) localStorage.setItem("onyx_pending_join_tournament", joinTournamentId);
+      if (joinEventId) localStorage.setItem("onyx_pending_join_event", joinEventId);
     } catch {}
   }, []);
 
@@ -774,25 +775,36 @@ function App() {
     return !canAccessPage(permissionContext, page);
   }, [page, permissionContext]);
 
-  // After Sign Up / Sign In / OAuth completes and org workspace is ready, redirect straight to the QR tournament
+  // After Sign Up / Sign In / OAuth completes and org workspace is ready, redirect straight to the QR tournament or event
   useEffect(() => {
     if (!authSession || !currentOrgId || typeof window === "undefined") return;
-    let pendingId: string | null = null;
+    let pendingTournamentId: string | null = null;
+    let pendingEventId: string | null = null;
     try {
-      pendingId = localStorage.getItem("onyx_pending_join_tournament");
+      pendingTournamentId = localStorage.getItem("onyx_pending_join_tournament");
+      pendingEventId = localStorage.getItem("onyx_pending_join_event");
     } catch {
-      pendingId = null;
+      pendingTournamentId = null;
+      pendingEventId = null;
     }
     const params = new URLSearchParams(window.location.search);
-    const joinId = pendingId || params.get("joinTournament");
-    if (!joinId) return;
+    const joinTournamentId = pendingTournamentId || params.get("joinTournament");
+    const joinEventId = pendingEventId || params.get("joinEvent");
+    if (!joinTournamentId && !joinEventId) return;
     try {
       localStorage.removeItem("onyx_pending_join_tournament");
+      localStorage.removeItem("onyx_pending_join_event");
     } catch {}
-    setSelectedTournamentId(joinId);
-    setPage("Tournaments");
-    if (params.has("joinTournament") || params.has("checkin")) {
+    if (joinTournamentId) {
+      setSelectedTournamentId(joinTournamentId);
+      setPage("Tournaments");
+    } else if (joinEventId) {
+      setSelectedEventId(joinEventId);
+      setPage("Events");
+    }
+    if (params.has("joinTournament") || params.has("joinEvent") || params.has("checkin")) {
       params.delete("joinTournament");
+      params.delete("joinEvent");
       params.delete("checkin");
       const nextSearch = params.toString();
       const nextUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ""}${window.location.hash}`;
@@ -1710,6 +1722,7 @@ function App() {
               apiUrl={apiUrl}
               userRole={effectiveRole}
               onOpenTournament={(tId) => handleSelectTournament(tId)}
+              onOpenEvent={(evId) => handleSelectEvent(evId)}
               onNavigateMatches={() => navigate("Matches")}
             />
           ) : page === "Players" ? (
