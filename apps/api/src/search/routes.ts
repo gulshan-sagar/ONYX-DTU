@@ -35,6 +35,11 @@ export interface SearchOptions {
  * Player results are sanitized unless the caller holds the 'search:players_full' permission.
  * Draft events and tournaments are hidden from non-management members (participants).
  */
+// Short permission-scoped in-memory cache so repeated/backspaced searches return immediately
+const SEARCH_TTL_MS = 10_000;
+const SEARCH_CACHE_MAX = 120;
+const apiSearchCache = new Map<string, { ts: number; payload: unknown }>();
+
 export async function performGlobalSearch(
   rawQuery: string,
   orgId: string,
@@ -49,6 +54,16 @@ export async function performGlobalSearch(
       query: "",
       counts: { events: 0, tournaments: 0, players: 0, total: 0 },
       results: { events: [], tournaments: [], players: [] },
+    };
+  }
+
+  const cacheKey = `${orgId}|${options.allowFullPlayerInfo ? 1 : 0}|${options.isManagement ? 1 : 0}|${limit}|${lowerQuery}`;
+  const cached = apiSearchCache.get(cacheKey);
+  if (cached && Date.now() - cached.ts < SEARCH_TTL_MS) {
+    return cached.payload as {
+      query: string;
+      counts: { events: number; tournaments: number; players: number; total: number };
+      results: { events: any[]; tournaments: any[]; players: any[] };
     };
   }
 
@@ -179,26 +194,34 @@ export async function performGlobalSearch(
     .where(and(...baseTournamentFilters))
     .limit(limit);
 
-  // --- 3. PLAYERS SEARCH ---
+  // --- 3. PLAYERS SEARCH (runs concurrently with events & tournaments!) ---
+  const playersQuery =
+    query.length >= 2
+      ? db
+          .select({
+            userId: organisationMemberships.userId,
+            role: organisationMemberships.role,
+            name: user.name,
+            displayName: sql<string>`COALESCE(${playerProfiles.displayName}, ${user.name})`,
+            gamerTag: playerProfiles.gamerTag,
+            avatarUrl: playerProfiles.avatarUrl,
+            bio: playerProfiles.bio,
+            gamingAccounts: playerProfiles.gamingAccounts,
+          })
+          .from(organisationMemberships)
+          .innerJoin(user, eq(user.id, organisationMemberships.userId))
+          .leftJoin(playerProfiles, eq(playerProfiles.userId, organisationMemberships.userId))
+          .where(eq(organisationMemberships.organisationId, orgId))
+      : Promise.resolve([]);
+
+  const [rawEvents, rawTournaments, rawPlayers] = await Promise.all([
+    eventsQuery,
+    tournamentsQuery,
+    playersQuery,
+  ]);
+
   let playersList: any[] = [];
-
   if (query.length >= 2) {
-    const rawPlayers = await db
-      .select({
-        userId: organisationMemberships.userId,
-        role: organisationMemberships.role,
-        name: user.name,
-        displayName: sql<string>`COALESCE(${playerProfiles.displayName}, ${user.name})`,
-        gamerTag: playerProfiles.gamerTag,
-        avatarUrl: playerProfiles.avatarUrl,
-        bio: playerProfiles.bio,
-        gamingAccounts: playerProfiles.gamingAccounts,
-      })
-      .from(organisationMemberships)
-      .innerJoin(user, eq(user.id, organisationMemberships.userId))
-      .leftJoin(playerProfiles, eq(playerProfiles.userId, organisationMemberships.userId))
-      .where(eq(organisationMemberships.organisationId, orgId));
-
     playersList = rawPlayers
       .map((p) => {
         const score = computePlayerScore(lowerQuery, words, p);
@@ -218,11 +241,6 @@ export async function performGlobalSearch(
       .sort((a, b) => b.score - a.score)
       .slice(0, limit);
   }
-
-  const [rawEvents, rawTournaments] = await Promise.all([
-    eventsQuery,
-    tournamentsQuery,
-  ]);
 
   // Score & sort events
   const scoredEvents = rawEvents
@@ -268,7 +286,7 @@ export async function performGlobalSearch(
     })
     .sort((a, b) => b.score - a.score);
 
-  return {
+  const payload = {
     query,
     counts: {
       events: scoredEvents.length,
@@ -282,6 +300,14 @@ export async function performGlobalSearch(
       players: playersList,
     },
   };
+
+  if (apiSearchCache.size >= SEARCH_CACHE_MAX) {
+    const oldest = apiSearchCache.keys().next().value;
+    if (oldest !== undefined) apiSearchCache.delete(oldest);
+  }
+  apiSearchCache.set(cacheKey, { ts: Date.now(), payload });
+
+  return payload;
 }
 
 // 1. Scoped route: GET /api/organisations/:organisationId/search?q=...

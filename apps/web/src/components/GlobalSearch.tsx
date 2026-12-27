@@ -89,6 +89,38 @@ export interface GlobalSearchProps {
 
 type FilterCategory = "all" | "tournaments" | "events" | "players" | "pages";
 
+// Client-side LRU/TTL cache for instant 0ms repeat/backspace searches
+interface SearchCacheEntry {
+  ts: number;
+  events: SearchEvent[];
+  tournaments: SearchTournament[];
+  players: SearchPlayer[];
+}
+const SEARCH_CACHE_TTL_MS = 60_000;
+const SEARCH_CACHE_MAX = 60;
+const searchResultCache = new Map<string, SearchCacheEntry>();
+
+function readSearchCache(key: string): SearchCacheEntry | null {
+  const entry = searchResultCache.get(key);
+  if (!entry) return null;
+  if (Date.now() - entry.ts > SEARCH_CACHE_TTL_MS) {
+    searchResultCache.delete(key);
+    return null;
+  }
+  // Refresh LRU order
+  searchResultCache.delete(key);
+  searchResultCache.set(key, entry);
+  return entry;
+}
+
+function writeSearchCache(key: string, entry: Omit<SearchCacheEntry, "ts">) {
+  if (searchResultCache.size >= SEARCH_CACHE_MAX) {
+    const oldest = searchResultCache.keys().next().value;
+    if (oldest !== undefined) searchResultCache.delete(oldest);
+  }
+  searchResultCache.set(key, { ...entry, ts: Date.now() });
+}
+
 // Quick launch suggestions for games & categories
 const POPULAR_SEARCH_CHIPS = [
   { label: "Valorant", icon: "🎮", query: "Valorant" },
@@ -193,13 +225,23 @@ export function GlobalSearch({
     return dynamicNavItems.filter((item) => item.label.toLowerCase().includes(q));
   }, [dynamicNavItems, searchText]);
 
-  // Real-time debounced database search
+  // Real-time debounced database search with instant 0ms client cache
   useEffect(() => {
     const trimmed = searchText.trim();
     if (!trimmed || !organisationId) {
       setEventsResult([]);
       setTournamentsResult([]);
       setPlayersResult([]);
+      setLoading(false);
+      return;
+    }
+
+    const cacheKey = `${organisationId}:${trimmed.toLowerCase()}`;
+    const cached = readSearchCache(cacheKey);
+    if (cached) {
+      setEventsResult(cached.events);
+      setTournamentsResult(cached.tournaments);
+      setPlayersResult(cached.players);
       setLoading(false);
       return;
     }
@@ -216,9 +258,13 @@ export function GlobalSearch({
         const res = await fetch(url, { credentials: "include", signal: controller.signal });
         if (res.ok) {
           const data = await res.json();
-          setEventsResult(data.results?.events || []);
-          setTournamentsResult(data.results?.tournaments || []);
-          setPlayersResult(data.results?.players || []);
+          const evs = data.results?.events || [];
+          const trs = data.results?.tournaments || [];
+          const pls = data.results?.players || [];
+          writeSearchCache(cacheKey, { events: evs, tournaments: trs, players: pls });
+          setEventsResult(evs);
+          setTournamentsResult(trs);
+          setPlayersResult(pls);
         } else {
           setEventsResult([]);
           setTournamentsResult([]);
@@ -235,7 +281,7 @@ export function GlobalSearch({
           setLoading(false);
         }
       }
-    }, 180);
+    }, 90);
 
     return () => {
       controller.abort();

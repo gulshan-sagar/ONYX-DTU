@@ -1,24 +1,80 @@
-import { useEffect, useLayoutEffect, useMemo, useState, useRef, useCallback } from "react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useState, useRef, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { useAutoSlidingTabs } from "./hooks/useAutoSlidingTabs";
 import { useSlidingPill } from "./hooks/useSlidingPill";
 import type { ElementType } from "react";
 import { authClient } from "./auth/auth-client";
 import { AuthPage } from "./auth/AuthPage";
-import { TournamentsView } from "./tournaments/TournamentsView";
-import { MatchesView } from "./matches/MatchesView";
-import { EventsView } from "./events/EventsView";
-import { OfflineOperationsView } from "./operations/OfflineOperationsView";
-import { TeamsView } from "./teams/TeamsView";
 import { AnnouncementsBanner } from "./announcements/AnnouncementsBanner";
-import { AnalyticsView } from "./analytics/AnalyticsView";
-import { SettingsView } from "./settings/SettingsView";
-import { LeaderboardView } from "./leaderboard/LeaderboardView";
 import { OBSOverlayView, parseOverlayBgMode } from "./overlay/OBSOverlayView";
-import { ScreenshotAnalyzerView } from "./analyzer/ScreenshotAnalyzerView";
-import { BroadcastStudioView } from "./broadcast/BroadcastStudioView";
-import { GameCalculatorsView } from "./calculators/GameCalculatorsView";
-import { ContactModal } from "./contact/ContactModal";
+
+// Route-level code splitting with reusable prefetch loaders (instant hover-warmed transitions)
+const loadTournamentsView = () => import("./tournaments/TournamentsView");
+const loadMatchesView = () => import("./matches/MatchesView");
+const loadEventsView = () => import("./events/EventsView");
+const loadOfflineOperationsView = () => import("./operations/OfflineOperationsView");
+const loadTeamsView = () => import("./teams/TeamsView");
+const loadAnalyticsView = () => import("./analytics/AnalyticsView");
+const loadSettingsView = () => import("./settings/SettingsView");
+const loadScreenshotAnalyzerView = () => import("./analyzer/ScreenshotAnalyzerView");
+const loadLeaderboardView = () => import("./leaderboard/LeaderboardView");
+const loadBroadcastStudioView = () => import("./broadcast/BroadcastStudioView");
+const loadGameCalculatorsView = () => import("./calculators/GameCalculatorsView");
+const loadQrCheckInView = () => import("./operations/QrCheckInView");
+const loadDesignPlayground = () => import("./design-system/DesignPlayground");
+const loadTermsOfServiceView = () => import("./legal/TermsOfServiceView");
+const loadPrivacyPolicyView = () => import("./legal/PrivacyPolicyView");
+const loadContactModal = () => import("./contact/ContactModal");
+
+const TournamentsView = lazy(() => loadTournamentsView().then((m) => ({ default: m.TournamentsView })));
+const MatchesView = lazy(() => loadMatchesView().then((m) => ({ default: m.MatchesView })));
+const EventsView = lazy(() => loadEventsView().then((m) => ({ default: m.EventsView })));
+const OfflineOperationsView = lazy(() => loadOfflineOperationsView().then((m) => ({ default: m.OfflineOperationsView })));
+const TeamsView = lazy(() => loadTeamsView().then((m) => ({ default: m.TeamsView })));
+const AnalyticsView = lazy(() => loadAnalyticsView().then((m) => ({ default: m.AnalyticsView })));
+const SettingsView = lazy(() => loadSettingsView().then((m) => ({ default: m.SettingsView })));
+const LeaderboardView = lazy(() => loadLeaderboardView().then((m) => ({ default: m.LeaderboardView })));
+const ScreenshotAnalyzerView = lazy(() => loadScreenshotAnalyzerView().then((m) => ({ default: m.ScreenshotAnalyzerView })));
+const BroadcastStudioView = lazy(() => loadBroadcastStudioView().then((m) => ({ default: m.BroadcastStudioView })));
+const GameCalculatorsView = lazy(() => loadGameCalculatorsView().then((m) => ({ default: m.GameCalculatorsView })));
+const QrCheckInView = lazy(() => loadQrCheckInView().then((m) => ({ default: m.QrCheckInView })));
+const DesignPlayground = lazy(() => loadDesignPlayground().then((m) => ({ default: m.DesignPlayground })));
+const TermsOfServiceView = lazy(() => loadTermsOfServiceView().then((m) => ({ default: m.TermsOfServiceView })));
+const PrivacyPolicyView = lazy(() => loadPrivacyPolicyView().then((m) => ({ default: m.PrivacyPolicyView })));
+const ContactModal = lazy(() => loadContactModal().then((m) => ({ default: m.ContactModal })));
+
+const PAGE_PREFETCHERS: Partial<Record<PageKey, () => Promise<unknown>>> = {
+  "Broadcast Studio": loadBroadcastStudioView,
+  Events: loadEventsView,
+  Tournaments: loadTournamentsView,
+  Leaderboard: loadLeaderboardView,
+  "AI Match Analyzer": loadScreenshotAnalyzerView,
+  Matches: loadMatchesView,
+  "Gaming stations": loadOfflineOperationsView,
+  "QR Check In": loadQrCheckInView,
+  Players: loadTeamsView,
+  "Team & permissions": loadTeamsView,
+  Calculators: loadGameCalculatorsView,
+  Analytics: loadAnalyticsView,
+  Settings: loadSettingsView,
+  Playground: loadDesignPlayground,
+  "Terms of Service": loadTermsOfServiceView,
+  "Privacy Policy": loadPrivacyPolicyView,
+};
+
+function ViewLoadingFallback() {
+  return (
+    <div className="space-y-4 py-4" aria-busy="true" aria-label="Loading module">
+      <div className="onyx-skeleton h-14 w-2/5 rounded-2xl" />
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="onyx-skeleton h-28 rounded-2xl" />
+        <div className="onyx-skeleton h-28 rounded-2xl" />
+        <div className="onyx-skeleton h-28 rounded-2xl" />
+      </div>
+      <div className="onyx-skeleton h-64 rounded-3xl" />
+    </div>
+  );
+}
 import { NotFoundView } from "./components/NotFoundView";
 import { ThemeSelectorModal } from "./theme/ThemeSelectorModal";
 import { useTheme } from "./theme/ThemeContext";
@@ -35,11 +91,7 @@ import { AvatarCropModal } from "./profile/AvatarCropModal";
 import { PlayerProfileModal } from "./profile/PlayerProfileModal";
 import { openPlayerProfile, type PublicPlayerProfile } from "./profile/playerProfileStore";
 import { GlobalSearch, type SearchPlayer } from "./components/GlobalSearch";
-import { QrCheckInView } from "./operations/QrCheckInView";
 import { useAppearance } from "./design-system/AppearanceContext";
-import { DesignPlayground } from "./design-system/DesignPlayground";
-import { TermsOfServiceView } from "./legal/TermsOfServiceView";
-import { PrivacyPolicyView } from "./legal/PrivacyPolicyView";
 import { OnyxLogo } from "./components/OnyxLogo";
 import { OnyxAnimatedLogo } from "./components/OnyxAnimatedLogo";
 import { SpatialHeroEmblem } from "./components/SpatialHeroEmblem";
@@ -860,19 +912,23 @@ function App() {
   // PUBLIC LEGAL VIEWS (Accessible without requiring sign-in for Discord Verification & Players)
   if (page === "Terms of Service") {
     return (
-      <TermsOfServiceView
-        onNavigateToPrivacy={() => navigate("Privacy Policy")}
-        onNavigateToApp={() => navigate("Overview")}
-      />
+      <Suspense fallback={<ViewLoadingFallback />}>
+        <TermsOfServiceView
+          onNavigateToPrivacy={() => navigate("Privacy Policy")}
+          onNavigateToApp={() => navigate("Overview")}
+        />
+      </Suspense>
     );
   }
 
   if (page === "Privacy Policy") {
     return (
-      <PrivacyPolicyView
-        onNavigateToTerms={() => navigate("Terms of Service")}
-        onNavigateToApp={() => navigate("Overview")}
-      />
+      <Suspense fallback={<ViewLoadingFallback />}>
+        <PrivacyPolicyView
+          onNavigateToTerms={() => navigate("Terms of Service")}
+          onNavigateToApp={() => navigate("Overview")}
+        />
+      </Suspense>
     );
   }
 
@@ -977,6 +1033,8 @@ function App() {
       key={label}
       type="button"
       className={`onyx-nav-item ${page === label ? "active" : ""}`}
+      onMouseEnter={() => { PAGE_PREFETCHERS[label]?.(); }}
+      onFocus={() => { PAGE_PREFETCHERS[label]?.(); }}
       onClick={() => navigate(label)}
     >
       <Icon size={16} strokeWidth={1.8}/>
@@ -1659,7 +1717,9 @@ function App() {
               onSelectEvent={handleSelectEvent}
               onNavigate={navigate}
             />
-          ) : page === "Broadcast Studio" ? (
+          ) : (
+            <Suspense fallback={<ViewLoadingFallback />}>
+              {page === "Broadcast Studio" ? (
             <BroadcastStudioView
               organisationId={currentOrgId}
               apiUrl={apiUrl}
@@ -1776,6 +1836,8 @@ function App() {
               onNavigateToTournaments={() => navigate("Tournaments")}
               onNavigateToLeaderboard={() => navigate("Leaderboard")}
             />
+          )}
+            </Suspense>
           )}
 
           {/* MINIMAL FOOTER */}
@@ -2129,13 +2191,15 @@ function App() {
       )}
 
       {contactModalOpen && (
-        <ContactModal
-          isOpen={contactModalOpen}
-          onClose={() => setContactModalOpen(false)}
-          userRole={effectiveRole}
-          userName={currentUserName}
-          userEmail={authSession?.user?.email}
-        />
+        <Suspense fallback={null}>
+          <ContactModal
+            isOpen={contactModalOpen}
+            onClose={() => setContactModalOpen(false)}
+            userRole={effectiveRole}
+            userName={currentUserName}
+            userEmail={authSession?.user?.email}
+          />
+        </Suspense>
       )}
 
       {publicProfileTarget && (

@@ -27,25 +27,23 @@
 }
 
 .onyx-page-transition {
-  animation: onyx-page-enter 320ms cubic-bezier(0.16, 1, 0.3, 1) both;
-  will-change: transform, opacity;
+  animation: onyx-page-enter 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 /* --- Tab content transitions ------------------------------------------- */
 @keyframes onyx-tab-enter {
   0% {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translate3d(0, 6px, 0);
   }
   100% {
     opacity: 1;
-    transform: translateY(0);
+    transform: translate3d(0, 0, 0);
   }
 }
 
 .onyx-tab-transition {
-  animation: onyx-tab-enter 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
-  will-change: transform, opacity;
+  animation: onyx-tab-enter 190ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 /* --- Modal / Dialog transitions ---------------------------------------- */
@@ -134,10 +132,9 @@
 .onyx-contour-card,
 .onyx-dispute-card,
 .onyx-station-card {
-  transition: transform 320ms cubic-bezier(0.16, 1, 0.3, 1),
-              box-shadow 320ms cubic-bezier(0.16, 1, 0.3, 1),
-              border-color 220ms ease;
-  will-change: transform, box-shadow;
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1),
+              border-color 160ms ease;
 }
 
 .onyx-living-bulge:hover,
@@ -151,8 +148,8 @@
 .onyx-contour-card:hover,
 .onyx-dispute-card:hover,
 .onyx-station-card:hover {
-  transform: translateY(-4px) scale(1.012);
-  box-shadow: var(--onyx-shadow-bulge), 0 0 28px var(--theme-glow, rgba(255, 38, 63, 0.22));
+  transform: translate3d(0, -3px, 0) scale(1.008);
+  box-shadow: var(--onyx-shadow-bulge), 0 0 24px var(--theme-glow, rgba(255, 38, 63, 0.2));
   border-color: var(--onyx-border-strong);
 }
 
@@ -164,8 +161,8 @@
 .onyx-contour-card:active,
 .onyx-dispute-card:active,
 .onyx-station-card:active {
-  transform: scale(0.982) translateY(1px);
-  transition-duration: 120ms;
+  transform: scale(0.985) translate3d(0, 1px, 0);
+  transition-duration: 90ms;
 }
 
 /* Button tactile press compression & spring rebound */
@@ -176,11 +173,11 @@
 .onyx-btn-ghost,
 .onyx-icon-btn,
 .onyx-tab {
-  transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1),
-              box-shadow 220ms cubic-bezier(0.16, 1, 0.3, 1),
-              background 220ms ease,
-              border-color 220ms ease;
-  will-change: transform, box-shadow;
+  transition: transform 170ms cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 170ms cubic-bezier(0.22, 1, 0.36, 1),
+              background-color 150ms ease,
+              border-color 150ms ease,
+              color 150ms ease;
 }
 
 .onyx-btn-primary:hover {
@@ -241,19 +238,15 @@
   transform: scale(0.97);
 }
 
-/* Red LIVE Pulsing Beacon (Restrained dot, never flash badge) */
+/* Red LIVE Pulsing Beacon (compositor-only transform + opacity, zero paint per frame) */
 @keyframes onyx-live-beacon {
-  0% {
+  0%, 100% {
     transform: scale(0.92);
-    box-shadow: 0 0 0 0 rgba(255, 38, 63, 0.75);
+    opacity: 0.78;
   }
-  65% {
-    transform: scale(1.05);
-    box-shadow: 0 0 0 5px rgba(255, 38, 63, 0);
-  }
-  100% {
-    transform: scale(0.92);
-    box-shadow: 0 0 0 0 rgba(255, 38, 63, 0);
+  50% {
+    transform: scale(1.12);
+    opacity: 1;
   }
 }
 
@@ -264,7 +257,8 @@
   border-radius: 9999px;
   background-color: #FF263F;
   box-shadow: 0 0 8px rgba(255, 38, 63, 0.8);
-  animation: onyx-live-beacon 2s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+  animation: onyx-live-beacon 1.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  will-change: transform, opacity;
 }
 
 /* --- Theme Transition -------------------------------------------------- */
