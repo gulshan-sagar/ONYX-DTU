@@ -369,7 +369,7 @@ export function OfflineOperationsView({
             </h1>
 
             <p className="text-xs text-[var(--onyx-text-secondary)] max-w-2xl leading-relaxed">
-              Day 6 offline LAN features: Gaming station inventory, hardware maintenance toggles, QR player check-in, and competition station scrim bookings.
+              Manage gaming station inventory, hardware maintenance toggles, QR player check-in, and competition station scrim bookings.
             </p>
           </div>
 

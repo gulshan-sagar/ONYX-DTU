@@ -377,16 +377,19 @@ export function AuthPage({
               Terms of Service
             </button>{" "}
             and{" "}
-            <button
-              type="button"
-              onClick={() => {
-                if (onNavigateToPrivacy) onNavigateToPrivacy();
-                else window.location.hash = "#privacy-policy";
-              }}
-              className="text-white hover:underline font-semibold bg-transparent border-0 p-0 cursor-pointer inline"
-            >
-              Privacy Policy
-            </button>.
+            <span className="whitespace-nowrap">
+              <button
+                type="button"
+                onClick={() => {
+                  if (onNavigateToPrivacy) onNavigateToPrivacy();
+                  else window.location.hash = "#privacy-policy";
+                }}
+                className="text-white hover:underline font-semibold bg-transparent border-0 p-0 cursor-pointer inline"
+              >
+                Privacy Policy
+              </button>
+              .
+            </span>
           </p>
           <div className="flex items-center justify-center gap-2 pt-1 text-[11px] text-[var(--onyx-text-muted)] font-mono">
             <span className="flex items-center gap-1">
