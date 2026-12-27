@@ -107,7 +107,7 @@ html, body {
   min-width: 0 !important;
 }
 
-/* --- Floating Sidebar (Completely Frosted Glass with Liquid Contour Blur & Rounded Corners) -------- */
+/* --- Floating Sidebar (Recessed Luminous Liquid Glass) ------------------- */
 .onyx-sidebar {
   position: fixed;
   top: 14px;
@@ -120,20 +120,27 @@ html, body {
   max-height: calc(100vh - 28px);
   box-sizing: border-box;
   border-radius: 24px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  background: linear-gradient(165deg, rgba(16, 25, 36, 0.52) 0%, rgba(10, 16, 24, 0.40) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.20);
+  background: linear-gradient(
+    180deg,
+    rgba(0, 0, 0, 0.24) 0%,
+    rgba(16, 25, 36, 0.36) 55%,
+    rgba(255, 255, 255, 0.08) 100%
+  );
   padding: 18px 14px 14px;
   display: flex;
   flex-direction: column;
   z-index: 40;
   pointer-events: auto;
-  backdrop-filter: blur(24px) saturate(190%);
-  -webkit-backdrop-filter: blur(24px) saturate(190%);
+  backdrop-filter: blur(28px) saturate(190%);
+  -webkit-backdrop-filter: blur(28px) saturate(190%);
   overflow: visible;
-  box-shadow: 0 16px 48px -6px rgba(0, 0, 0, 0.60),
-              0 0 28px var(--theme-glow, rgba(255, 38, 63, 0.18)),
-              inset 0 1.5px 1.5px rgba(255, 255, 255, 0.25),
-              inset 0 -1.5px 2px rgba(0, 0, 0, 0.40);
+  box-shadow: 0 24px 60px -12px rgba(0, 0, 0, 0.58),
+              0 0 30px var(--theme-glow, rgba(255, 38, 63, 0.16)),
+              inset 0 2px 6px rgba(0, 0, 0, 0.32),
+              inset 0 1px 1px rgba(0, 0, 0, 0.20),
+              inset 0 -1px 0.5px rgba(255, 255, 255, 0.18),
+              inset 0 -2px 12px color-mix(in srgb, var(--onyx-accent) 18%, transparent);
   transform: translate3d(0, 0, 0);
   opacity: 1;
   transition: transform 420ms cubic-bezier(0.16, 1, 0.3, 1),
@@ -202,14 +209,20 @@ html, body {
 }
 
 [data-appearance="light"] .onyx-sidebar {
-  border: 1px solid rgba(255, 255, 255, 0.90);
-  background: linear-gradient(165deg, rgba(255, 255, 255, 0.72) 0%, rgba(245, 248, 252, 0.58) 100%);
-  backdrop-filter: blur(24px) saturate(190%);
-  -webkit-backdrop-filter: blur(24px) saturate(190%);
-  box-shadow: 0 16px 48px -6px rgba(125, 135, 160, 0.22),
-              0 0 28px var(--theme-glow, rgba(255, 38, 63, 0.12)),
-              inset 0 1.5px 2px rgba(255, 255, 255, 1),
-              inset 0 -1px 1px rgba(140, 155, 185, 0.20);
+  border: 1px solid rgba(255, 255, 255, 0.88);
+  background: linear-gradient(
+    180deg,
+    rgba(15, 23, 42, 0.05) 0%,
+    rgba(255, 255, 255, 0.62) 55%,
+    rgba(255, 255, 255, 0.84) 100%
+  );
+  backdrop-filter: blur(28px) saturate(190%);
+  -webkit-backdrop-filter: blur(28px) saturate(190%);
+  box-shadow: 0 16px 48px -8px rgba(15, 23, 42, 0.14),
+              0 0 28px var(--theme-glow, rgba(255, 38, 63, 0.10)),
+              inset 0 2px 5px rgba(15, 23, 42, 0.07),
+              inset 0 -1px 0.5px rgba(255, 255, 255, 0.95),
+              inset 0 -2px 10px color-mix(in srgb, var(--onyx-accent) 10%, transparent);
 }
 [data-appearance="light"] .onyx-sidebar::-webkit-scrollbar-thumb {
   background: rgba(0, 0, 0, 0.12);
@@ -297,17 +310,22 @@ html, body {
   object-position: left center;
 }
 
-/* --- Organisation Switcher Card (3D Frosted Glass with Specular Ridge) - */
+/* --- Organisation Switcher Card (Recessed Luminous Liquid Glass) ------- */
 .onyx-org-switcher {
   display: flex;
   align-items: center;
   gap: 10px;
   padding: 10px 12px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: var(--onyx-radius-lg);
-  background: linear-gradient(165deg, rgba(20, 30, 44, 0.55) 0%, rgba(12, 18, 28, 0.42) 100%);
-  backdrop-filter: blur(24px) saturate(190%);
-  -webkit-backdrop-filter: blur(24px) saturate(190%);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 16px;
+  background: linear-gradient(
+    180deg,
+    rgba(0, 0, 0, 0.20) 0%,
+    rgba(255, 255, 255, 0.03) 58%,
+    rgba(255, 255, 255, 0.08) 100%
+  );
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   margin-bottom: 20px;
   width: 100%;
   cursor: pointer;
@@ -315,48 +333,63 @@ html, body {
   font: inherit;
   color: var(--onyx-text-primary);
   transition: all var(--onyx-duration-micro) var(--onyx-ease-default);
-  box-shadow: 0 4px 16px -2px rgba(0, 0, 0, 0.45),
-              0 0 16px var(--theme-glow, rgba(255, 38, 63, 0.10)),
-              inset 0 1.5px 1px 0 rgba(255, 255, 255, 0.22),
-              inset 0 -1px 1.5px 0 rgba(0, 0, 0, 0.35);
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.30),
+              inset 0 1px 1px rgba(0, 0, 0, 0.18),
+              inset 0 -1px 0.5px rgba(255, 255, 255, 0.18),
+              inset 0 -2px 8px color-mix(in srgb, var(--onyx-accent) 12%, transparent);
 }
 [data-appearance="light"] .onyx-org-switcher {
-  border-color: rgba(255, 255, 255, 0.90);
-  background: linear-gradient(165deg, rgba(255, 255, 255, 0.76) 0%, rgba(245, 248, 252, 0.62) 100%);
-  box-shadow: 0 4px 16px -2px rgba(120, 135, 165, 0.14),
-              0 0 16px rgba(255, 255, 255, 0.85),
-              inset 0 1.5px 1.5px 0 rgba(255, 255, 255, 1),
-              inset 0 -1px 2px 0 rgba(140, 155, 185, 0.22);
+  border-color: rgba(255, 255, 255, 0.88);
+  background: linear-gradient(
+    180deg,
+    rgba(15, 23, 42, 0.04) 0%,
+    rgba(255, 255, 255, 0.56) 58%,
+    rgba(255, 255, 255, 0.84) 100%
+  );
+  box-shadow: inset 0 2px 4px rgba(15, 23, 42, 0.06),
+              inset 0 -1px 0.5px rgba(255, 255, 255, 0.92),
+              inset 0 -2px 8px color-mix(in srgb, var(--onyx-accent) 8%, transparent);
 }
 .onyx-org-switcher:hover {
-  border-color: rgba(255, 38, 63, 0.45);
-  background: linear-gradient(165deg, rgba(26, 38, 54, 0.65) 0%, rgba(16, 24, 36, 0.50) 100%);
-  box-shadow: 0 6px 22px -2px rgba(0, 0, 0, 0.55),
-              0 0 20px rgba(255, 38, 63, 0.22),
-              inset 0 1.5px 1px 0 rgba(255, 255, 255, 0.30),
-              inset 0 -1px 1px 0 rgba(0, 0, 0, 0.40);
+  border-color: color-mix(in srgb, var(--onyx-accent) 44%, rgba(255, 255, 255, 0.22));
+  background: linear-gradient(
+    180deg,
+    rgba(0, 0, 0, 0.14) 0%,
+    rgba(255, 255, 255, 0.06) 58%,
+    rgba(255, 255, 255, 0.11) 100%
+  );
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.24),
+              inset 0 -1px 0.5px rgba(255, 255, 255, 0.24),
+              inset 0 -2px 10px color-mix(in srgb, var(--onyx-accent) 22%, transparent);
   transform: translateY(-1px);
 }
 [data-appearance="light"] .onyx-org-switcher:hover {
-  background: rgba(255, 255, 255, 0.95);
-  border-color: rgba(255, 38, 63, 0.40);
-  box-shadow: 0 6px 20px -2px rgba(120, 135, 165, 0.20),
-              0 0 18px rgba(255, 38, 63, 0.16),
-              inset 0 1.5px 1.5px 0 rgba(255, 255, 255, 1),
-              inset 0 -1px 2px 0 rgba(140, 155, 185, 0.22);
+  background: linear-gradient(
+    180deg,
+    rgba(15, 23, 42, 0.03) 0%,
+    rgba(255, 255, 255, 0.72) 58%,
+    rgba(255, 255, 255, 0.96) 100%
+  );
+  border-color: color-mix(in srgb, var(--onyx-accent) 40%, rgba(255, 255, 255, 0.92));
+  box-shadow: inset 0 2px 4px rgba(15, 23, 42, 0.05),
+              inset 0 -1px 0.5px rgba(255, 255, 255, 1),
+              inset 0 -2px 10px color-mix(in srgb, var(--onyx-accent) 14%, transparent);
 }
 .onyx-org-avatar {
   width: 32px;
   height: 32px;
   border-radius: var(--onyx-radius-md);
-  background: linear-gradient(135deg, #FF263F 0%, #D8142C 100%);
+  background: linear-gradient(180deg, rgba(255, 38, 63, 0.72) 0%, rgba(216, 20, 44, 0.90) 60%, rgba(255, 92, 112, 0.92) 100%);
+  border: 1px solid rgba(255, 140, 155, 0.42);
   color: #FFFFFF;
   display: grid;
   place-items: center;
   font-size: 11px;
   font-weight: 800;
   flex-shrink: 0;
-  box-shadow: 0 2px 8px rgba(255, 38, 63, 0.35);
+  box-shadow: inset 0 1.5px 3px rgba(0, 0, 0, 0.28),
+              inset 0 -1px 1px rgba(255, 255, 255, 0.32),
+              0 2px 12px rgba(255, 38, 63, 0.38);
 }
 .onyx-org-copy { flex: 1; min-width: 0; }
 .onyx-org-copy strong { display: block; font-size: var(--onyx-text-xs); color: var(--onyx-text-primary); font-weight: 650; }
@@ -501,25 +534,37 @@ html, body {
     inset 0 -2px 6px color-mix(in srgb, var(--onyx-accent) 12%, transparent);
 }
 
-/* Settings Sidebar Card (matches .onyx-sidebar frosted liquid glass) */
+/* Settings Sidebar Card (matches .onyx-sidebar recessed luminous liquid glass) */
 .onyx-settings-sidebar {
-  background: linear-gradient(165deg, rgba(16, 25, 36, 0.52) 0%, rgba(10, 16, 24, 0.40) 100%);
-  backdrop-filter: blur(24px) saturate(190%);
-  -webkit-backdrop-filter: blur(24px) saturate(190%);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: linear-gradient(
+    180deg,
+    rgba(0, 0, 0, 0.24) 0%,
+    rgba(16, 25, 36, 0.36) 55%,
+    rgba(255, 255, 255, 0.08) 100%
+  );
+  backdrop-filter: blur(28px) saturate(190%);
+  -webkit-backdrop-filter: blur(28px) saturate(190%);
+  border: 1px solid rgba(255, 255, 255, 0.20);
   box-shadow:
-    0 16px 40px -10px rgba(0, 0, 0, 0.52),
-    0 0 24px var(--theme-glow, rgba(255, 38, 63, 0.12)),
-    inset 0 1.5px 1.5px rgba(255, 255, 255, 0.20),
-    inset 0 -1.5px 2px rgba(0, 0, 0, 0.35);
+    0 24px 60px -12px rgba(0, 0, 0, 0.58),
+    0 0 26px var(--theme-glow, rgba(255, 38, 63, 0.14)),
+    inset 0 2px 6px rgba(0, 0, 0, 0.32),
+    inset 0 1px 1px rgba(0, 0, 0, 0.20),
+    inset 0 -1px 0.5px rgba(255, 255, 255, 0.18),
+    inset 0 -2px 10px color-mix(in srgb, var(--onyx-accent) 16%, transparent);
 }
 [data-appearance="light"] .onyx-settings-sidebar {
-  background: linear-gradient(165deg, rgba(255, 255, 255, 0.78) 0%, rgba(244, 246, 251, 0.66) 100%);
+  background: linear-gradient(
+    180deg,
+    rgba(15, 23, 42, 0.05) 0%,
+    rgba(255, 255, 255, 0.62) 55%,
+    rgba(255, 255, 255, 0.84) 100%
+  );
   border: 1px solid rgba(255, 255, 255, 0.88);
   box-shadow:
-    0 14px 34px -10px rgba(15, 23, 42, 0.14),
-    inset 0 1.5px 1.5px rgba(255, 255, 255, 0.95),
-    inset 0 -1px 1.5px rgba(15, 23, 42, 0.06);
+    0 14px 36px -8px rgba(15, 23, 42, 0.14),
+    inset 0 2px 5px rgba(15, 23, 42, 0.07),
+    inset 0 -1px 0.5px rgba(255, 255, 255, 0.95);
 }
 
 /* Mobile Floating Bottom Bar (Recessed Luminous Liquid Glass) */
@@ -554,110 +599,147 @@ html, body {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 2.5px 7px;
-  border-radius: var(--onyx-radius-full);
-  background: #FF263F;
+  padding: 2.5px 8px;
+  border-radius: 9999px;
+  background: linear-gradient(180deg, rgba(255, 38, 63, 0.66) 0%, rgba(216, 20, 44, 0.84) 60%, rgba(255, 86, 108, 0.88) 100%);
+  border: 1px solid rgba(255, 130, 148, 0.48);
   color: #FFFFFF;
   font-size: 8.5px;
   font-weight: 800;
   letter-spacing: 0.6px;
-  box-shadow: 0 0 10px rgba(255, 38, 63, 0.5);
+  box-shadow: inset 0 1.5px 3px rgba(0, 0, 0, 0.28),
+              inset 0 -1px 0.5px rgba(255, 255, 255, 0.36),
+              0 0 12px rgba(255, 38, 63, 0.42);
 }
 
-/* --- Help Card (3D Frosted Glass with Specular Ridge) ------------------ */
+/* --- Help Card (Recessed Luminous Liquid Glass) ------------------------ */
 .onyx-help-card {
   display: flex;
   align-items: center;
   gap: 10px;
   padding: 11px 12px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: var(--onyx-radius-lg);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 16px;
   color: var(--onyx-text-secondary);
   margin-bottom: 12px;
   width: 100%;
   text-align: left;
   font: inherit;
   cursor: pointer;
-  background: linear-gradient(165deg, rgba(20, 30, 44, 0.55) 0%, rgba(12, 18, 28, 0.42) 100%);
-  backdrop-filter: blur(24px) saturate(190%);
-  -webkit-backdrop-filter: blur(24px) saturate(190%);
-  box-shadow: 0 4px 16px -2px rgba(0, 0, 0, 0.45),
-              0 0 16px var(--theme-glow, rgba(255, 38, 63, 0.10)),
-              inset 0 1.5px 1px 0 rgba(255, 255, 255, 0.22),
-              inset 0 -1px 1.5px 0 rgba(0, 0, 0, 0.35);
+  background: linear-gradient(
+    180deg,
+    rgba(0, 0, 0, 0.20) 0%,
+    rgba(255, 255, 255, 0.03) 58%,
+    rgba(255, 255, 255, 0.08) 100%
+  );
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.30),
+              inset 0 1px 1px rgba(0, 0, 0, 0.18),
+              inset 0 -1px 0.5px rgba(255, 255, 255, 0.18),
+              inset 0 -2px 8px color-mix(in srgb, var(--onyx-accent) 12%, transparent);
   transition: all var(--onyx-duration-micro) var(--onyx-ease-default);
 }
 [data-appearance="light"] .onyx-help-card {
-  border-color: rgba(255, 255, 255, 0.90);
-  background: linear-gradient(165deg, rgba(255, 255, 255, 0.76) 0%, rgba(245, 248, 252, 0.62) 100%);
-  box-shadow: 0 4px 16px -2px rgba(120, 135, 165, 0.14),
-              0 0 16px rgba(255, 255, 255, 0.85),
-              inset 0 1.5px 1.5px 0 rgba(255, 255, 255, 1),
-              inset 0 -1px 2px 0 rgba(140, 155, 185, 0.22);
+  border-color: rgba(255, 255, 255, 0.88);
+  background: linear-gradient(
+    180deg,
+    rgba(15, 23, 42, 0.04) 0%,
+    rgba(255, 255, 255, 0.56) 58%,
+    rgba(255, 255, 255, 0.84) 100%
+  );
+  box-shadow: inset 0 2px 4px rgba(15, 23, 42, 0.06),
+              inset 0 -1px 0.5px rgba(255, 255, 255, 0.92),
+              inset 0 -2px 8px color-mix(in srgb, var(--onyx-accent) 8%, transparent);
 }
 .onyx-help-card:hover {
-  border-color: rgba(255, 38, 63, 0.45);
-  background: linear-gradient(165deg, rgba(26, 38, 54, 0.65) 0%, rgba(16, 24, 36, 0.50) 100%);
-  box-shadow: 0 6px 22px -2px rgba(0, 0, 0, 0.55),
-              0 0 20px rgba(255, 38, 63, 0.22),
-              inset 0 1.5px 1px 0 rgba(255, 255, 255, 0.30),
-              inset 0 -1px 1px 0 rgba(0, 0, 0, 0.40);
+  border-color: color-mix(in srgb, var(--onyx-accent) 44%, rgba(255, 255, 255, 0.22));
+  background: linear-gradient(
+    180deg,
+    rgba(0, 0, 0, 0.14) 0%,
+    rgba(255, 255, 255, 0.06) 58%,
+    rgba(255, 255, 255, 0.11) 100%
+  );
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.24),
+              inset 0 -1px 0.5px rgba(255, 255, 255, 0.24),
+              inset 0 -2px 10px color-mix(in srgb, var(--onyx-accent) 22%, transparent);
   transform: translateY(-1px);
 }
 [data-appearance="light"] .onyx-help-card:hover {
-  background: rgba(255, 255, 255, 0.95);
-  border-color: rgba(255, 38, 63, 0.40);
-  box-shadow: 0 6px 20px -2px rgba(120, 135, 165, 0.20),
-              0 0 18px rgba(255, 38, 63, 0.16),
-              inset 0 1.5px 1.5px 0 rgba(255, 255, 255, 1),
-              inset 0 -1px 2px 0 rgba(140, 155, 185, 0.22);
+  background: linear-gradient(
+    180deg,
+    rgba(15, 23, 42, 0.03) 0%,
+    rgba(255, 255, 255, 0.72) 58%,
+    rgba(255, 255, 255, 0.96) 100%
+  );
+  border-color: color-mix(in srgb, var(--onyx-accent) 40%, rgba(255, 255, 255, 0.92));
+  box-shadow: inset 0 2px 4px rgba(15, 23, 42, 0.05),
+              inset 0 -1px 0.5px rgba(255, 255, 255, 1),
+              inset 0 -2px 10px color-mix(in srgb, var(--onyx-accent) 14%, transparent);
 }
 .onyx-help-card > svg:first-child { color: var(--onyx-brand); flex-shrink: 0; }
 .onyx-help-card div { flex: 1; min-width: 0; }
 .onyx-help-card strong { display: block; font-size: 10.5px; color: var(--onyx-text-primary); font-weight: 650; }
 .onyx-help-card small { display: block; font-size: 9px; color: var(--onyx-text-tertiary); margin-top: 2px; }
 
-/* --- User Row (3D Enclosed Frosted Glass Card) ------------------------- */
+/* --- User Row (Recessed Luminous Liquid Glass Card) -------------------- */
 .onyx-sidebar-bottom { margin-top: auto; }
 .onyx-user-row {
   padding: 8px 10px;
   display: flex;
   align-items: center;
   gap: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: var(--onyx-radius-lg);
-  background: linear-gradient(165deg, rgba(20, 30, 44, 0.55) 0%, rgba(12, 18, 28, 0.42) 100%);
-  backdrop-filter: blur(24px) saturate(190%);
-  -webkit-backdrop-filter: blur(24px) saturate(190%);
-  box-shadow: 0 4px 16px -2px rgba(0, 0, 0, 0.45),
-              0 0 16px var(--theme-glow, rgba(255, 38, 63, 0.10)),
-              inset 0 1.5px 1px 0 rgba(255, 255, 255, 0.22),
-              inset 0 -1px 1.5px 0 rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 16px;
+  background: linear-gradient(
+    180deg,
+    rgba(0, 0, 0, 0.20) 0%,
+    rgba(255, 255, 255, 0.03) 58%,
+    rgba(255, 255, 255, 0.08) 100%
+  );
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.30),
+              inset 0 1px 1px rgba(0, 0, 0, 0.18),
+              inset 0 -1px 0.5px rgba(255, 255, 255, 0.18),
+              inset 0 -2px 8px color-mix(in srgb, var(--onyx-accent) 12%, transparent);
   transition: all var(--onyx-duration-micro) var(--onyx-ease-default);
 }
 [data-appearance="light"] .onyx-user-row {
-  border-color: rgba(255, 255, 255, 0.90);
-  background: linear-gradient(165deg, rgba(255, 255, 255, 0.76) 0%, rgba(245, 248, 252, 0.62) 100%);
-  box-shadow: 0 4px 16px -2px rgba(120, 135, 165, 0.14),
-              0 0 16px rgba(255, 255, 255, 0.85),
-              inset 0 1.5px 1.5px 0 rgba(255, 255, 255, 1),
-              inset 0 -1px 2px 0 rgba(140, 155, 185, 0.22);
+  border-color: rgba(255, 255, 255, 0.88);
+  background: linear-gradient(
+    180deg,
+    rgba(15, 23, 42, 0.04) 0%,
+    rgba(255, 255, 255, 0.56) 58%,
+    rgba(255, 255, 255, 0.84) 100%
+  );
+  box-shadow: inset 0 2px 4px rgba(15, 23, 42, 0.06),
+              inset 0 -1px 0.5px rgba(255, 255, 255, 0.92),
+              inset 0 -2px 8px color-mix(in srgb, var(--onyx-accent) 8%, transparent);
 }
 .onyx-user-row:hover {
-  border-color: rgba(255, 38, 63, 0.40);
-  background: linear-gradient(165deg, rgba(26, 38, 54, 0.65) 0%, rgba(16, 24, 36, 0.50) 100%);
-  box-shadow: 0 6px 20px -2px rgba(0, 0, 0, 0.50),
-              0 0 18px rgba(255, 38, 63, 0.20),
-              inset 0 1.5px 1px 0 rgba(255, 255, 255, 0.30),
-              inset 0 -1px 1px 0 rgba(0, 0, 0, 0.40);
+  border-color: color-mix(in srgb, var(--onyx-accent) 44%, rgba(255, 255, 255, 0.22));
+  background: linear-gradient(
+    180deg,
+    rgba(0, 0, 0, 0.14) 0%,
+    rgba(255, 255, 255, 0.06) 58%,
+    rgba(255, 255, 255, 0.11) 100%
+  );
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.24),
+              inset 0 -1px 0.5px rgba(255, 255, 255, 0.24),
+              inset 0 -2px 10px color-mix(in srgb, var(--onyx-accent) 22%, transparent);
 }
 [data-appearance="light"] .onyx-user-row:hover {
-  background: rgba(255, 255, 255, 0.95);
-  border-color: rgba(255, 38, 63, 0.35);
-  box-shadow: 0 6px 20px -2px rgba(120, 135, 165, 0.18),
-              0 0 18px rgba(255, 38, 63, 0.14),
-              inset 0 1.5px 1.5px 0 rgba(255, 255, 255, 1),
-              inset 0 -1px 2px 0 rgba(140, 155, 185, 0.22);
+  background: linear-gradient(
+    180deg,
+    rgba(15, 23, 42, 0.03) 0%,
+    rgba(255, 255, 255, 0.72) 58%,
+    rgba(255, 255, 255, 0.96) 100%
+  );
+  border-color: color-mix(in srgb, var(--onyx-accent) 40%, rgba(255, 255, 255, 0.92));
+  box-shadow: inset 0 2px 4px rgba(15, 23, 42, 0.05),
+              inset 0 -1px 0.5px rgba(255, 255, 255, 1),
+              inset 0 -2px 10px color-mix(in srgb, var(--onyx-accent) 14%, transparent);
 }
 .onyx-user-avatar {
   width: 32px;
@@ -725,17 +807,23 @@ html, body {
 .onyx-user-logout {
   margin-left: auto;
   flex-shrink: 0;
-  border: 0;
+  border: 1px solid transparent;
   background: transparent;
   color: var(--onyx-text-tertiary);
   cursor: pointer;
   padding: 6px;
   display: grid;
   place-items: center;
-  border-radius: var(--onyx-radius-sm);
+  border-radius: 9999px;
   transition: all var(--onyx-duration-micro) var(--onyx-ease-default);
 }
-.onyx-user-logout:hover { color: var(--onyx-brand); background: var(--onyx-bg-hover); }
+.onyx-user-logout:hover {
+  color: var(--onyx-accent);
+  border-color: color-mix(in srgb, var(--onyx-accent) 40%, rgba(255, 255, 255, 0.18));
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.16) 0%, color-mix(in srgb, var(--onyx-accent) 18%, rgba(255, 255, 255, 0.06)) 100%);
+  box-shadow: inset 0 1.5px 3px rgba(0, 0, 0, 0.25),
+              inset 0 -1px 4px color-mix(in srgb, var(--onyx-accent) 20%, transparent);
+}
 
 /* === TOPBAR (Fully Transparent Spatial Layer for Seamless Wallpaper Blending) === */
 .onyx-topbar {
