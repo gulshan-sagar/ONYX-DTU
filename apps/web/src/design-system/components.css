@@ -380,7 +380,7 @@ html, body {
 
 .onyx-nav-item {
   height: 40px;
-  padding: 0 12px;
+  padding: 0 14px;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -388,7 +388,7 @@ html, body {
   text-decoration: none;
   font-size: var(--onyx-text-xs);
   font-weight: 500;
-  border-radius: var(--onyx-radius-lg);
+  border-radius: 9999px;
   margin: 2px 0;
   width: 100%;
   text-align: left;
@@ -397,6 +397,7 @@ html, body {
   border: 1px solid transparent;
   background: transparent;
   position: relative;
+  overflow: hidden;
   z-index: 1;
 }
 .onyx-nav-item:hover {
@@ -410,42 +411,64 @@ html, body {
   box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.85);
 }
 
-/* Active Navigation Item (Authoritative ONYX Red Pill with 3D Specular Highlight and Contour Glow) */
+/* Active Navigation Item (Pill-shaped subtle 3D Liquid Glass with bottom-edge glow) */
 .onyx-nav-item.active {
   background: linear-gradient(
-    135deg,
-    rgba(255, 38, 63, 0.94) 0%,
-    rgba(205, 20, 42, 0.86) 100%
+    180deg,
+    rgba(255, 255, 255, 0.14) 0%,
+    rgba(255, 255, 255, 0.03) 58%,
+    rgba(255, 255, 255, 0.08) 100%
   );
-
-  color: #FFFFFF;
-
-  /* Softer, almost invisible contour */
-  border: 1px solid rgba(255, 140, 160, 0.12);
-  border-left-color: transparent !important;
-
-  /* Diffused red ambient lighting instead of a sharp outline */
+  backdrop-filter: blur(14px) saturate(180%);
+  -webkit-backdrop-filter: blur(14px) saturate(180%);
+  color: var(--onyx-accent);
+  border: 1px solid rgba(255, 255, 255, 0.25);
   box-shadow:
-    0 8px 24px -6px rgba(255, 38, 63, 0.42),
-    0 0 24px 2px rgba(255, 38, 63, 0.18),
-    inset 0 1px 1px rgba(255, 255, 255, 0.18),
-    inset 0 -1px 1px rgba(0, 0, 0, 0.25);
-
+    0 2px 6px -2px rgba(0, 0, 0, 0.28),
+    0 4px 10px -6px color-mix(in srgb, var(--onyx-accent) 45%, transparent),
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.38),
+    inset 0 -1px 0.5px rgba(255, 255, 255, 0.18),
+    inset 0 -2px 6px color-mix(in srgb, var(--onyx-accent) 18%, transparent);
   font-weight: 650;
 }
+.onyx-nav-item.active::after {
+  content: "";
+  position: absolute;
+  left: 16%;
+  right: 16%;
+  bottom: 0;
+  height: 36%;
+  border-radius: 9999px;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse at 50% 100%,
+    color-mix(in srgb, var(--onyx-accent) 34%, rgba(255, 255, 255, 0.45)) 0%,
+    color-mix(in srgb, var(--onyx-accent) 10%, transparent) 55%,
+    transparent 80%
+  );
+  filter: blur(2.5px);
+}
 .onyx-nav-item.active svg {
-  color: #FFFFFF !important;
+  color: var(--onyx-accent) !important;
 }
 
 [data-appearance="light"] .onyx-nav-item.active {
-  background: linear-gradient(135deg, rgba(255, 38, 63, 0.94) 0%, rgba(225, 25, 48, 0.88) 100%);
-  color: #FFFFFF;
-  border: 1px solid rgba(255, 140, 160, 0.16);
-  border-left-color: transparent !important; 
-  box-shadow: 0 6px 20px -2px rgba(255, 38, 63, 0.45),
-              0 0 18px rgba(255, 38, 63, 0.30),
-              inset 0 1px 1px rgba(255, 255, 255, 0.25),
-              inset 0 -1px 2px 0 rgba(160, 18, 36, 0.25);
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.82) 0%,
+    rgba(255, 255, 255, 0.48) 58%,
+    rgba(255, 255, 255, 0.66) 100%
+  );
+  backdrop-filter: blur(14px) saturate(180%);
+  -webkit-backdrop-filter: blur(14px) saturate(180%);
+  color: var(--onyx-accent);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow:
+    0 2px 8px -2px rgba(15, 23, 42, 0.12),
+    0 4px 10px -6px color-mix(in srgb, var(--onyx-accent) 35%, transparent),
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.95),
+    inset 0 -1px 0.5px rgba(255, 255, 255, 0.55),
+    inset 0 -2px 6px color-mix(in srgb, var(--onyx-accent) 12%, transparent);
   font-weight: 650;
 }
 
