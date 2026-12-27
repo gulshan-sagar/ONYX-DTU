@@ -992,12 +992,7 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
             <div className="space-y-6">
               <form onSubmit={handleSaveProfile} className="space-y-6">
                 <div
-                  className="p-5 sm:p-6 rounded-2xl border space-y-5"
-                  style={{
-                    backgroundColor: "var(--onyx-card)",
-                    borderColor: "var(--onyx-border)",
-                    boxShadow: "var(--onyx-shadow-card)",
-                  }}
+                  className="onyx-card p-5 sm:p-6  space-y-5"
                 >
                   <div
                     className="border-b pb-3 flex items-center justify-between"
@@ -1123,7 +1118,7 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
                   <div
                     className="p-4 rounded-xl border space-y-3"
                     style={{
-                      backgroundColor: "var(--onyx-bg-elevated)",
+                      background: "color-mix(in srgb, var(--onyx-text-primary) 4%, transparent)",
                       borderColor: "var(--onyx-border)",
                     }}
                   >
@@ -1133,7 +1128,7 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
                           className="w-12 h-12 rounded-full overflow-hidden border-2 flex items-center justify-center font-black text-sm shrink-0"
                           style={{
                             borderColor: "var(--onyx-accent)",
-                            backgroundColor: "var(--onyx-card)",
+                            background: "color-mix(in srgb, var(--onyx-text-primary) 3%, transparent)",
                             color: "var(--onyx-accent)",
                             boxShadow: "var(--onyx-shadow-card)",
                           }}
@@ -1228,7 +1223,7 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
                               }}
                               className="flex flex-col items-center gap-1.5 p-2 rounded-xl transition border"
                               style={{
-                                backgroundColor: isSelected ? "var(--onyx-accent-bg)" : "var(--onyx-card)",
+                                backgroundColor: isSelected ? "var(--onyx-accent-bg)" : "color-mix(in srgb, var(--onyx-text-primary) 3%, transparent)",
                                 borderColor: isSelected ? "var(--onyx-accent)" : "var(--onyx-border)",
                               }}
                             >
@@ -1279,11 +1274,7 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
           {activeTab === "security" && (
             <div className="space-y-6">
               <div
-                className="p-5 sm:p-6 rounded-2xl border space-y-5"
-                style={{
-                  backgroundColor: "var(--onyx-card)",
-                  borderColor: "var(--onyx-border)",
-                }}
+                className="onyx-card p-5 sm:p-6  space-y-5"
               >
                 <div className="flex items-center gap-3 pb-4 border-b" style={{ borderColor: "var(--onyx-border)" }}>
                   <div
@@ -1326,12 +1317,7 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
             <div className="space-y-6">
               {/* SECTION 1: GLOBAL APPEARANCE MODE (Light / Dark / System Default) */}
               <div
-                className="p-5 sm:p-6 rounded-2xl border space-y-4"
-                style={{
-                  backgroundColor: "var(--onyx-card)",
-                  borderColor: "var(--onyx-border)",
-                  boxShadow: "var(--onyx-shadow-card)",
-                }}
+                className="onyx-card p-5 sm:p-6  space-y-4"
               >
                 <div className="border-b pb-3" style={{ borderColor: "var(--onyx-border)" }}>
                   <div className="flex items-center gap-2 mb-1">
@@ -1387,7 +1373,7 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
                         }}
                         className="p-4 rounded-xl border transition cursor-pointer flex flex-col justify-between relative"
                         style={{
-                          backgroundColor: isSelected ? "var(--onyx-accent-bg)" : "var(--onyx-bg-elevated)",
+                          backgroundColor: isSelected ? "var(--onyx-accent-bg)" : "color-mix(in srgb, var(--onyx-text-primary) 4%, transparent)",
                           borderColor: isSelected ? "var(--onyx-accent)" : "var(--onyx-border)",
                           boxShadow: isSelected ? "var(--onyx-shadow-card)" : "none",
                         }}
@@ -1445,12 +1431,7 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
 
               {/* Dynamic Game Adapt Switch */}
               <div
-                className="p-5 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-                style={{
-                  backgroundColor: "var(--onyx-card)",
-                  borderColor: "var(--onyx-border)",
-                  boxShadow: "var(--onyx-shadow-card)",
-                }}
+                className="onyx-card p-5  flex flex-col sm:flex-row sm:items-center justify-between gap-4"
               >
                 <div className="flex items-center gap-3">
                   <div
@@ -1488,12 +1469,7 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
 
               {/* Procedural Audio FX Control */}
               <div
-                className="p-5 rounded-2xl border space-y-4"
-                style={{
-                  backgroundColor: "var(--onyx-card)",
-                  borderColor: "var(--onyx-border)",
-                  boxShadow: "var(--onyx-shadow-card)",
-                }}
+                className="onyx-card p-5  space-y-4"
               >
                 <div className="flex items-center justify-between pb-3 border-b" style={{ borderColor: "var(--onyx-border)" }}>
                   <div className="flex items-center gap-2">
@@ -1565,12 +1541,7 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
 
               {/* Game Theme Palette Cards */}
               <div
-                className="p-5 rounded-2xl border space-y-4"
-                style={{
-                  backgroundColor: "var(--onyx-card)",
-                  borderColor: "var(--onyx-border)",
-                  boxShadow: "var(--onyx-shadow-card)",
-                }}
+                className="onyx-card p-5  space-y-4"
               >
                 <div className="border-b pb-3" style={{ borderColor: "var(--onyx-border)" }}>
                   <h3 className="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5" style={{ color: "var(--onyx-text-primary)" }}>
@@ -1595,7 +1566,7 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
                         }}
                         className="p-3.5 rounded-xl border transition cursor-pointer flex flex-col justify-between"
                         style={{
-                          backgroundColor: isActive ? "var(--onyx-accent-bg)" : "var(--onyx-bg-elevated)",
+                          backgroundColor: isActive ? "var(--onyx-accent-bg)" : "color-mix(in srgb, var(--onyx-text-primary) 4%, transparent)",
                           borderColor: isActive ? "var(--onyx-accent)" : "var(--onyx-border)",
                         }}
                       >
@@ -1603,7 +1574,7 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
                           <span
                             className="text-[9px] font-black uppercase font-mono px-1.5 py-0.5 rounded border"
                             style={{
-                              backgroundColor: "var(--onyx-card)",
+                              background: "color-mix(in srgb, var(--onyx-text-primary) 3%, transparent)",
                               borderColor: "var(--onyx-border)",
                               color: "var(--onyx-text-secondary)",
                             }}
@@ -1643,12 +1614,7 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
           {activeTab === "lookup" && (
             <div className="space-y-6">
               <div
-                className="p-5 sm:p-6 rounded-2xl border space-y-4"
-                style={{
-                  backgroundColor: "var(--onyx-card)",
-                  borderColor: "var(--onyx-border)",
-                  boxShadow: "var(--onyx-shadow-card)",
-                }}
+                className="onyx-card p-5 sm:p-6  space-y-4"
               >
                 <div>
                   <h3
@@ -1693,7 +1659,7 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
                       }}
                       className="px-2 py-0.5 rounded text-[11px] font-mono border transition"
                       style={{
-                        backgroundColor: "var(--onyx-bg-elevated)",
+                        background: "color-mix(in srgb, var(--onyx-text-primary) 4%, transparent)",
                         borderColor: "var(--onyx-border)",
                         color: "var(--onyx-accent)",
                       }}
@@ -1709,7 +1675,7 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
                 <div
                   className="p-6 rounded-3xl border-2 space-y-5 animate-in fade-in duration-200"
                   style={{
-                    backgroundColor: "var(--onyx-card)",
+                    background: "color-mix(in srgb, var(--onyx-text-primary) 3%, transparent)",
                     borderColor: "var(--onyx-accent)",
                     boxShadow: "var(--onyx-shadow-card)",
                   }}
@@ -1740,7 +1706,7 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
                       <div
                         className="w-14 h-14 rounded-2xl flex items-center justify-center font-black text-lg uppercase shadow-lg overflow-hidden shrink-0 border"
                         style={{
-                          backgroundColor: "var(--onyx-bg-elevated)",
+                          background: "color-mix(in srgb, var(--onyx-text-primary) 4%, transparent)",
                           borderColor: "var(--onyx-border)",
                           color: "var(--onyx-accent)",
                         }}
@@ -1783,7 +1749,7 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
                     <div
                       className="p-3 rounded-xl border"
                       style={{
-                        backgroundColor: "var(--onyx-bg-elevated)",
+                        background: "color-mix(in srgb, var(--onyx-text-primary) 4%, transparent)",
                         borderColor: "var(--onyx-border)",
                       }}
                     >
@@ -1797,7 +1763,7 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
                     <div
                       className="p-3 rounded-xl border"
                       style={{
-                        backgroundColor: "var(--onyx-bg-elevated)",
+                        background: "color-mix(in srgb, var(--onyx-text-primary) 4%, transparent)",
                         borderColor: "var(--onyx-border)",
                       }}
                     >
@@ -1810,7 +1776,7 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
                     <div
                       className="p-3 rounded-xl border"
                       style={{
-                        backgroundColor: "var(--onyx-bg-elevated)",
+                        background: "color-mix(in srgb, var(--onyx-text-primary) 4%, transparent)",
                         borderColor: "var(--onyx-border)",
                       }}
                     >
@@ -1823,7 +1789,7 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
                     <div
                       className="p-3 rounded-xl border"
                       style={{
-                        backgroundColor: "var(--onyx-bg-elevated)",
+                        background: "color-mix(in srgb, var(--onyx-text-primary) 4%, transparent)",
                         borderColor: "var(--onyx-border)",
                       }}
                     >
@@ -1903,12 +1869,7 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
             <div className="space-y-6">
               <form onSubmit={handleSaveProfile} className="space-y-6">
                 <div
-                  className="p-5 sm:p-6 rounded-2xl border space-y-4"
-                  style={{
-                    backgroundColor: "var(--onyx-card)",
-                    borderColor: "var(--onyx-border)",
-                    boxShadow: "var(--onyx-shadow-card)",
-                  }}
+                  className="onyx-card p-5 sm:p-6  space-y-4"
                 >
                   <div className="border-b pb-3" style={{ borderColor: "var(--onyx-border)" }}>
                     <h3
@@ -2012,12 +1973,7 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
               <div className="lg:col-span-2 space-y-6">
                 <form onSubmit={handleSaveOrganisation} className="space-y-6">
                   <div
-                    className="p-5 sm:p-6 rounded-2xl border space-y-4"
-                    style={{
-                      backgroundColor: "var(--onyx-card)",
-                      borderColor: "var(--onyx-border)",
-                      boxShadow: "var(--onyx-shadow-card)",
-                    }}
+                    className="onyx-card p-5 sm:p-6  space-y-4"
                   >
                     <div className="border-b pb-3" style={{ borderColor: "var(--onyx-border)" }}>
                       <h3
@@ -2248,12 +2204,7 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
               </div>
 
               <div
-                className="p-5 rounded-2xl border space-y-4"
-                style={{
-                  backgroundColor: "var(--onyx-card)",
-                  borderColor: "var(--onyx-border)",
-                  boxShadow: "var(--onyx-shadow-card)",
-                }}
+                className="onyx-card p-5  space-y-4"
               >
                 <h4 className="text-xs font-bold uppercase tracking-wider" style={{ color: "var(--onyx-text-secondary)" }}>
                   Branding Live Preview
@@ -2261,7 +2212,7 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
                 <div
                   className="p-5 rounded-xl border text-center space-y-2"
                   style={{
-                    backgroundColor: "var(--onyx-bg-elevated)",
+                    background: "color-mix(in srgb, var(--onyx-text-primary) 4%, transparent)",
                     borderColor: primaryColor || "var(--onyx-border)",
                   }}
                 >
@@ -2295,12 +2246,7 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
           {isManagement && activeTab === "sponsors" && (
             <div className="space-y-6">
               <div
-                className="p-5 sm:p-6 rounded-2xl border space-y-5"
-                style={{
-                  backgroundColor: "var(--onyx-card)",
-                  borderColor: "var(--onyx-border)",
-                  boxShadow: "var(--onyx-shadow-card)",
-                }}
+                className="onyx-card p-5 sm:p-6  space-y-5"
               >
                 <div className="flex items-center justify-between border-b pb-3" style={{ borderColor: "var(--onyx-border)" }}>
                   <div>
@@ -2318,7 +2264,7 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
                 <div
                   className="p-4 rounded-xl border space-y-3"
                   style={{
-                    backgroundColor: "var(--onyx-bg-elevated)",
+                    background: "color-mix(in srgb, var(--onyx-text-primary) 4%, transparent)",
                     borderColor: "var(--onyx-border)",
                   }}
                 >
@@ -2376,7 +2322,7 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
                         key={idx}
                         className="p-3.5 rounded-xl border flex items-center justify-between gap-3"
                         style={{
-                          backgroundColor: "var(--onyx-bg-elevated)",
+                          background: "color-mix(in srgb, var(--onyx-text-primary) 4%, transparent)",
                           borderColor: "var(--onyx-border)",
                         }}
                       >
@@ -2384,7 +2330,7 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
                           <div
                             className="w-10 h-10 rounded-lg flex items-center justify-center font-bold text-xs border"
                             style={{
-                              backgroundColor: "var(--onyx-card)",
+                              background: "color-mix(in srgb, var(--onyx-text-primary) 3%, transparent)",
                               borderColor: "var(--onyx-border)",
                               color: "var(--onyx-accent)",
                             }}
@@ -2447,12 +2393,7 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
           {isManagement && activeTab === "integrations" && (
             <div className="space-y-6">
               <div
-                className="p-5 sm:p-6 rounded-2xl border space-y-5"
-                style={{
-                  backgroundColor: "var(--onyx-card)",
-                  borderColor: "var(--onyx-border)",
-                  boxShadow: "var(--onyx-shadow-card)",
-                }}
+                className="onyx-card p-5 sm:p-6  space-y-5"
               >
                 <div className="border-b pb-3" style={{ borderColor: "var(--onyx-border)" }}>
                   <h3 className="text-sm font-bold flex items-center gap-2" style={{ color: "var(--onyx-text-primary)" }}>
@@ -2504,7 +2445,7 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
                       key={i}
                       className="p-3 rounded-xl border flex items-center justify-between cursor-pointer"
                       style={{
-                        backgroundColor: "var(--onyx-bg-elevated)",
+                        background: "color-mix(in srgb, var(--onyx-text-primary) 4%, transparent)",
                         borderColor: "var(--onyx-border)",
                       }}
                     >
@@ -2542,7 +2483,7 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
               <div
                 className="p-5 sm:p-6 rounded-2xl border space-y-4"
                 style={{
-                  backgroundColor: "var(--onyx-card)",
+                  background: "color-mix(in srgb, var(--onyx-text-primary) 3%, transparent)",
                   borderColor: "rgba(245, 166, 35, 0.4)",
                   boxShadow: "var(--onyx-shadow-card)",
                 }}
@@ -2602,7 +2543,7 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
                     <div
                       className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border"
                       style={{
-                        backgroundColor: "var(--onyx-card)",
+                        background: "color-mix(in srgb, var(--onyx-text-primary) 3%, transparent)",
                         borderColor: "var(--onyx-border-accent)",
                         color: "var(--onyx-accent)",
                       }}
@@ -2635,7 +2576,7 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
                         key={orgItem.id || idx}
                         className="p-4 rounded-xl border space-y-3 transition"
                         style={{
-                          backgroundColor: isPresident ? "var(--onyx-bg-elevated)" : "var(--onyx-card)",
+                          backgroundColor: isPresident ? "color-mix(in srgb, var(--onyx-text-primary) 4%, transparent)" : "color-mix(in srgb, var(--onyx-text-primary) 3%, transparent)",
                           borderColor: isPresident ? "rgba(245, 166, 35, 0.45)" : "var(--onyx-border)",
                           boxShadow: isPresident ? "0 4px 16px rgba(245, 166, 35, 0.08)" : "none",
                         }}
@@ -2793,12 +2734,7 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
             <div className="space-y-6">
               {/* Header Box */}
               <div
-                className="p-5 sm:p-6 rounded-2xl border space-y-2"
-                style={{
-                  backgroundColor: "var(--onyx-card)",
-                  borderColor: "var(--onyx-border)",
-                  boxShadow: "var(--onyx-shadow-card)",
-                }}
+                className="onyx-card p-5 sm:p-6  space-y-2"
               >
                 <div className="flex items-center gap-2 text-xs font-mono font-bold text-[#FF263F] uppercase tracking-wider">
                   <ShieldCheck className="w-4 h-4" />
@@ -2815,11 +2751,7 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
               {/* Policy Quick Links */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div
-                  className="p-5 rounded-2xl border flex flex-col justify-between gap-4 transition hover:border-[#FF263F]/40"
-                  style={{
-                    backgroundColor: "var(--onyx-card)",
-                    borderColor: "var(--onyx-border)",
-                  }}
+                  className="onyx-card p-5  flex flex-col justify-between gap-4 transition hover:border-[#FF263F]/40"
                 >
                   <div className="space-y-2">
                     <div className="w-10 h-10 rounded-xl bg-[#FF263F]/15 border border-[#FF263F]/30 flex items-center justify-center text-[#FF475D]">
@@ -2851,11 +2783,7 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
                 </div>
 
                 <div
-                  className="p-5 rounded-2xl border flex flex-col justify-between gap-4 transition hover:border-emerald-500/40"
-                  style={{
-                    backgroundColor: "var(--onyx-card)",
-                    borderColor: "var(--onyx-border)",
-                  }}
+                  className="onyx-card p-5  flex flex-col justify-between gap-4 transition hover:border-emerald-500/40"
                 >
                   <div className="space-y-2">
                     <div className="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
@@ -2889,11 +2817,7 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
 
               {/* Discord OAuth2 Transparency */}
               <div
-                className="p-5 sm:p-6 rounded-2xl border space-y-4"
-                style={{
-                  backgroundColor: "var(--onyx-card)",
-                  borderColor: "var(--onyx-border)",
-                }}
+                className="onyx-card p-5 sm:p-6  space-y-4"
               >
                 <div className="flex items-center gap-2 text-xs font-mono font-bold text-[#5865F2] uppercase tracking-wider">
                   <Radio className="w-4 h-4" />
@@ -2944,7 +2868,7 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
               <div
                 className="p-5 sm:p-6 rounded-2xl border space-y-4"
                 style={{
-                  backgroundColor: "var(--onyx-card)",
+                  background: "color-mix(in srgb, var(--onyx-text-primary) 3%, transparent)",
                   borderColor: "rgba(255, 38, 63, 0.3)",
                 }}
               >
