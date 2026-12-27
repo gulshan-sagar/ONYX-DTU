@@ -110,10 +110,10 @@ export function StickyMobileCTA({
       }}
     >
       <div ref={containerRef} className="relative flex items-center justify-between gap-1">
-        {/* Shared Sliding Flat Liquid Glass Indicator */}
+        {/* Shared Sliding Subtle-3D Liquid Glass Indicator */}
         <div
           aria-hidden="true"
-          className="absolute top-0 left-0 rounded-full pointer-events-none"
+          className="absolute top-0 left-0 rounded-full pointer-events-none overflow-hidden"
           style={{
             width: `${pillRect.width}px`,
             height: `${pillRect.height}px`,
@@ -121,18 +121,28 @@ export function StickyMobileCTA({
             transform: `translate3d(${pillRect.left}px, ${pillRect.top}px, 0) scale(${pillRect.visible ? 1 : 0.96})`,
             transition:
               animatePill && !prefersReducedMotion
-                ? "transform 400ms cubic-bezier(0.22, 1, 0.36, 1), width 320ms cubic-bezier(0.22, 1, 0.36, 1), height 320ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease"
+                ? "transform 420ms cubic-bezier(0.22, 1, 0.36, 1), width 320ms cubic-bezier(0.22, 1, 0.36, 1), height 320ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease"
                 : "opacity 160ms ease",
             willChange: "transform, width",
             background:
-              "linear-gradient(180deg, rgba(255, 255, 255, 0.11) 0%, rgba(255, 255, 255, 0.04) 100%)",
-            backdropFilter: "blur(12px) saturate(160%)",
-            WebkitBackdropFilter: "blur(12px) saturate(160%)",
-            border: "1px solid rgba(255, 255, 255, 0.22)",
+              "linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.03) 58%, rgba(255, 255, 255, 0.08) 100%)",
+            backdropFilter: "blur(14px) saturate(180%)",
+            WebkitBackdropFilter: "blur(14px) saturate(180%)",
+            border: "1px solid rgba(255, 255, 255, 0.25)",
             boxShadow:
-              "inset 0 1px 0 rgba(255, 255, 255, 0.26), inset 0 -1px 0 rgba(255, 255, 255, 0.06)",
+              "0 2px 6px -2px rgba(0, 0, 0, 0.28), 0 4px 10px -6px color-mix(in srgb, var(--onyx-accent) 45%, transparent), inset 0 1px 0.5px rgba(255, 255, 255, 0.38), inset 0 -1px 0.5px rgba(255, 255, 255, 0.18), inset 0 -2px 6px color-mix(in srgb, var(--onyx-accent) 18%, transparent)",
           }}
-        />
+        >
+          {/* Subtle liquidy bottom-edge glow */}
+          <span
+            className="absolute left-[18%] right-[18%] bottom-0 h-[32%] rounded-full"
+            style={{
+              background:
+                "radial-gradient(ellipse at 50% 100%, color-mix(in srgb, var(--onyx-accent) 34%, rgba(255, 255, 255, 0.45)) 0%, color-mix(in srgb, var(--onyx-accent) 10%, transparent) 55%, transparent 80%)",
+              filter: "blur(2.5px)",
+            }}
+          />
+        </div>
 
         <button
           ref={(el) => {
