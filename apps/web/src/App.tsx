@@ -231,8 +231,6 @@ function App() {
 
       const hash = window.location.hash.toLowerCase();
       if (HASH_MAP[hash]) return HASH_MAP[hash];
-      const saved = localStorage.getItem("onyx_active_page") as PageKey;
-      if (saved && Object.values(HASH_MAP).includes(saved)) return saved;
     }
     return "Overview";
   };
