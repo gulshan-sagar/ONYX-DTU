@@ -110,47 +110,29 @@ export function StickyMobileCTA({
       }}
     >
       <div ref={containerRef} className="relative flex items-center justify-between gap-1">
-        {/* Shared Sliding 3D Transparent Liquid Glass Indicator */}
+        {/* Shared Sliding Flat Liquid Glass Indicator */}
         <div
           aria-hidden="true"
-          className="absolute top-0 left-0 rounded-full pointer-events-none overflow-hidden"
+          className="absolute top-0 left-0 rounded-full pointer-events-none"
           style={{
             width: `${pillRect.width}px`,
             height: `${pillRect.height}px`,
             opacity: pillRect.visible ? 1 : 0,
-            transform: `translate3d(${pillRect.left}px, ${pillRect.top}px, 0) scale(${pillRect.visible ? 1 : 0.92})`,
+            transform: `translate3d(${pillRect.left}px, ${pillRect.top}px, 0) scale(${pillRect.visible ? 1 : 0.96})`,
             transition:
               animatePill && !prefersReducedMotion
-                ? "transform 460ms cubic-bezier(0.22, 1.28, 0.36, 1), width 360ms cubic-bezier(0.22, 1, 0.36, 1), height 360ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease"
-                : "opacity 180ms ease",
+                ? "transform 400ms cubic-bezier(0.22, 1, 0.36, 1), width 320ms cubic-bezier(0.22, 1, 0.36, 1), height 320ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease"
+                : "opacity 160ms ease",
             willChange: "transform, width",
             background:
-              "linear-gradient(160deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.07) 40%, rgba(255, 255, 255, 0.02) 70%, rgba(255, 255, 255, 0.13) 100%)",
-            backdropFilter: "blur(18px) saturate(210%) brightness(1.1)",
-            WebkitBackdropFilter: "blur(18px) saturate(210%) brightness(1.1)",
-            border: "1px solid rgba(255, 255, 255, 0.36)",
+              "linear-gradient(180deg, rgba(255, 255, 255, 0.11) 0%, rgba(255, 255, 255, 0.04) 100%)",
+            backdropFilter: "blur(12px) saturate(160%)",
+            WebkitBackdropFilter: "blur(12px) saturate(160%)",
+            border: "1px solid rgba(255, 255, 255, 0.22)",
             boxShadow:
-              "0 8px 20px -6px rgba(0, 0, 0, 0.42), 0 2px 6px rgba(0, 0, 0, 0.18), inset 0 1.5px 1px rgba(255, 255, 255, 0.68), inset 0 -2px 5px rgba(255, 255, 255, 0.16), inset 0 -1px 2px rgba(0, 0, 0, 0.25), inset 1px 0 1.5px rgba(255, 255, 255, 0.26), inset -1px 0 1.5px rgba(255, 255, 255, 0.16)",
+              "inset 0 1px 0 rgba(255, 255, 255, 0.26), inset 0 -1px 0 rgba(255, 255, 255, 0.06)",
           }}
-        >
-          {/* Top specular liquid glass rim sheen */}
-          <span
-            className="absolute left-[14%] right-[14%] top-[2px] h-[38%] rounded-full"
-            style={{
-              background:
-                "linear-gradient(180deg, rgba(255, 255, 255, 0.48) 0%, rgba(255, 255, 255, 0) 100%)",
-              filter: "blur(0.5px)",
-            }}
-          />
-          {/* Subtle bottom caustic glow */}
-          <span
-            className="absolute left-[22%] right-[22%] bottom-[2px] h-[22%] rounded-full"
-            style={{
-              background:
-                "radial-gradient(ellipse at center, rgba(255, 255, 255, 0.26) 0%, rgba(255, 255, 255, 0) 75%)",
-            }}
-          />
-        </div>
+        />
 
         <button
           ref={(el) => {
