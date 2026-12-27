@@ -228,6 +228,114 @@ export function validateFC26Score(
   };
 }
 
+// ── Tactical Shooters (Rounds) & Points-Based Games ─────────────────
+
+function validateRoundsScore(
+  game: "valorant" | "cs2" | "r6_siege",
+  label: string,
+  scoreData: Record<string, unknown>,
+  participant1RegId: string,
+  participant2RegId: string,
+  isKnockout: boolean = true,
+): ScoringValidationResult {
+  const p1Rounds = parseStrictNonNegativeInt(
+    scoreData.participant1Rounds ?? scoreData.participant1Wins,
+  );
+  const p2Rounds = parseStrictNonNegativeInt(
+    scoreData.participant2Rounds ?? scoreData.participant2Wins,
+  );
+
+  if (p1Rounds === null || p2Rounds === null) {
+    return {
+      valid: false,
+      error: `${label} rounds must be non-negative integers.`,
+      normalisedScore: {},
+    };
+  }
+
+  if (isKnockout && p1Rounds === p2Rounds) {
+    return {
+      valid: false,
+      error: `${label} knockout matches cannot end in a tie.`,
+      normalisedScore: {},
+    };
+  }
+
+  const winnerId =
+    p1Rounds === p2Rounds
+      ? undefined
+      : p1Rounds > p2Rounds
+        ? participant1RegId
+        : participant2RegId;
+
+  return {
+    valid: true,
+    winnerId,
+    normalisedScore: {
+      game,
+      participant1Rounds: p1Rounds,
+      participant2Rounds: p2Rounds,
+      participant1Wins: p1Rounds,
+      participant2Wins: p2Rounds,
+      participant1RegistrationId: participant1RegId,
+      participant2RegistrationId: participant2RegId,
+    },
+  };
+}
+
+function validatePointsScore(
+  game: "bgmi" | "f1_25",
+  label: string,
+  scoreData: Record<string, unknown>,
+  participant1RegId: string,
+  participant2RegId: string,
+  isKnockout: boolean = true,
+): ScoringValidationResult {
+  const p1Points = parseStrictNonNegativeInt(
+    scoreData.participant1Points ?? scoreData.participant1Wins,
+  );
+  const p2Points = parseStrictNonNegativeInt(
+    scoreData.participant2Points ?? scoreData.participant2Wins,
+  );
+
+  if (p1Points === null || p2Points === null) {
+    return {
+      valid: false,
+      error: `${label} points must be non-negative integers.`,
+      normalisedScore: {},
+    };
+  }
+
+  if (isKnockout && p1Points === p2Points) {
+    return {
+      valid: false,
+      error: `${label} knockout matches cannot end in a tie.`,
+      normalisedScore: {},
+    };
+  }
+
+  const winnerId =
+    p1Points === p2Points
+      ? undefined
+      : p1Points > p2Points
+        ? participant1RegId
+        : participant2RegId;
+
+  return {
+    valid: true,
+    winnerId,
+    normalisedScore: {
+      game,
+      participant1Points: p1Points,
+      participant2Points: p2Points,
+      participant1Wins: p1Points,
+      participant2Wins: p2Points,
+      participant1RegistrationId: participant1RegId,
+      participant2RegistrationId: participant2RegId,
+    },
+  };
+}
+
 // ── Dispatcher ───────────────────────────────────────────────────────
 
 export function validateGameScore(
@@ -247,6 +355,16 @@ export function validateGameScore(
       return validateMortalKombat1Score(scoreData, participant1RegId, participant2RegId, bestOf);
     case "fc26":
       return validateFC26Score(scoreData, participant1RegId, participant2RegId, isKnockout);
+    case "valorant":
+      return validateRoundsScore("valorant", "VALORANT", scoreData, participant1RegId, participant2RegId, isKnockout);
+    case "cs2":
+      return validateRoundsScore("cs2", "Counter-Strike 2", scoreData, participant1RegId, participant2RegId, isKnockout);
+    case "r6_siege":
+      return validateRoundsScore("r6_siege", "Rainbow Six Siege", scoreData, participant1RegId, participant2RegId, isKnockout);
+    case "bgmi":
+      return validatePointsScore("bgmi", "BGMI", scoreData, participant1RegId, participant2RegId, isKnockout);
+    case "f1_25":
+      return validatePointsScore("f1_25", "F1 25", scoreData, participant1RegId, participant2RegId, isKnockout);
     default:
       return { valid: false, error: `Unsupported game: ${game}`, normalisedScore: {} };
   }

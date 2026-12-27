@@ -14,6 +14,7 @@
   "dependencies": {
     "@hono/node-server": "^1.13.8",
     "@onyx/db": "workspace:*",
+    "@onyx/shared": "workspace:*",
     "better-auth": "^1.6.0",
     "drizzle-orm": "^0.45.2",
     "hono": "^4.7.2",

@@ -1,8 +1,9 @@
-export const SUPPORTED_GAMES = ["tekken7", "fc26", "mortal_kombat1"] as const;
+import { SUPPORTED_GAMES, type SupportedGame, isSupportedGameId } from "@onyx/shared";
+
+export { SUPPORTED_GAMES, type SupportedGame };
 export const SUPPORTED_FORMATS = ["single_elimination", "round_robin", "double_elimination"] as const;
 export const ENTRY_TYPES = ["individual", "team"] as const;
 
-export type SupportedGame = (typeof SUPPORTED_GAMES)[number];
 export type SupportedFormat = (typeof SUPPORTED_FORMATS)[number];
 export type EntryType = (typeof ENTRY_TYPES)[number];
 
@@ -24,7 +25,7 @@ export function parseOptionalDate(value: unknown): Date | null | undefined {
 }
 
 export function isSupportedGame(value: unknown): value is SupportedGame {
-  return typeof value === "string" && (SUPPORTED_GAMES as readonly string[]).includes(value);
+  return isSupportedGameId(value);
 }
 
 export function isSupportedFormat(value: unknown): value is SupportedFormat {

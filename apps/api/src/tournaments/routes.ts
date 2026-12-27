@@ -22,6 +22,7 @@ import {
   isSupportedGame,
   parseOptionalDate,
   slugifyTournamentName,
+  SUPPORTED_GAMES,
 } from "./validation.js";
 import { createNotification } from "../services/notifications.js";
 
@@ -400,7 +401,7 @@ routes.post("/:organisationId/tournaments", createTournaments, async (c) => {
     return c.json(
       {
         error:
-          "Unsupported game. Use tekken7, fc26 or mortal_kombat1.",
+          `Unsupported game. Use one of: ${SUPPORTED_GAMES.join(", ")}.`,
       },
       400,
     );
@@ -708,7 +709,7 @@ routes.patch("/:organisationId/tournaments/:tournamentId", updateTournaments, as
 
       if ("game" in body && !isSupportedGame(body.game)) {
         return {
-          error: "Unsupported game. Use tekken7, fc26 or mortal_kombat1.",
+          error: `Unsupported game. Use one of: ${SUPPORTED_GAMES.join(", ")}.`,
           status: 400 as const,
         };
       }

@@ -122,6 +122,266 @@ export async function advanceSingleEliminationWinner(
 }
 
 /**
+ * Helper to place a registration into a downstream match slot idempotently
+ * and mark the match "ready" when both slots are occupied (or auto-advance on LB bye_slot).
+ */
+async function placeParticipantInMatch(
+  tx: PostgresJsTransaction<any, any>,
+  targetMatchId: string,
+  slot: number,
+  registrationId: string,
+): Promise<{ placed: boolean; autoAdvancedFromMatchId?: string }> {
+  const [existing] = await tx
+    .select({ id: matchParticipants.id })
+    .from(matchParticipants)
+    .where(
+      and(
+        eq(matchParticipants.matchId, targetMatchId),
+        eq(matchParticipants.slot, slot),
+      ),
+    )
+    .limit(1);
+
+  let placed = false;
+  if (!existing) {
+    await tx.insert(matchParticipants).values({
+      matchId: targetMatchId,
+      registrationId,
+      slot,
+    });
+    placed = true;
+  }
+
+  const [targetMatch] = await tx
+    .select()
+    .from(matches)
+    .where(eq(matches.id, targetMatchId))
+    .limit(1);
+
+  if (!targetMatch) {
+    return { placed };
+  }
+
+  // If this LB R1 match had a bye on the opposite slot, auto-advance this entrant immediately
+  if (
+    targetMatch.bracketType === "losers" &&
+    typeof targetMatch.notes === "string" &&
+    targetMatch.notes.startsWith("bye_slot:") &&
+    targetMatch.status !== "completed" &&
+    targetMatch.status !== "bye"
+  ) {
+    const byeSlot = Number(targetMatch.notes.split(":")[1]);
+    if (byeSlot !== slot) {
+      await tx
+        .update(matches)
+        .set({ status: "bye", completedAt: new Date(), updatedAt: new Date() })
+        .where(eq(matches.id, targetMatchId));
+      await tx
+        .update(matchParticipants)
+        .set({ isWinner: true })
+        .where(
+          and(
+            eq(matchParticipants.matchId, targetMatchId),
+            eq(matchParticipants.registrationId, registrationId),
+          ),
+        );
+      if (targetMatch.nextMatchId && targetMatch.nextMatchSlot) {
+        await placeParticipantInMatch(
+          tx,
+          targetMatch.nextMatchId,
+          targetMatch.nextMatchSlot,
+          registrationId,
+        );
+      }
+      return { placed, autoAdvancedFromMatchId: targetMatchId };
+    }
+  }
+
+  const targetParticipants = await tx
+    .select()
+    .from(matchParticipants)
+    .where(eq(matchParticipants.matchId, targetMatchId));
+
+  const filledSlots = targetParticipants.filter((p) => p.registrationId !== null);
+  if (filledSlots.length === 2 && targetMatch.status === "scheduled") {
+    await tx
+      .update(matches)
+      .set({ status: "ready", updatedAt: new Date() })
+      .where(eq(matches.id, targetMatchId));
+  }
+
+  return { placed };
+}
+
+/**
+ * After a match is verified in a double-elimination tournament:
+ * - Advance winner to nextMatchId/nextMatchSlot
+ * - Drop loser to loserNextMatchId/loserNextMatchSlot (if winners bracket match)
+ * - Auto-advance through LB bye_slot markers so non-power-of-two brackets never stall
+ * - Complete tournament when all non-bye/cancelled matches (including Grand Final) finish
+ */
+export async function advanceDoubleEliminationResult(
+  tx: PostgresJsTransaction<any, any>,
+  matchId: string,
+  winnerRegistrationId: string,
+): Promise<{
+  advanced: boolean;
+  nextMatchId: string | null;
+  loserDroppedToMatchId: string | null;
+  tournamentComplete: boolean;
+}> {
+  const [match] = await tx
+    .select()
+    .from(matches)
+    .where(eq(matches.id, matchId))
+    .limit(1);
+
+  if (!match) {
+    throw new Error("Match not found.");
+  }
+
+  await tx
+    .update(matches)
+    .set({ status: "completed", completedAt: new Date(), updatedAt: new Date() })
+    .where(eq(matches.id, matchId));
+
+  const participants = await tx
+    .select()
+    .from(matchParticipants)
+    .where(eq(matchParticipants.matchId, matchId));
+
+  let loserRegistrationId: string | null = null;
+  for (const p of participants) {
+    if (!p.registrationId) continue;
+    const isWin = p.registrationId === winnerRegistrationId;
+    if (!isWin) {
+      loserRegistrationId = p.registrationId;
+    }
+    await tx
+      .update(matchParticipants)
+      .set({ isWinner: isWin })
+      .where(eq(matchParticipants.id, p.id));
+  }
+
+  let advanced = false;
+  if (match.nextMatchId && match.nextMatchSlot) {
+    const res = await placeParticipantInMatch(
+      tx,
+      match.nextMatchId,
+      match.nextMatchSlot,
+      winnerRegistrationId,
+    );
+    advanced = res.placed;
+  }
+
+  let loserDroppedToMatchId: string | null = null;
+  if (loserRegistrationId && match.loserNextMatchId && match.loserNextMatchSlot) {
+    await placeParticipantInMatch(
+      tx,
+      match.loserNextMatchId,
+      match.loserNextMatchSlot,
+      loserRegistrationId,
+    );
+    loserDroppedToMatchId = match.loserNextMatchId;
+  }
+
+  const tournamentComplete = await checkTournamentComplete(tx, match.tournamentId);
+  if (tournamentComplete) {
+    await tx
+      .update(tournaments)
+      .set({ status: "completed", updatedAt: new Date() })
+      .where(eq(tournaments.id, match.tournamentId));
+  }
+
+  return {
+    advanced,
+    nextMatchId: match.nextMatchId,
+    loserDroppedToMatchId,
+    tournamentComplete,
+  };
+}
+
+/**
+ * Sync downstream slots when an admin corrects a previously verified SE/DE match result.
+ * Blocks correction with an explicit error if either downstream match has already completed.
+ */
+export async function syncDownstreamOnResultCorrection(
+  tx: PostgresJsTransaction<any, any>,
+  matchId: string,
+  newWinnerRegistrationId: string,
+): Promise<{ synced: boolean; error?: string }> {
+  const [match] = await tx
+    .select()
+    .from(matches)
+    .where(eq(matches.id, matchId))
+    .limit(1);
+
+  if (!match) return { synced: false };
+
+  const participants = await tx
+    .select()
+    .from(matchParticipants)
+    .where(eq(matchParticipants.matchId, matchId));
+
+  const newLoserRegId =
+    participants.find((p) => p.registrationId && p.registrationId !== newWinnerRegistrationId)
+      ?.registrationId ?? null;
+
+  // Check downstream matches aren't already completed
+  for (const downstreamId of [match.nextMatchId, match.loserNextMatchId]) {
+    if (!downstreamId) continue;
+    const [down] = await tx
+      .select({ status: matches.status })
+      .from(matches)
+      .where(eq(matches.id, downstreamId))
+      .limit(1);
+    if (down && down.status === "completed") {
+      return {
+        synced: false,
+        error: "Cannot change winner because a downstream bracket match has already completed.",
+      };
+    }
+  }
+
+  // Flip isWinner flags on the corrected match
+  for (const p of participants) {
+    if (!p.registrationId) continue;
+    await tx
+      .update(matchParticipants)
+      .set({ isWinner: p.registrationId === newWinnerRegistrationId })
+      .where(eq(matchParticipants.id, p.id));
+  }
+
+  // Replace downstream winner slot
+  if (match.nextMatchId && match.nextMatchSlot) {
+    await tx
+      .update(matchParticipants)
+      .set({ registrationId: newWinnerRegistrationId })
+      .where(
+        and(
+          eq(matchParticipants.matchId, match.nextMatchId),
+          eq(matchParticipants.slot, match.nextMatchSlot),
+        ),
+      );
+  }
+
+  // Replace downstream loser slot (DE)
+  if (newLoserRegId && match.loserNextMatchId && match.loserNextMatchSlot) {
+    await tx
+      .update(matchParticipants)
+      .set({ registrationId: newLoserRegId })
+      .where(
+        and(
+          eq(matchParticipants.matchId, match.loserNextMatchId),
+          eq(matchParticipants.slot, match.loserNextMatchSlot),
+        ),
+      );
+  }
+
+  return { synced: true };
+}
+
+/**
  * Check whether all non-bye matches in a tournament are completed.
  */
 async function checkTournamentComplete(
