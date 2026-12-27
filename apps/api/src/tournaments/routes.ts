@@ -254,11 +254,52 @@ routes.post("/:organisationId/teams/:teamId/members", createTeams, async (c) => 
     return c.json({ error: "Team not found in this organisation." }, 404);
   }
 
-  if (team.captainUserId !== session.user.id) {
+  const callerRole = c.get("organisationMembership")?.role;
+  const isOwnerOrAdmin = callerRole === "owner" || callerRole === "admin";
+  if (team.captainUserId !== session.user.id && !isOwnerOrAdmin) {
     return c.json(
-      { error: "Only the team captain can add members." },
+      { error: "Only the team captain or Owner/Admin can add members." },
       403,
     );
+  }
+
+  if (!isOwnerOrAdmin && (await isTeamEventLocked(organisationId, team.eventId))) {
+    return c.json(
+      { error: "Event has already started — only an Owner or Admin can modify rosters now." },
+      409,
+    );
+  }
+
+  const currentMembers = await db
+    .select({ userId: teamMembers.userId })
+    .from(teamMembers)
+    .where(eq(teamMembers.teamId, team.id));
+  if (team.targetSize && currentMembers.length >= team.targetSize) {
+    return c.json(
+      { error: `Team is already full (${currentMembers.length}/${team.targetSize}).` },
+      409,
+    );
+  }
+
+  if (team.eventId) {
+    const [existingInEvent] = await db
+      .select({ teamName: teams.name })
+      .from(teamMembers)
+      .innerJoin(teams, eq(teamMembers.teamId, teams.id))
+      .where(
+        and(
+          eq(teams.organisationId, organisationId),
+          eq(teams.eventId, team.eventId),
+          eq(teamMembers.userId, memberUserId),
+        ),
+      )
+      .limit(1);
+    if (existingInEvent) {
+      return c.json(
+        { error: `Player is already on team "${existingInEvent.teamName}" for this event.` },
+        409,
+      );
+    }
   }
 
   const [membership] = await db
@@ -1656,55 +1697,71 @@ routes.post(
       return c.json({ error: "Invalid UUID." }, 400);
     }
 
-    const [tournament] = await db
-      .select()
-      .from(tournaments)
-      .where(and(eq(tournaments.id, tournamentId), eq(tournaments.organisationId, orgId)))
-      .limit(1);
-
-    if (!tournament) return c.json({ error: "Tournament not found." }, 404);
-
-    if (tournament.status === "in_progress" || tournament.status === "completed") {
-      return c.json({ error: "Cannot cancel registrations once matches have begun." }, 409);
-    }
-
-    const [targetReg] = await db
-      .select()
-      .from(tournamentRegistrations)
-      .where(
-        and(
-          eq(tournamentRegistrations.id, registrationId),
-          eq(tournamentRegistrations.tournamentId, tournamentId),
-        ),
-      )
-      .limit(1);
-
-    if (!targetReg) return c.json({ error: "Registration not found." }, 404);
-
-    // Permission check
     const canManageRegistrations = c.get("hasPermission")("registrations:manage");
-    let isAuthorized = canManageRegistrations || targetReg.participantUserId === session.user.id;
 
-    if (!isAuthorized && targetReg.entryType === "team" && targetReg.teamId) {
-      const [team] = await db.select().from(teams).where(eq(teams.id, targetReg.teamId)).limit(1);
-      if (team?.captainUserId === session.user.id) isAuthorized = true;
-    }
-
-    if (!isAuthorized) {
-      return c.json({ error: "You are not authorized to cancel this registration." }, 403);
-    }
-
-    const wasConfirmed = targetReg.status === "confirmed";
-
-    // Perform cancellation and waitlist promotion in transaction
+    // Lock tournament row and perform authorization, cancellation, and waitlist promotion atomically
     const result = await db.transaction(async (tx) => {
+      const [tournament] = await tx
+        .select()
+        .from(tournaments)
+        .where(and(eq(tournaments.id, tournamentId), eq(tournaments.organisationId, orgId)))
+        .for("update")
+        .limit(1);
+
+      if (!tournament) {
+        return { error: "Tournament not found.", status: 404 as const };
+      }
+      if (tournament.status === "in_progress" || tournament.status === "completed") {
+        return { error: "Cannot cancel registrations once matches have begun.", status: 409 as const };
+      }
+
+      const [targetReg] = await tx
+        .select()
+        .from(tournamentRegistrations)
+        .where(
+          and(
+            eq(tournamentRegistrations.id, registrationId),
+            eq(tournamentRegistrations.tournamentId, tournamentId),
+            eq(tournamentRegistrations.organisationId, orgId),
+          ),
+        )
+        .for("update")
+        .limit(1);
+
+      if (!targetReg) {
+        return { error: "Registration not found.", status: 404 as const };
+      }
+      if (targetReg.status === "cancelled") {
+        return { error: "Registration is already cancelled.", status: 409 as const };
+      }
+
+      let isAuthorized = canManageRegistrations || targetReg.participantUserId === session.user.id;
+      if (!isAuthorized && targetReg.entryType === "team" && targetReg.teamId) {
+        const [team] = await tx
+          .select({ captainUserId: teams.captainUserId })
+          .from(teams)
+          .where(and(eq(teams.id, targetReg.teamId), eq(teams.organisationId, orgId)))
+          .limit(1);
+        if (team?.captainUserId === session.user.id) isAuthorized = true;
+      }
+      if (!isAuthorized) {
+        return { error: "You are not authorized to cancel this registration.", status: 403 as const };
+      }
+
+      const wasConfirmed = targetReg.status === "confirmed";
+
       // 1. Mark target registration as cancelled
       await tx
         .update(tournamentRegistrations)
         .set({ status: "cancelled", updatedAt: new Date() })
-        .where(eq(tournamentRegistrations.id, registrationId));
+        .where(
+          and(
+            eq(tournamentRegistrations.id, registrationId),
+            eq(tournamentRegistrations.organisationId, orgId),
+          ),
+        );
 
-      // 2. If it was confirmed, find earliest waitlisted entry and promote it
+      // 2. If it was confirmed, find earliest waitlisted entry with row lock and promote it
       let promotedRegistration = null;
       if (wasConfirmed) {
         const [earliestWaitlist] = await tx
@@ -1712,11 +1769,13 @@ routes.post(
           .from(tournamentRegistrations)
           .where(
             and(
+              eq(tournamentRegistrations.organisationId, orgId),
               eq(tournamentRegistrations.tournamentId, tournamentId),
               eq(tournamentRegistrations.status, "waitlisted"),
             ),
           )
           .orderBy(tournamentRegistrations.createdAt)
+          .for("update", { skipLocked: true })
           .limit(1);
 
         if (earliestWaitlist) {
@@ -1731,6 +1790,10 @@ routes.post(
 
       return { promotedRegistration };
     });
+
+    if ("error" in result) {
+      return c.json({ error: result.error }, result.status);
+    }
 
     return c.json({
       success: true,

@@ -297,13 +297,13 @@ export function FreeAgentsView({
         </div>
 
         <div className="relative min-w-[240px]">
-          <Search className="w-3.5 h-3.5 text-[var(--onyx-text-muted)] absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="w-3.5 h-3.5 text-[var(--onyx-text-muted)] pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             placeholder="Search by name, role, branch..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="onyx-input !rounded-full w-full pl-9 pr-3 py-2 text-xs"
+            className="onyx-input !rounded-full w-full !pl-10 !pr-3 py-2 text-xs"
           />
         </div>
       </div>

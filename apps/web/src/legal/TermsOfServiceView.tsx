@@ -446,8 +446,13 @@ export function TermsOfServiceView({
                 </p>
                 <p className="flex items-center gap-1.5">
                   <Phone className="w-3.5 h-3.5 text-emerald-400" />
-                  <a href="tel:+919319697392" className="text-[var(--onyx-text-primary)] hover:text-[#FF263F] hover:underline font-mono">
-                    +91 93196 97392
+                  <a
+                    href="https://wa.me/919319697392"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-[var(--onyx-text-primary)] hover:text-[#FF263F] hover:underline font-mono"
+                  >
+                    +91 93196 97392 (WhatsApp Only)
                   </a>
                 </p>
                 <p className="text-[11px] text-[var(--onyx-text-muted)]">

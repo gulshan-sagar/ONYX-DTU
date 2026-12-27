@@ -78,8 +78,18 @@ app.use(
 // 3. Rate Limiting Middleware
 // Global: 180 requests per minute
 app.use("/api/*", rateLimiter({ windowMs: 60 * 1000, maxRequests: 180 }));
-// Sensitive Auth Routes: 20 requests per minute
-app.use("/api/auth/*", rateLimiter({ windowMs: 60 * 1000, maxRequests: 20, message: "Too many authentication attempts. Please try again in a minute." }));
+// Sensitive Auth Mutations: 20 requests per minute (skip read-only get-session checks so shared campus NAT stays smooth)
+const authMutationLimiter = rateLimiter({
+  windowMs: 60 * 1000,
+  maxRequests: 20,
+  message: "Too many authentication attempts. Please try again in a minute.",
+});
+app.use("/api/auth/*", async (c, next) => {
+  if (c.req.method === "GET" && c.req.path.endsWith("/get-session")) {
+    return next();
+  }
+  return authMutationLimiter(c, next);
+});
 
 // 4. Centralized Production Error Handler (avoids leaking stack traces)
 app.onError((err, c) => {

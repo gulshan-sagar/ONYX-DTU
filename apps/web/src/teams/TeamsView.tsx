@@ -1013,7 +1013,7 @@ export function TeamsView({
                 placeholder="Search by player name, gamer tag, or ID..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="onyx-input !rounded-full w-full pl-9 pr-3 py-2 text-xs"
+                className="onyx-input !rounded-full w-full !pl-10 !pr-3 py-2 text-xs"
               />
             </div>
             <span className="text-xs font-medium text-[var(--onyx-text-secondary)]">

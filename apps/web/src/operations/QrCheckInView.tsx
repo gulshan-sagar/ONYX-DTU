@@ -1212,13 +1212,13 @@ export function QrCheckInView({
         <div className="onyx-card overflow-hidden">
           <div className="p-4 border-b border-[var(--onyx-border)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="relative flex-1 max-w-sm">
-              <Search className="w-4 h-4 text-[var(--onyx-text-tertiary)] absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-[var(--onyx-text-tertiary)] pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 placeholder="Search checked-in player, tag, email, or ID..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="onyx-input !rounded-full w-full pl-9 pr-3 py-2 text-xs"
+                className="onyx-input !rounded-full w-full !pl-10 !pr-3 py-2 text-xs"
               />
             </div>
 

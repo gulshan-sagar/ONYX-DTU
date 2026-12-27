@@ -836,13 +836,15 @@ export function ContactModal({
                       style={{ borderColor: "rgba(255, 255, 255, 0.12)" }}
                     >
                       <a
-                        href={`tel:${org.phone.replace(/\s+/g, "")}`}
+                        href={`https://wa.me/${org.phone.replace(/\D/g, "")}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
                         onClick={() => soundFX.playClick()}
                         className="flex items-center gap-2 font-mono font-bold text-white transition hover:text-emerald-400"
-                        title={`Call ${org.name}`}
+                        title={`WhatsApp ${org.name} (WhatsApp Only)`}
                       >
                         <Phone className="w-3.5 h-3.5 text-emerald-400" />
-                        {org.phone}
+                        {org.phone} <span className="text-[10px] font-normal text-emerald-300/80">(WhatsApp Only)</span>
                       </a>
 
                       <a

@@ -876,7 +876,7 @@ routes.post(
         // Sync downstream bracket slots when SE/DE winner changes
         if (
           validation.winnerId &&
-          validation.winnerId !== existingResult.winnerRegistrationId &&
+          validation.winnerId !== existingResult?.winnerRegistrationId &&
           (tournament.format === "single_elimination" || tournament.format === "double_elimination")
         ) {
           const syncRes = await syncDownstreamOnResultCorrection(
@@ -1223,7 +1223,7 @@ routes.post(
         // Sync downstream bracket slots when SE/DE winner changes
         if (
           validation.winnerId &&
-          validation.winnerId !== existingResult.winnerRegistrationId &&
+          validation.winnerId !== existingResult?.winnerRegistrationId &&
           (tournament.format === "single_elimination" || tournament.format === "double_elimination")
         ) {
           const syncRes = await syncDownstreamOnResultCorrection(

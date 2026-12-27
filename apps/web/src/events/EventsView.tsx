@@ -1839,7 +1839,12 @@ const FALLBACK_DEFAULT_EVENTS: Event[] = [
             className="onyx-modal-backdrop"
             onClick={(e) => e.target === e.currentTarget && setRegisteringTournament(null)}
           >
-            <div className="onyx-modal onyx-modal-compact onyx-modal-panel">
+            <div
+              className="onyx-modal onyx-modal-compact onyx-modal-panel"
+              role="dialog"
+              aria-modal="true"
+              aria-label={`Register for ${registeringTournament.name}`}
+            >
             <div
               className="flex items-center justify-between pb-3.5 mb-4"
               style={{ borderBottom: "1px solid var(--onyx-border)" }}

@@ -112,9 +112,16 @@ routes.get("/:organisationId/teams/candidate-search", viewTeams, async (c) => {
       gamerTag: playerProfiles.gamerTag,
       avatarUrl: playerProfiles.avatarUrl,
     })
-    .from(user)
+    .from(organisationMemberships)
+    .innerJoin(user, eq(user.id, organisationMemberships.userId))
     .leftJoin(playerProfiles, eq(playerProfiles.userId, user.id))
-    .where(and(searchPredicate, ne(user.id, session.user.id)))
+    .where(
+      and(
+        eq(organisationMemberships.organisationId, orgId),
+        searchPredicate,
+        ne(user.id, session.user.id),
+      ),
+    )
     .limit(10);
 
   if (matched.length === 0) {
@@ -127,6 +134,15 @@ routes.get("/:organisationId/teams/candidate-search", viewTeams, async (c) => {
   const inAnotherEventTeamSet = new Set<string>();
 
   if (teamId) {
+    const [scopedTeam] = await db
+      .select({ id: teams.id })
+      .from(teams)
+      .where(and(eq(teams.id, teamId), eq(teams.organisationId, orgId)))
+      .limit(1);
+    if (!scopedTeam) {
+      return c.json({ error: "Team not found in this organisation." }, 404);
+    }
+
     const members = await db
       .select({ userId: teamMembers.userId })
       .from(teamMembers)
@@ -138,6 +154,7 @@ routes.get("/:organisationId/teams/candidate-search", viewTeams, async (c) => {
       .from(teamInvitations)
       .where(
         and(
+          eq(teamInvitations.organisationId, orgId),
           eq(teamInvitations.teamId, teamId),
           eq(teamInvitations.status, "pending"),
           inArray(teamInvitations.invitedUserId, userIds),
@@ -351,7 +368,10 @@ routes.post("/:organisationId/teams/:teamId/invitations", createTeams, async (c)
   } catch {
     return c.json({ error: "Invalid JSON." }, 400);
   }
-  const b = (body || {}) as Record<string, unknown>;
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return c.json({ error: "Request body must be a JSON object." }, 400);
+  }
+  const b = body as Record<string, unknown>;
   const targetUserId = typeof b.userId === "string" ? b.userId.trim() : "";
   if (!targetUserId) {
     return c.json({ error: "A valid target userId is required." }, 400);
@@ -367,8 +387,15 @@ routes.post("/:organisationId/teams/:teamId/invitations", createTeams, async (c)
     return c.json({ error: "Only the team captain or Owner/Admin can invite players." }, 403);
   }
 
+  if (!isOwnerOrAdmin && (await isTeamEventLocked(orgId, team.eventId))) {
+    return c.json(
+      { error: "Event has already started — rosters are locked unless an Owner or Admin updates them." },
+      409,
+    );
+  }
+
   if (targetUserId === team.captainUserId) {
-    return c.json({ error: "You cannot invite yourself." }, 400);
+    return c.json({ error: "The team captain is already on this team." }, 400);
   }
 
   // Verify target user exists on ONYX
@@ -506,6 +533,7 @@ routes.post("/:organisationId/team-invitations/:invitationId/respond", viewTeams
           eq(teamInvitations.organisationId, orgId),
         ),
       )
+      .for("update")
       .limit(1);
 
     if (!inv) return { error: "Invitation not found.", status: 404 as const };
@@ -520,6 +548,7 @@ routes.post("/:organisationId/team-invitations/:invitationId/respond", viewTeams
       .select()
       .from(teams)
       .where(and(eq(teams.id, inv.teamId), eq(teams.organisationId, orgId)))
+      .for("update")
       .limit(1);
     if (!team) return { error: "Team no longer exists.", status: 404 as const };
 
@@ -527,7 +556,7 @@ routes.post("/:organisationId/team-invitations/:invitationId/respond", viewTeams
       await tx
         .update(teamInvitations)
         .set({ status: "declined", respondedAt: new Date() })
-        .where(eq(teamInvitations.id, inv.id));
+        .where(and(eq(teamInvitations.id, inv.id), eq(teamInvitations.status, "pending")));
       return {
         ok: true as const,
         decision: "declined" as const,
@@ -535,6 +564,13 @@ routes.post("/:organisationId/team-invitations/:invitationId/respond", viewTeams
         teamName: team.name,
         captainUserId: team.captainUserId,
         cancelledCompeting: 0,
+      };
+    }
+
+    if (await isTeamEventLocked(orgId, team.eventId)) {
+      return {
+        error: "Event has already started — you can no longer join this team.",
+        status: 409 as const,
       };
     }
 
@@ -761,20 +797,95 @@ routes.post("/:organisationId/teams/:teamId/reassign-member", createTeams, async
     return c.json({ error: "Cannot move the team captain directly." }, 400);
   }
 
-  await db.transaction(async (tx) => {
-    await tx
-      .delete(teamMembers)
-      .where(and(eq(teamMembers.teamId, sourceTeamId), eq(teamMembers.userId, memberUserId)));
+  const moveResult = await db.transaction(async (tx) => {
+    const [lockedTarget] = await tx
+      .select()
+      .from(teams)
+      .where(and(eq(teams.id, targetTeamId), eq(teams.organisationId, orgId)))
+      .for("update")
+      .limit(1);
+    if (!lockedTarget) {
+      return { error: "Target team not found in this organisation.", status: 404 as const };
+    }
 
-    await tx
-      .insert(teamMembers)
-      .values({
-        teamId: targetTeamId,
-        userId: memberUserId,
-        role: "member",
-      })
-      .onConflictDoNothing();
+    // Verify player belongs to the organisation
+    const [orgMember] = await tx
+      .select({ id: organisationMemberships.id })
+      .from(organisationMemberships)
+      .where(
+        and(
+          eq(organisationMemberships.organisationId, orgId),
+          eq(organisationMemberships.userId, memberUserId),
+        ),
+      )
+      .limit(1);
+    if (!orgMember) {
+      return { error: "Player must be a member of this organisation.", status: 400 as const };
+    }
+
+    // Verify player is actually on the source team before moving
+    const [removed] = await tx
+      .delete(teamMembers)
+      .where(and(eq(teamMembers.teamId, sourceTeamId), eq(teamMembers.userId, memberUserId)))
+      .returning({ id: teamMembers.id });
+    if (!removed) {
+      return { error: "Player is not a member of the source team.", status: 404 as const };
+    }
+
+    // Check target team capacity
+    const targetMembers = await tx
+      .select({ userId: teamMembers.userId })
+      .from(teamMembers)
+      .where(eq(teamMembers.teamId, targetTeamId));
+    if (targetMembers.some((m) => m.userId === memberUserId)) {
+      return { error: `Player is already on ${lockedTarget.name}.`, status: 409 as const };
+    }
+    if (lockedTarget.targetSize && targetMembers.length >= lockedTarget.targetSize) {
+      return {
+        error: `Target team "${lockedTarget.name}" is already full (${targetMembers.length}/${lockedTarget.targetSize}).`,
+        status: 409 as const,
+      };
+    }
+
+    // Enforce 1 team per user per event on target team (source membership already removed in this tx)
+    if (lockedTarget.eventId) {
+      const [conflict] = await tx
+        .select({ teamName: teams.name })
+        .from(teamMembers)
+        .innerJoin(teams, eq(teamMembers.teamId, teams.id))
+        .where(
+          and(
+            eq(teams.organisationId, orgId),
+            eq(teams.eventId, lockedTarget.eventId),
+            eq(teamMembers.userId, memberUserId),
+          ),
+        )
+        .limit(1);
+      if (conflict) {
+        throw Object.assign(
+          new Error(`Player is already on team "${conflict.teamName}" for this event.`),
+          { httpStatus: 409 },
+        );
+      }
+    }
+
+    await tx.insert(teamMembers).values({
+      teamId: targetTeamId,
+      userId: memberUserId,
+      role: "member",
+    });
+
+    return { ok: true as const };
+  }).catch((err: any) => {
+    if (err?.httpStatus === 409) {
+      return { error: err.message as string, status: 409 as const };
+    }
+    throw err;
   });
+
+  if ("error" in moveResult) {
+    return c.json({ error: moveResult.error }, moveResult.status);
+  }
 
   return c.json({
     success: true,

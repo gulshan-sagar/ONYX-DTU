@@ -569,6 +569,8 @@ function App() {
         setMobileMoreOpen(false);
         setNotificationsOpen(false);
         setOrgMenuOpen(false);
+        setContactModalOpen(false);
+        setModal(null);
       }
     };
 
@@ -1019,6 +1021,11 @@ function App() {
     } finally {
       localStorage.removeItem("onyx_selected_org_id");
       localStorage.removeItem("onyx_current_avatar");
+      localStorage.removeItem("onyx_pending_join_tournament");
+      localStorage.removeItem("onyx_pending_join_event");
+      localStorage.removeItem("onyx_active_page");
+      sessionStorage.removeItem("onyx_pending_join_tournament");
+      sessionStorage.removeItem("onyx_pending_join_event");
       setSelectedOrgId("");
       setAvatarUrl(null);
       setMe(null);
@@ -1816,8 +1823,9 @@ function App() {
               userRole={effectiveRole}
               onProfileUpdated={() => {
                 fetch(`${apiUrl}/api/me`, { credentials: "include" })
-                  .then((r) => r.json())
+                  .then((r) => (r.ok ? r.json() : null))
                   .then((data) => {
+                    if (!data?.user) return;
                     setMe(data);
                     setProfileName(data.profile?.displayName ?? data.user.name);
                     setGamerTag(data.profile?.gamerTag ?? "");
@@ -2092,13 +2100,20 @@ function App() {
                 <input
                   className="onyx-input"
                   value={gamerTag}
-                  onChange={e => setGamerTag(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, "").slice(0, 30))}
-                  maxLength={30}
-                  placeholder="username"
+                  onChange={e => setGamerTag(e.target.value.replace(/[^A-Za-z0-9\-_!@#%*/\\]/g, "").slice(0, 16))}
+                  maxLength={16}
+                  placeholder="e.g. Onyx#Pro99"
                 />
-                <span className={`text-[10px] mt-0.5 block ${gamerTag.length >= 3 ? "text-[var(--onyx-success)]" : "text-[var(--onyx-warning)]"}`}>
-                  {gamerTag.length >= 3 ? `✓ Valid unique handle: @${gamerTag}` : "Min 3 characters (letters, numbers, underscore)"}
-                </span>
+                {(() => {
+                  const isValidTag = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[\-_!@#%*/\\])[A-Za-z0-9\-_!@#%*/\\]{6,16}$/.test(gamerTag);
+                  return (
+                    <span className={`text-[10px] mt-0.5 block ${isValidTag ? "text-[var(--onyx-success)]" : "text-[var(--onyx-warning)]"}`}>
+                      {isValidTag
+                        ? `✓ Valid unique handle: @${gamerTag}`
+                        : "6-16 chars, Uppercase & Lowercase, 0-9, Special Symbols (-_!@#%*/\\), no spaces"}
+                    </span>
+                  );
+                })()}
               </label>
               <label className="onyx-label">
                 BIO
