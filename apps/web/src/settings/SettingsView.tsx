@@ -259,6 +259,10 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
   const [userAccount, setUserAccount] = useState<UserAccountData | null>(null);
   const [playerDisplayName, setPlayerDisplayName] = useState("");
   const [gamerTag, setGamerTag] = useState("");
+  const [initialGamerTag, setInitialGamerTag] = useState("");
+  const [usernameAvailability, setUsernameAvailability] = useState<
+    "idle" | "checking" | "available" | "taken" | "current"
+  >("idle");
   const [bio, setBio] = useState("");
   const [avatarUrl, setAvatarUrl] = useState("");
   const [avatarUploading, setAvatarUploading] = useState(false);
@@ -488,6 +492,7 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
           const p = meData.profile;
           setPlayerDisplayName(p.displayName || meData.user?.name || "");
           setGamerTag(p.gamerTag || "");
+          setInitialGamerTag(p.gamerTag || "");
           setBio(p.bio || "");
           setAvatarUrl(p.avatarUrl || "");
           const ga = p.gamingAccounts || {};
@@ -536,6 +541,43 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
   // Unique username validation status
   const usernameValid = isValidGamerTag(gamerTag);
 
+  // Real-time username availability check (debounced + abortable)
+  useEffect(() => {
+    const trimmed = gamerTag.trim();
+    if (!trimmed || !usernameValid) {
+      setUsernameAvailability("idle");
+      return;
+    }
+    if (initialGamerTag && trimmed.toLowerCase() === initialGamerTag.trim().toLowerCase()) {
+      setUsernameAvailability("current");
+      return;
+    }
+    const controller = new AbortController();
+    setUsernameAvailability("checking");
+    const timer = window.setTimeout(async () => {
+      try {
+        const res = await fetch(
+          `${apiUrl}/api/me/username-availability?gamerTag=${encodeURIComponent(trimmed)}`,
+          { credentials: "include", signal: controller.signal },
+        );
+        if (!res.ok) {
+          setUsernameAvailability("idle");
+          return;
+        }
+        const data = await res.json();
+        setUsernameAvailability(data.available ? "available" : "taken");
+      } catch (err) {
+        if ((err as { name?: string })?.name !== "AbortError") {
+          setUsernameAvailability("idle");
+        }
+      }
+    }, 250);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [gamerTag, usernameValid, initialGamerTag, apiUrl]);
+
   // Search competitor stats by username or display name
   const handleLookup = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
@@ -576,6 +618,10 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
       soundFX.playClick();
       setSavingProfile(true);
       setMessage(null);
+
+      if (usernameAvailability === "taken") {
+        throw new Error("That username is already taken. Please choose a different username.");
+      }
 
       // If a new password is typed, execute password change immediately
       if (settingsNewPassword) {
@@ -634,6 +680,8 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
       }
 
       setInitialGamingAccounts(compactStringRecord(currentAccounts));
+      setInitialGamerTag(gamerTag.trim());
+      setUsernameAvailability("current");
 
       soundFX.playVictory();
       localStorage.setItem("onyx_current_avatar", avatarUrl.trim() || "");
@@ -1048,9 +1096,27 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
                           className={`text-[10px] font-mono ${
                             usernameValid ? "font-semibold" : ""
                           }`}
-                          style={{ color: usernameValid ? "var(--onyx-success)" : "var(--onyx-warning)" }}
+                          style={{
+                            color: !usernameValid
+                              ? "var(--onyx-warning)"
+                              : usernameAvailability === "taken"
+                                ? "var(--onyx-error)"
+                                : usernameAvailability === "checking"
+                                  ? "var(--onyx-text-tertiary)"
+                                  : "var(--onyx-success)",
+                          }}
                         >
-                          {usernameValid ? "✓ Format Valid" : "6-16 chars, Uppercase & Lowercase, 0-9, Special Symbols"}
+                          {!usernameValid
+                            ? "6-16 chars, Uppercase & Lowercase, 0-9, Special Symbols"
+                            : usernameAvailability === "checking"
+                              ? "Checking availability..."
+                              : usernameAvailability === "taken"
+                                ? "✕ Already taken"
+                                : usernameAvailability === "available"
+                                  ? "✓ Available"
+                                  : usernameAvailability === "current"
+                                    ? "✓ Current username"
+                                    : "✓ Format Valid"}
                         </span>
                       </div>
                       <div className="relative">
@@ -1068,11 +1134,32 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
                           onChange={(e) => handleUsernameChange(e.target.value)}
                           placeholder="username"
                           className="onyx-input w-full pl-7 font-mono font-bold"
-                          style={{ color: "var(--onyx-accent)" }}
+                          style={{
+                            color:
+                              usernameAvailability === "taken"
+                                ? "var(--onyx-error)"
+                                : "var(--onyx-accent)",
+                            borderColor:
+                              usernameAvailability === "taken"
+                                ? "var(--onyx-error)"
+                                : undefined,
+                          }}
                         />
                       </div>
-                      <small className="text-[10px] mt-1 block" style={{ color: "var(--onyx-text-muted)" }}>
-                        Shareable handle: <code className="font-mono">@{gamerTag || "your_handle"}</code>
+                      <small
+                        className="text-[10px] mt-1 block"
+                        style={{
+                          color:
+                            usernameAvailability === "taken"
+                              ? "var(--onyx-error)"
+                              : "var(--onyx-text-muted)",
+                        }}
+                      >
+                        {usernameAvailability === "taken" ? (
+                          "This username is already taken by another player. Please choose a different combination."
+                        ) : (
+                          <>Shareable handle: <code className="font-mono">@{gamerTag || "your_handle"}</code></>
+                        )}
                       </small>
                     </div>
 
@@ -1265,7 +1352,12 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
                 <div className="flex justify-end">
                   <button
                     type="submit"
-                    disabled={savingProfile || !usernameValid}
+                    disabled={
+                      savingProfile ||
+                      !usernameValid ||
+                      usernameAvailability === "taken" ||
+                      usernameAvailability === "checking"
+                    }
                     className="onyx-btn-primary inline-flex items-center gap-2 px-5 py-2.5 text-xs font-semibold disabled:opacity-50"
                   >
                     {savingProfile ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}

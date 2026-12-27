@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { eq } from "drizzle-orm";
+import { and, eq, ne, sql } from "drizzle-orm";
 import { auth, authConfiguration } from "./index.js";
 import {
   devLatestActions,
@@ -209,6 +209,39 @@ authRoutes.get("/api/me", async (context) => {
   });
 });
 
+const GAMER_TAG_REGEX = /^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[-_!@#%*/\\])[a-zA-Z0-9\-_!@#%*/\\]{6,16}$/;
+
+authRoutes.get("/api/me/username-availability", async (context) => {
+  const session = await auth.api.getSession({ headers: context.req.raw.headers });
+
+  if (!session) {
+    return context.json({ error: "Authentication required." }, 401);
+  }
+
+  const raw = context.req.query("gamerTag") ?? "";
+  const trimmed = raw.trim();
+
+  if (!trimmed || !GAMER_TAG_REGEX.test(trimmed)) {
+    return context.json({ available: false, reason: "invalid" });
+  }
+
+  const [existing] = await db
+    .select({ id: playerProfiles.id })
+    .from(playerProfiles)
+    .where(
+      and(
+        sql`lower(${playerProfiles.gamerTag}) = lower(${trimmed})`,
+        ne(playerProfiles.userId, session.user.id),
+      ),
+    )
+    .limit(1);
+
+  return context.json({
+    available: !existing,
+    reason: existing ? "taken" : "available",
+  });
+});
+
 authRoutes.patch("/api/me/profile", async (context) => {
   const session = await auth.api.getSession({ headers: context.req.raw.headers });
 
@@ -238,8 +271,6 @@ authRoutes.patch("/api/me/profile", async (context) => {
   }
 
   
-const GAMER_TAG_REGEX = /^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[-_!@#%*/\\])[a-zA-Z0-9\-_!@#%*/\\]{6,16}$/;
-
 if ("gamerTag" in body) {
   const gamerTag = body.gamerTag;
 
