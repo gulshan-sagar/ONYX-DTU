@@ -296,26 +296,28 @@ export function NotificationDrawer({
               <div
                 key={n.id}
                 onClick={() => handleItemClick(n)}
-                className={`group relative p-2.5 rounded-xl border transition cursor-pointer flex items-start gap-2.5 notification-item ${
-                  isDeleting ? "notification-item-deleting" : ""
-                } ${isClearingItem ? "notification-item-clearing" : ""}`}
+                className={`group relative p-3 rounded-2xl border transition cursor-pointer flex items-start gap-2.5 notification-item ${
+                  n.read ? "hover:bg-white/[0.06]" : ""
+                } ${isDeleting ? "notification-item-deleting" : ""} ${
+                  isClearingItem ? "notification-item-clearing" : ""
+                }`}
                 style={{
                   background: n.read
-                    ? "linear-gradient(180deg, rgba(0, 0, 0, 0.14) 0%, rgba(255, 255, 255, 0.03) 100%)"
-                    : "linear-gradient(180deg, rgba(0, 0, 0, 0.12) 0%, color-mix(in srgb, var(--onyx-accent) 12%, transparent) 100%)",
-                  borderColor: n.read ? "rgba(255, 255, 255, 0.10)" : "color-mix(in srgb, var(--onyx-accent) 34%, rgba(255, 255, 255, 0.16))",
-                  backdropFilter: "blur(14px) saturate(180%)",
-                  WebkitBackdropFilter: "blur(14px) saturate(180%)",
+                    ? "rgba(255, 255, 255, 0.035)"
+                    : "linear-gradient(180deg, rgba(0, 0, 0, 0.10) 0%, color-mix(in srgb, var(--onyx-accent) 14%, transparent) 100%)",
+                  borderColor: n.read
+                    ? "rgba(255, 255, 255, 0.08)"
+                    : "color-mix(in srgb, var(--onyx-accent) 34%, rgba(255, 255, 255, 0.18))",
                   boxShadow: n.read
-                    ? "inset 0 1.5px 4px rgba(0, 0, 0, 0.24)"
-                    : "inset 0 1.5px 4px rgba(0, 0, 0, 0.24), inset 0 -2px 8px color-mix(in srgb, var(--onyx-accent) 18%, transparent)",
+                    ? "none"
+                    : "inset 0 1.5px 4px rgba(0, 0, 0, 0.20), inset 0 -2px 8px color-mix(in srgb, var(--onyx-accent) 18%, transparent)",
                 }}
               >
                 <div
-                  className="mt-0.5 p-1 rounded-lg shrink-0 border"
+                  className="mt-0.5 p-1.5 rounded-xl shrink-0 border"
                   style={{
-                    backgroundColor: "var(--onyx-card)",
-                    borderColor: "var(--onyx-border-subtle)",
+                    backgroundColor: "rgba(255, 255, 255, 0.05)",
+                    borderColor: "rgba(255, 255, 255, 0.10)",
                   }}
                 >
                   {getIcon(n.type)}
