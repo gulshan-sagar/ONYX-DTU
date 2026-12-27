@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useState, useRef, useCallback } from "react";
 import { useAutoSlidingTabs } from "./hooks/useAutoSlidingTabs";
+import { useSlidingPill } from "./hooks/useSlidingPill";
 import type { ElementType } from "react";
 import { authClient } from "./auth/auth-client";
 import { AuthPage } from "./auth/AuthPage";
@@ -324,6 +325,11 @@ function App() {
   const notificationsRef = useRef<HTMLDivElement>(null);
   const notificationDrawerRef = useRef<HTMLDivElement>(null);
   useAutoSlidingTabs();
+  const {
+    containerRef: topbarAppearanceRef,
+    pillStyle: topbarAppearancePillStyle,
+    animate: topbarAppearancePillAnimate,
+  } = useSlidingPill(appearance);
   const orgMenuRef = useRef<HTMLDivElement>(null);
   const sidebarNavScrollRef = useRef<HTMLDivElement>(null);
   const hasMeasuredSidebarPillRef = useRef(false);
@@ -1118,10 +1124,20 @@ function App() {
               <Phone size={15} />
             </button>
             
-            {/* Appearance Mode Quick Selector (Light / Dark / System — desktop only) */}
-            <div className="onyx-appearance-selector onyx-mobile-hide hidden md:inline-flex" title="Appearance Mode">
+            {/* Appearance Mode Quick Selector (Light / Dark / System — sliding liquid glass pill) */}
+            <div
+              ref={topbarAppearanceRef}
+              className="onyx-appearance-selector onyx-mobile-hide hidden md:inline-flex"
+              title="Appearance Mode"
+            >
+              <div
+                aria-hidden="true"
+                className={`onyx-nav-sliding-pill ${topbarAppearancePillAnimate ? "animate" : ""}`}
+                style={topbarAppearancePillStyle}
+              />
               <button
                 type="button"
+                data-pill-active={appearance === "light" ? "true" : "false"}
                 className={`onyx-appearance-option ${appearance === "light" ? "active" : ""}`}
                 onClick={() => {
                   soundFX.playClick();
@@ -1134,6 +1150,7 @@ function App() {
               </button>
               <button
                 type="button"
+                data-pill-active={appearance === "dark" ? "true" : "false"}
                 className={`onyx-appearance-option ${appearance === "dark" ? "active" : ""}`}
                 onClick={() => {
                   soundFX.playClick();
@@ -1146,6 +1163,7 @@ function App() {
               </button>
               <button
                 type="button"
+                data-pill-active={appearance === "system" ? "true" : "false"}
                 className={`onyx-appearance-option ${appearance === "system" ? "active" : ""}`}
                 onClick={() => {
                   soundFX.playClick();
