@@ -1,4 +1,5 @@
 import { useEffect, useState, useMemo, useRef } from "react";
+import { useSlidingPill } from "../hooks/useSlidingPill";
 import {
   Swords,
   Clock,
@@ -257,6 +258,8 @@ export function MatchesView({
   const [selectedTournamentId, setSelectedTournamentId] = useState<string>(initialTournamentId || "");
   const [matches, setMatches] = useState<Match[]>([]);
   const [statusFilter, setStatusFilter] = useState<string>("all");
+  const { containerRef: statusTrackRef, pillStyle: statusPillStyle, animate: statusPillAnimate } =
+    useSlidingPill(statusFilter);
   const [loading, setLoading] = useState(false);
   const [activeMatch, setActiveMatch] = useState<Match | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
@@ -853,7 +856,7 @@ export function MatchesView({
               selectedTournamentIdRef.current = nextId;
               setSelectedTournamentId(nextId);
             }}
-            className="bg-[var(--onyx-bg-input)] border border-[var(--onyx-border)] text-[var(--onyx-text-primary)] text-xs rounded-xl px-3.5 py-2 focus:border-[var(--onyx-accent)] focus:outline-none transition font-medium min-w-[220px]"
+            className="onyx-select !rounded-full !h-9 text-xs font-medium min-w-[220px]"
           >
             {tournaments.map((t) => (
               <option key={t.id} value={t.id} className="bg-[var(--onyx-bg-surface)] text-[var(--onyx-text-primary)]">
@@ -863,30 +866,54 @@ export function MatchesView({
           </select>
         </div>
 
-        {/* Filter Pills with Badge Counts */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0 scrollbar-none">
+        {/* Filter Pills with Badge Counts & Smooth Sliding Liquid Glass Pill */}
+        <div
+          ref={statusTrackRef}
+          className="relative flex items-center gap-1 p-1 rounded-full border overflow-x-auto max-w-full"
+          style={{
+            background: "linear-gradient(165deg, rgba(16, 25, 36, 0.52) 0%, rgba(10, 16, 24, 0.40) 100%)",
+            borderColor: "rgba(255, 255, 255, 0.14)",
+            backdropFilter: "blur(22px) saturate(190%)",
+            WebkitBackdropFilter: "blur(22px) saturate(190%)",
+            boxShadow: "inset 0 2px 6px rgba(0, 0, 0, 0.28), inset 0 -1px 0.5px rgba(255, 255, 255, 0.12)",
+          }}
+        >
+          <div
+            aria-hidden="true"
+            className={`onyx-nav-sliding-pill ${statusPillAnimate ? "animate" : ""}`}
+            style={statusPillStyle}
+          />
           {filterTabs.map((tab) => {
             const isActive = statusFilter === tab.id;
             return (
               <button
                 key={tab.id}
+                type="button"
+                data-pill-active={isActive ? "true" : "false"}
                 onClick={() => {
                   soundFX.playClick();
                   setStatusFilter(tab.id);
                 }}
-                className={`px-3 py-1.5 text-xs font-semibold rounded-xl transition flex items-center gap-2 whitespace-nowrap cursor-pointer border ${
-                  isActive
-                    ? "bg-[var(--onyx-accent-bg)] text-[var(--onyx-accent)] border-[rgba(255,38,63,0.3)] shadow-xs"
-                    : "border-transparent text-[var(--onyx-text-secondary)] hover:text-[var(--onyx-text-primary)] hover:bg-[var(--onyx-bg-hover)]"
-                }`}
+                className="relative z-[1] px-3.5 py-1.5 text-xs font-semibold rounded-full transition-colors flex items-center gap-2 whitespace-nowrap cursor-pointer border border-transparent bg-transparent"
+                style={{
+                  color: isActive ? "var(--onyx-accent)" : "var(--onyx-text-secondary)",
+                }}
               >
                 <span>{tab.label}</span>
                 <span
-                  className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${
+                  className="text-[10px] px-1.5 py-0.2 rounded-full font-mono"
+                  style={
                     isActive
-                      ? "bg-[var(--onyx-accent)] text-white font-bold"
-                      : "bg-[var(--onyx-bg-elevated)] text-[var(--onyx-text-tertiary)]"
-                  }`}
+                      ? {
+                          background: "color-mix(in srgb, var(--onyx-accent) 24%, transparent)",
+                          color: "var(--onyx-accent)",
+                          fontWeight: 700,
+                        }
+                      : {
+                          background: "rgba(255, 255, 255, 0.08)",
+                          color: "var(--onyx-text-tertiary)",
+                        }
+                  }
                 >
                   {tab.count}
                 </span>

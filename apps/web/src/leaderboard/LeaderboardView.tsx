@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useSlidingPill } from "../hooks/useSlidingPill";
 import {
   Trophy,
   Flame,
@@ -622,6 +623,10 @@ const GAME_SPECIFIC_ROSTERS: Record<string, PlayerRank[]> = {
 export function LeaderboardView({ organisationId, apiUrl }: LeaderboardViewProps) {
   const [game, setGame] = useState<string>("all");
   const [entityFilter, setEntityFilter] = useState<"all" | "player" | "team">("all");
+  const { containerRef: gameTrackRef, pillStyle: gamePillStyle, animate: gamePillAnimate } =
+    useSlidingPill(game);
+  const { containerRef: entityTrackRef, pillStyle: entityPillStyle, animate: entityPillAnimate } =
+    useSlidingPill(entityFilter);
   const [leaderboard, setLeaderboard] = useState<PlayerRank[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
@@ -756,19 +761,43 @@ export function LeaderboardView({ organisationId, apiUrl }: LeaderboardViewProps
       {/* 2. Filter Pills, Solo vs Squads & Search */}
       <div className="flex flex-col gap-3">
         <div className="flex items-center justify-between flex-wrap gap-2.5">
-          {/* Game Title Filter Chips */}
-          <div className="flex items-center gap-1.5 p-1 rounded-xl bg-[var(--onyx-bg-surface)] border border-[var(--onyx-border)] overflow-x-auto scrollbar-thin max-w-full">
+          {/* Game Title Filter Chips with Smooth Sliding Recessed Liquid Glass Pill */}
+          <div
+            ref={gameTrackRef}
+            className="relative flex items-center gap-1 p-1 rounded-full border overflow-x-auto max-w-full"
+            style={{
+              background: "linear-gradient(165deg, rgba(16, 25, 36, 0.52) 0%, rgba(10, 16, 24, 0.40) 100%)",
+              borderColor: "rgba(255, 255, 255, 0.14)",
+              backdropFilter: "blur(22px) saturate(190%)",
+              WebkitBackdropFilter: "blur(22px) saturate(190%)",
+              boxShadow: "inset 0 2px 6px rgba(0, 0, 0, 0.28), inset 0 -1px 0.5px rgba(255, 255, 255, 0.12)",
+            }}
+          >
+            <div
+              aria-hidden="true"
+              className={`onyx-nav-sliding-pill ${gamePillAnimate ? "animate" : ""}`}
+              style={{
+                ...gamePillStyle,
+                background:
+                  "linear-gradient(180deg, color-mix(in srgb, var(--onyx-accent) 24%, rgba(0, 0, 0, 0.18)) 0%, color-mix(in srgb, var(--onyx-accent) 14%, rgba(255, 255, 255, 0.04)) 60%, color-mix(in srgb, var(--onyx-accent) 30%, rgba(255, 255, 255, 0.08)) 100%)",
+                borderColor: "color-mix(in srgb, var(--onyx-accent) 48%, rgba(255, 255, 255, 0.22))",
+                boxShadow:
+                  "inset 0 2px 5px rgba(0, 0, 0, 0.26), inset 0 -1px 0.5px rgba(255, 255, 255, 0.24), inset 0 -2px 8px color-mix(in srgb, var(--onyx-accent) 36%, transparent)",
+              }}
+            />
             {GAME_FILTERS.map((item) => {
               const isActive = game === item.id;
               return (
                 <button
                   key={item.id}
+                  type="button"
+                  data-pill-active={isActive ? "true" : "false"}
                   onClick={() => handleSelectGame(item.id)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all flex items-center gap-1.5 ${
-                    isActive
-                      ? "bg-[var(--onyx-accent)] text-[var(--onyx-text-inverse)] shadow-xs"
-                      : "text-[var(--onyx-text-secondary)] hover:text-[var(--onyx-text-primary)] hover:bg-[var(--onyx-bg-hover)]"
-                  }`}
+                  className="relative z-[1] px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors flex items-center gap-1.5 border border-transparent bg-transparent cursor-pointer"
+                  style={{
+                    color: isActive ? "#FFFFFF" : "var(--onyx-text-secondary)",
+                    textShadow: isActive ? "0 1px 6px color-mix(in srgb, var(--onyx-accent) 35%, transparent)" : "none",
+                  }}
                 >
                   {item.emoji && <span className="text-xs">{item.emoji}</span>}
                   {item.label}
@@ -777,35 +806,53 @@ export function LeaderboardView({ organisationId, apiUrl }: LeaderboardViewProps
             })}
           </div>
 
-          {/* Solo vs Squad Standings Filter */}
-          <div className="flex items-center gap-1 p-1 rounded-xl bg-[var(--onyx-bg-surface)] border border-[var(--onyx-border)] text-xs">
+          {/* Solo vs Squad Standings Filter with Smooth Sliding Recessed Liquid Glass Pill */}
+          <div
+            ref={entityTrackRef}
+            className="relative flex items-center gap-1 p-1 rounded-full border text-xs"
+            style={{
+              background: "linear-gradient(165deg, rgba(16, 25, 36, 0.52) 0%, rgba(10, 16, 24, 0.40) 100%)",
+              borderColor: "rgba(255, 255, 255, 0.14)",
+              backdropFilter: "blur(22px) saturate(190%)",
+              WebkitBackdropFilter: "blur(22px) saturate(190%)",
+              boxShadow: "inset 0 2px 6px rgba(0, 0, 0, 0.28), inset 0 -1px 0.5px rgba(255, 255, 255, 0.12)",
+            }}
+          >
+            <div
+              aria-hidden="true"
+              className={`onyx-nav-sliding-pill ${entityPillAnimate ? "animate" : ""}`}
+              style={entityPillStyle}
+            />
             <button
+              type="button"
+              data-pill-active={entityFilter === "all" ? "true" : "false"}
               onClick={() => setEntityFilter("all")}
-              className={`px-3 py-1.5 rounded-lg font-medium transition ${
-                entityFilter === "all"
-                  ? "bg-[var(--onyx-bg-elevated)] text-[var(--onyx-text-primary)] font-bold shadow-xs"
-                  : "text-[var(--onyx-text-secondary)] hover:text-[var(--onyx-text-primary)]"
-              }`}
+              className="relative z-[1] px-3.5 py-1.5 rounded-full font-semibold transition-colors border border-transparent bg-transparent cursor-pointer"
+              style={{
+                color: entityFilter === "all" ? "var(--onyx-accent)" : "var(--onyx-text-secondary)",
+              }}
             >
               All Standings
             </button>
             <button
+              type="button"
+              data-pill-active={entityFilter === "player" ? "true" : "false"}
               onClick={() => setEntityFilter("player")}
-              className={`px-3 py-1.5 rounded-lg font-medium transition flex items-center gap-1.5 ${
-                entityFilter === "player"
-                  ? "bg-[var(--onyx-bg-elevated)] text-[var(--onyx-text-primary)] font-bold shadow-xs"
-                  : "text-[var(--onyx-text-secondary)] hover:text-[var(--onyx-text-primary)]"
-              }`}
+              className="relative z-[1] px-3.5 py-1.5 rounded-full font-semibold transition-colors flex items-center gap-1.5 border border-transparent bg-transparent cursor-pointer"
+              style={{
+                color: entityFilter === "player" ? "var(--onyx-accent)" : "var(--onyx-text-secondary)",
+              }}
             >
               <User className="w-3.5 h-3.5 text-[var(--onyx-accent)]" /> Solo
             </button>
             <button
+              type="button"
+              data-pill-active={entityFilter === "team" ? "true" : "false"}
               onClick={() => setEntityFilter("team")}
-              className={`px-3 py-1.5 rounded-lg font-medium transition flex items-center gap-1.5 ${
-                entityFilter === "team"
-                  ? "bg-[var(--onyx-bg-elevated)] text-[var(--onyx-text-primary)] font-bold shadow-xs"
-                  : "text-[var(--onyx-text-secondary)] hover:text-[var(--onyx-text-primary)]"
-              }`}
+              className="relative z-[1] px-3.5 py-1.5 rounded-full font-semibold transition-colors flex items-center gap-1.5 border border-transparent bg-transparent cursor-pointer"
+              style={{
+                color: entityFilter === "team" ? "var(--onyx-accent)" : "var(--onyx-text-secondary)",
+              }}
             >
               <Users className="w-3.5 h-3.5 text-[var(--onyx-accent)]" /> Squads
             </button>
@@ -814,13 +861,13 @@ export function LeaderboardView({ organisationId, apiUrl }: LeaderboardViewProps
 
         {/* Search Bar */}
         <div className="relative w-full">
-          <Search className="w-4 h-4 text-[var(--onyx-text-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <Search className="w-4 h-4 text-[var(--onyx-text-muted)] absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none z-[1]" />
           <input
             type="text"
             placeholder="Search competitor, team tag, or username..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="onyx-input !pl-10 !h-10 text-xs w-full"
+            className="onyx-input !rounded-full !pl-11 !h-10 text-xs w-full"
           />
         </div>
       </div>
