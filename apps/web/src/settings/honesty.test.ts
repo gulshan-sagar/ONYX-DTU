@@ -161,17 +161,21 @@ describe("Task 8 pure helpers (behavioral)", () => {
     });
   });
 
-  it("isValidGamerTag and GAMER_TAG_REGEX allow safe special characters (3-16 chars, no spaces)", () => {
-    expect(GAMER_TAG_REGEX.source).toBe("^[a-zA-Z0-9_.\\-!@#%/\\\\*$&+~]{3,16}$");
-    expect(isValidGamerTag("abc")).toBe(true);
-    expect(isValidGamerTag("Zenith_DTU_01")).toBe(true);
-    expect(isValidGamerTag("Owner!@#%-/\\*1")).toBe(true);
-    expect(isValidGamerTag("a".repeat(16))).toBe(true);
-    expect(isValidGamerTag("ab")).toBe(false);
-    expect(isValidGamerTag("a".repeat(17))).toBe(false);
-    expect(isValidGamerTag("has space")).toBe(false);
-    expect(isValidGamerTag("bad<tag>")).toBe(false);
-    expect(isValidGamerTag("bad;tag")).toBe(false);
+  it("isValidGamerTag and GAMER_TAG_REGEX enforce 6-16 chars, upper, lower, digit, symbol, no spaces", () => {
+    expect(GAMER_TAG_REGEX.source).toBe(
+      "^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[-_!@#%*/\\\\])[a-zA-Z0-9\\-_!@#%*/\\\\]{6,16}$",
+    );
+    expect(isValidGamerTag("Zen@1a")).toBe(true);
+    expect(isValidGamerTag("Onyx_DTU#2026")).toBe(true);
+    expect(isValidGamerTag("Aa1!/-\\*#%@")).toBe(true);
+    expect(isValidGamerTag("Aa1!" + "x".repeat(12))).toBe(true);
+    expect(isValidGamerTag("Aa1!x")).toBe(false);
+    expect(isValidGamerTag("Aa1!" + "x".repeat(13))).toBe(false);
+    expect(isValidGamerTag("alllower1!")).toBe(false);
+    expect(isValidGamerTag("ALLUPPER1!")).toBe(false);
+    expect(isValidGamerTag("NoNumber!")).toBe(false);
+    expect(isValidGamerTag("NoSymbol1")).toBe(false);
+    expect(isValidGamerTag("Has Sp1!")).toBe(false);
     expect(isValidGamerTag("")).toBe(false);
   });
 

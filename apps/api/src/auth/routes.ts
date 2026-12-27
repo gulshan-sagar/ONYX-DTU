@@ -238,7 +238,7 @@ authRoutes.patch("/api/me/profile", async (context) => {
   }
 
   
-const GAMER_TAG_REGEX = /^[a-zA-Z0-9_.\-!@#%/\\*$&+~]{3,16}$/;
+const GAMER_TAG_REGEX = /^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[-_!@#%*/\\])[a-zA-Z0-9\-_!@#%*/\\]{6,16}$/;
 
 if ("gamerTag" in body) {
   const gamerTag = body.gamerTag;
@@ -259,7 +259,7 @@ if ("gamerTag" in body) {
       updates.gamerTag = null;
     } else if (!GAMER_TAG_REGEX.test(trimmed)) {
       return context.json(
-        { error: "Gamer tag must be 3 to 16 characters with no spaces (letters, numbers, and _ . - ! @ # % / \\ * $ & + ~)." },
+        { error: "Gamer tag must be 6-16 chars with no spaces, including uppercase, lowercase, a number (0-9), and a special symbol (- _ ! @ # % * / \\)." },
         400,
       );
     } else {
