@@ -631,84 +631,79 @@ export function GlobalSearch({
   };
 
   return (
-    <div className="relative flex-1 max-w-md mx-3" ref={searchRef}>
-      {/* Search Input Trigger Pill */}
+    <div className="relative flex-1 w-full md:max-w-md md:mx-3" ref={searchRef}>
+      {/* Single Real Search Input Pill */}
       <div
-        className={`onyx-topbar-search w-full flex items-center justify-between cursor-pointer transition-all ${
+        className={`onyx-topbar-search w-full flex items-center justify-between gap-2 transition-all ${
           searchOpen ? "border-[var(--onyx-accent)] shadow-[0_0_22px_rgba(255,38,63,0.35)]" : ""
         }`}
         onClick={() => {
-          soundFX.playClick();
-          if (!searchOpen) onOpen();
-          else onClose();
+          if (!searchOpen) {
+            soundFX.playClick();
+            onOpen();
+          }
+          searchInputRef.current?.focus();
         }}
-        role="button"
-        tabIndex={0}
-        aria-label="Search tournaments, players, or events"
       >
-        <div className="flex items-center gap-2 truncate">
-          <Search size={14} className="text-[var(--onyx-text-muted)] shrink-0" />
-          <span className="text-[var(--onyx-text-muted)] truncate">
-            {searchText || "Search tournaments, players, or events..."}
-          </span>
-        </div>
-        <kbd className="shrink-0 text-[10px] font-mono opacity-70">Ctrl K</kbd>
-      </div>
-
-      {/* Anchored Intelligent Search Dropdown Panel */}
-      <div
-        className={`onyx-search-dialog-panel absolute top-full mt-2 left-0 right-0 w-full z-50 p-2.5 shadow-2xl transition-all duration-200 origin-top ${
-          searchOpen ? "search-panel-open" : "search-panel-closed"
-        }`}
-        style={{
-          minWidth: isMobile ? "100%" : "480px",
-          maxWidth: isMobile ? "100%" : "540px",
-          left: isMobile ? "0" : "50%",
-          transform: isMobile
-            ? searchOpen
-              ? "translateY(0)"
-              : "translateY(-10px)"
-            : searchOpen
-            ? "translateX(-50%) translateY(0) scale(1)"
-            : "translateX(-50%) translateY(-10px) scale(0.97)",
-        }}
-        aria-hidden={!searchOpen}
-      >
-        {/* Search Field Header */}
-        <div className="onyx-search-field flex items-center gap-2 p-2 px-3 rounded-xl">
+        <div className="flex items-center gap-2 flex-1 min-w-0">
           {loading ? (
             <Loader2 size={14} className="animate-spin text-[var(--onyx-accent)] shrink-0" />
           ) : (
             <Search size={14} className="text-[var(--onyx-text-muted)] shrink-0" />
           )}
-
           <input
             ref={searchInputRef}
-            placeholder="Search events, tournaments, players, or games... (Ctrl+K)"
+            type="text"
+            placeholder="Search tournaments, players, or events..."
             value={searchText}
-            onChange={(e) => setSearchText(e.target.value)}
+            onFocus={() => {
+              if (!searchOpen) onOpen();
+            }}
+            onChange={(e) => {
+              setSearchText(e.target.value);
+              if (!searchOpen) onOpen();
+            }}
             onKeyDown={handleKeyDown}
-            className="flex-1 bg-transparent border-0 outline-none text-xs"
+            aria-label="Search tournaments, players, or events"
+            className="flex-1 min-w-0 bg-transparent border-0 outline-none text-xs placeholder:text-[var(--onyx-text-muted)]"
             style={{ color: "var(--onyx-text-primary)" }}
-            tabIndex={searchOpen ? 0 : -1}
           />
-
-          {searchText && (
-            <button
-              type="button"
-              onClick={handleClear}
-              className="text-[var(--onyx-text-muted)] hover:text-[var(--onyx-text-primary)] transition-colors p-0.5"
-              aria-label="Clear search text"
-              tabIndex={searchOpen ? 0 : -1}
-            >
-              <X size={13} />
-            </button>
-          )}
-
-          <span className="text-[9px] font-mono text-[var(--onyx-text-muted)] border border-[var(--onyx-border)] px-1.5 py-0.5 rounded opacity-60">
-            ESC
-          </span>
         </div>
+        {searchText ? (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              handleClear();
+            }}
+            className="text-[var(--onyx-text-muted)] hover:text-[var(--onyx-text-primary)] transition-colors p-0.5 bg-transparent border-0 cursor-pointer shrink-0"
+            aria-label="Clear search text"
+          >
+            <X size={13} />
+          </button>
+        ) : (
+          <kbd className="shrink-0 text-[10px] font-mono opacity-70">
+            {searchOpen ? "ESC" : "Ctrl K"}
+          </kbd>
+        )}
+      </div>
+
+      {/* Anchored Search Results Dropdown (strictly matched to search box width on mobile & desktop) */}
+      <div
+        className={`onyx-search-dialog-panel absolute top-full mt-2 left-0 right-0 w-full max-w-full z-50 p-2.5 shadow-2xl transition-all duration-200 origin-top ${
+          searchOpen ? "search-panel-open" : "search-panel-closed"
+        }`}
+        style={{
+          left: 0,
+          right: 0,
+          width: "100%",
+          maxWidth: "100%",
+          minWidth: 0,
+          boxSizing: "border-box",
+          transform: searchOpen ? "translateY(0) scale(1)" : "translateY(-8px) scale(0.98)",
+        }}
+        aria-hidden={!searchOpen}
+      >
 
         {/* Category Tabs */}
         {renderCategoryTabs()}
