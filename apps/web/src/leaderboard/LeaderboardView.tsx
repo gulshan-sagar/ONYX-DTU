@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { useSlidingPill } from "../hooks/useSlidingPill";
 import {
   Trophy,
@@ -1237,126 +1238,148 @@ export function LeaderboardView({ organisationId, apiUrl }: LeaderboardViewProps
         </div>
       </div>
 
-      {/* 5. Head-to-Head Modal */}
-      {h2hModalOpen && (
-        <div
-          className="onyx-modal-backdrop"
-          onClick={(e) => e.target === e.currentTarget && setH2hModalOpen(false)}
-        >
-          <div className="onyx-modal onyx-modal-panel w-full max-w-xl space-y-5">
-            <div className="flex items-center justify-between pb-3 border-b border-[var(--onyx-border)]">
-              <h2 className="text-base font-bold text-[var(--onyx-text-primary)] flex items-center gap-2">
-                <Swords className="w-4 h-4 text-[var(--onyx-accent)]" />
-                Head-to-Head Rivalry Comparison
-              </h2>
-              <button
-                onClick={() => setH2hModalOpen(false)}
-                className="text-[var(--onyx-text-tertiary)] hover:text-[var(--onyx-text-primary)] transition"
-              >
-                ✕
-              </button>
-            </div>
-
-            {/* Competitor Selectors */}
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label className="text-[11px] font-semibold text-[var(--onyx-text-secondary)] block mb-1.5">
-                  Competitor A
-                </label>
-                <select
-                  value={playerA}
-                  onChange={(e) => setPlayerA(e.target.value)}
-                  className="onyx-input text-xs"
+      {/* 5. Head-to-Head Modal (portaled to body for full-viewport liquid glass blur) */}
+      {h2hModalOpen &&
+        createPortal(
+          <div
+            className="onyx-modal-backdrop fixed inset-0 z-[100] flex items-center justify-center p-4"
+            style={{
+              background: "rgba(5, 7, 12, 0.56)",
+              backdropFilter: "blur(32px) saturate(160%)",
+              WebkitBackdropFilter: "blur(32px) saturate(160%)",
+            }}
+            onClick={(e) => e.target === e.currentTarget && setH2hModalOpen(false)}
+          >
+            <div className="onyx-modal onyx-modal-panel w-full max-w-xl space-y-5">
+              <div className="flex items-center justify-between pb-3 border-b border-[var(--onyx-border)]">
+                <h2 className="text-base font-bold text-[var(--onyx-text-primary)] flex items-center gap-2">
+                  <Swords className="w-4 h-4 text-[var(--onyx-accent)]" />
+                  Head-to-Head Rivalry Comparison
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => setH2hModalOpen(false)}
+                  className="onyx-icon-btn w-8 h-8 min-w-[32px] min-h-[32px] text-xs"
+                  aria-label="Close comparison"
                 >
-                  {leaderboard.map((p) => (
-                    <option key={p.key} value={p.key}>
-                      {p.displayName} ({p.rating} ELO)
-                    </option>
-                  ))}
-                </select>
+                  ✕
+                </button>
               </div>
 
-              <div>
-                <label className="text-[11px] font-semibold text-[var(--onyx-text-secondary)] block mb-1.5">
-                  Competitor B
-                </label>
-                <select
-                  value={playerB}
-                  onChange={(e) => setPlayerB(e.target.value)}
-                  className="onyx-input text-xs"
+              {/* Competitor Selectors */}
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="text-[11px] font-semibold text-[var(--onyx-text-secondary)] block mb-1.5">
+                    Competitor A
+                  </label>
+                  <select
+                    value={playerA}
+                    onChange={(e) => setPlayerA(e.target.value)}
+                    className="onyx-input text-xs"
+                  >
+                    {leaderboard.map((p) => (
+                      <option key={p.key} value={p.key}>
+                        {p.displayName} ({p.rating} ELO)
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="text-[11px] font-semibold text-[var(--onyx-text-secondary)] block mb-1.5">
+                    Competitor B
+                  </label>
+                  <select
+                    value={playerB}
+                    onChange={(e) => setPlayerB(e.target.value)}
+                    className="onyx-input text-xs"
+                  >
+                    {leaderboard.map((p) => (
+                      <option key={p.key} value={p.key}>
+                        {p.displayName} ({p.rating} ELO)
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              {/* Rivalry Comparison Grid */}
+              {pAData && pBData && (
+                <div
+                  className="p-5 rounded-2xl border space-y-4"
+                  style={{
+                    background: "color-mix(in srgb, var(--onyx-text-primary) 4%, transparent)",
+                    borderColor: "color-mix(in srgb, var(--onyx-text-primary) 10%, transparent)",
+                    boxShadow: "inset 0 1.5px 4px rgba(0, 0, 0, 0.16)",
+                  }}
                 >
-                  {leaderboard.map((p) => (
-                    <option key={p.key} value={p.key}>
-                      {p.displayName} ({p.rating} ELO)
-                    </option>
-                  ))}
-                </select>
+                  <div className="flex items-center justify-between text-center">
+                    <div className="flex-1">
+                      <strong className="text-sm text-[var(--onyx-text-primary)] block truncate">{pAData.displayName}</strong>
+                      <span className="text-xs text-[var(--onyx-highlight)] font-mono font-bold">{pAData.rating} ELO</span>
+                    </div>
+                    <div className="px-3 py-1 rounded-full bg-[var(--onyx-accent-bg)] border border-[var(--onyx-border)] text-[10px] font-black text-[var(--onyx-accent-text)]">
+                      VS
+                    </div>
+                    <div className="flex-1">
+                      <strong className="text-sm text-[var(--onyx-text-primary)] block truncate">{pBData.displayName}</strong>
+                      <span className="text-xs text-[var(--onyx-highlight)] font-mono font-bold">{pBData.rating} ELO</span>
+                    </div>
+                  </div>
+
+                  <div className="space-y-2 text-xs">
+                    <div className="flex justify-between py-1.5 border-b border-[var(--onyx-border-subtle)]">
+                      <span className="text-[var(--onyx-text-primary)] font-bold font-mono">{pAData.winRate}%</span>
+                      <span className="text-[10px] text-[var(--onyx-text-tertiary)] uppercase tracking-wider font-semibold">Win Rate</span>
+                      <span className="text-[var(--onyx-text-primary)] font-bold font-mono">{pBData.winRate}%</span>
+                    </div>
+                    <div className="flex justify-between py-1.5 border-b border-[var(--onyx-border-subtle)]">
+                      <span className="text-[var(--onyx-success)] font-bold font-mono">{pAData.wins} Wins</span>
+                      <span className="text-[10px] text-[var(--onyx-text-tertiary)] uppercase tracking-wider font-semibold">Total Victories</span>
+                      <span className="text-[var(--onyx-success)] font-bold font-mono">{pBData.wins} Wins</span>
+                    </div>
+                    <div className="flex justify-between py-1.5 border-b border-[var(--onyx-border-subtle)]">
+                      <span className="text-[var(--onyx-text-secondary)] font-mono">{pAData.streak}</span>
+                      <span className="text-[10px] text-[var(--onyx-text-tertiary)] uppercase tracking-wider font-semibold">Current Streak</span>
+                      <span className="text-[var(--onyx-text-secondary)] font-mono">{pBData.streak}</span>
+                    </div>
+                  </div>
+
+                  <div
+                    className="p-3 rounded-xl border text-center text-xs text-[var(--onyx-text-secondary)]"
+                    style={{
+                      background: "color-mix(in srgb, var(--onyx-text-primary) 4%, transparent)",
+                      borderColor: "color-mix(in srgb, var(--onyx-text-primary) 10%, transparent)",
+                    }}
+                  >
+                    {pAData.rating > pBData.rating ? (
+                      <span>
+                        <strong className="text-[var(--onyx-text-primary)]">{pAData.displayName}</strong> holds an Elo rating advantage (+{pAData.rating - pBData.rating} MMR).
+                      </span>
+                    ) : pBData.rating > pAData.rating ? (
+                      <span>
+                        <strong className="text-[var(--onyx-text-primary)]">{pBData.displayName}</strong> holds an Elo rating advantage (+{pBData.rating - pAData.rating} MMR).
+                      </span>
+                    ) : (
+                      <span>Both competitors are equally rated at {pAData.rating} Elo.</span>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              <div className="flex justify-end pt-2">
+                <button
+                  type="button"
+                  onClick={() => setH2hModalOpen(false)}
+                  className="onyx-btn-secondary text-xs"
+                >
+                  Close Comparison
+                </button>
               </div>
             </div>
-
-            {/* Rivalry Comparison Grid */}
-            {pAData && pBData && (
-              <div className="p-5 rounded-xl border border-[var(--onyx-border)] bg-[var(--onyx-bg-elevated)]/40 space-y-4">
-                <div className="flex items-center justify-between text-center">
-                  <div className="flex-1">
-                    <strong className="text-sm text-[var(--onyx-text-primary)] block truncate">{pAData.displayName}</strong>
-                    <span className="text-xs text-[var(--onyx-highlight)] font-mono font-bold">{pAData.rating} ELO</span>
-                  </div>
-                  <div className="px-3 py-1 rounded-full bg-[var(--onyx-accent-bg)] border border-[var(--onyx-border)] text-[10px] font-black text-[var(--onyx-accent-text)]">
-                    VS
-                  </div>
-                  <div className="flex-1">
-                    <strong className="text-sm text-[var(--onyx-text-primary)] block truncate">{pBData.displayName}</strong>
-                    <span className="text-xs text-[var(--onyx-highlight)] font-mono font-bold">{pBData.rating} ELO</span>
-                  </div>
-                </div>
-
-                <div className="space-y-2 text-xs">
-                  <div className="flex justify-between py-1.5 border-b border-[var(--onyx-border-subtle)]">
-                    <span className="text-[var(--onyx-text-primary)] font-bold font-mono">{pAData.winRate}%</span>
-                    <span className="text-[10px] text-[var(--onyx-text-tertiary)] uppercase tracking-wider font-semibold">Win Rate</span>
-                    <span className="text-[var(--onyx-text-primary)] font-bold font-mono">{pBData.winRate}%</span>
-                  </div>
-                  <div className="flex justify-between py-1.5 border-b border-[var(--onyx-border-subtle)]">
-                    <span className="text-[var(--onyx-success)] font-bold font-mono">{pAData.wins} Wins</span>
-                    <span className="text-[10px] text-[var(--onyx-text-tertiary)] uppercase tracking-wider font-semibold">Total Victories</span>
-                    <span className="text-[var(--onyx-success)] font-bold font-mono">{pBData.wins} Wins</span>
-                  </div>
-                  <div className="flex justify-between py-1.5 border-b border-[var(--onyx-border-subtle)]">
-                    <span className="text-[var(--onyx-text-secondary)] font-mono">{pAData.streak}</span>
-                    <span className="text-[10px] text-[var(--onyx-text-tertiary)] uppercase tracking-wider font-semibold">Current Streak</span>
-                    <span className="text-[var(--onyx-text-secondary)] font-mono">{pBData.streak}</span>
-                  </div>
-                </div>
-
-                <div className="p-3 bg-[var(--onyx-bg-surface)] border border-[var(--onyx-border)] rounded-xl text-center text-xs text-[var(--onyx-text-secondary)]">
-                  {pAData.rating > pBData.rating ? (
-                    <span>
-                      <strong className="text-[var(--onyx-text-primary)]">{pAData.displayName}</strong> holds an Elo rating advantage (+{pAData.rating - pBData.rating} MMR).
-                    </span>
-                  ) : pBData.rating > pAData.rating ? (
-                    <span>
-                      <strong className="text-[var(--onyx-text-primary)]">{pBData.displayName}</strong> holds an Elo rating advantage (+{pBData.rating - pAData.rating} MMR).
-                    </span>
-                  ) : (
-                    <span>Both competitors are equally rated at {pAData.rating} Elo.</span>
-                  )}
-                </div>
-              </div>
-            )}
-
-            <div className="flex justify-end pt-2">
-              <button
-                type="button"
-                onClick={() => setH2hModalOpen(false)}
-                className="onyx-btn-secondary text-xs"
-              >
-                Close Comparison
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body,
+        )}
 
       {/* 6. Official DTU Certificate Modal */}
       {certPlayer && (
