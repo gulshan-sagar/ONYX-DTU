@@ -407,7 +407,7 @@ export function TeamsView({
           </div>
 
           {myTeams.length === 0 ? (
-            <div className="p-10 text-center bg-[var(--onyx-bg-surface)] rounded-2xl border border-[var(--onyx-border)] text-[var(--onyx-text-secondary)] shadow-[var(--onyx-shadow-card)]">
+            <div className="onyx-card p-10 text-center text-[var(--onyx-text-secondary)]">
               <Users className="w-9 h-9 mx-auto mb-2 text-[var(--onyx-text-tertiary)]" />
               <p className="text-sm font-semibold text-[var(--onyx-text-primary)]">You are not on any teams yet</p>
               <p className="text-xs mt-1 text-[var(--onyx-text-secondary)]">
@@ -428,9 +428,14 @@ export function TeamsView({
               {myTeams.map((team) => (
                 <div
                   key={team.id}
-                  className="bg-[var(--onyx-bg-surface)] rounded-2xl border border-[var(--onyx-border)] shadow-[var(--onyx-shadow-card)] overflow-hidden flex flex-col justify-between hover:border-[var(--onyx-border-strong)] transition-all onyx-living-bulge"
+                  className="onyx-card overflow-hidden flex flex-col justify-between transition-all"
                 >
-                  <div className="p-4 border-b border-[var(--onyx-border)] bg-[var(--onyx-bg-elevated)]">
+                  <div
+                    className="p-4 border-b border-[var(--onyx-border)]"
+                    style={{
+                      background: "color-mix(in srgb, var(--onyx-text-primary) 3%, transparent)",
+                    }}
+                  >
                     <div className="flex items-start justify-between gap-2">
                       <div>
                         <div className="flex items-center gap-2">
@@ -473,7 +478,13 @@ export function TeamsView({
                       )}
                     </div>
 
-                    <div className="divide-y divide-[var(--onyx-border-subtle)] border border-[var(--onyx-border)] rounded-xl overflow-hidden bg-[var(--onyx-bg-elevated)]">
+                    <div
+                      className="divide-y divide-[var(--onyx-border-subtle)] border rounded-2xl overflow-hidden"
+                      style={{
+                        background: "color-mix(in srgb, var(--onyx-text-primary) 4%, transparent)",
+                        borderColor: "color-mix(in srgb, var(--onyx-text-primary) 10%, transparent)",
+                      }}
+                    >
                       {team.members.map((m) => (
                         <div
                           key={m.userId}
@@ -544,7 +555,7 @@ export function TeamsView({
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
               {allTeams.map((t) => (
-                <div key={t.id} className="p-3.5 bg-[var(--onyx-bg-surface)] rounded-xl border border-[var(--onyx-border)] text-xs shadow-sm hover:border-[var(--onyx-border-strong)] transition">
+                <div key={t.id} className="onyx-card p-3.5 text-xs transition">
                   <div className="font-semibold text-[var(--onyx-text-primary)] flex items-center gap-1.5">
                     {t.name}
                     {t.tag && <span className="text-[var(--onyx-accent)] font-mono">[{t.tag}]</span>}
@@ -573,10 +584,10 @@ export function TeamsView({
                 placeholder="Search by player name, gamer tag, or ID..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full bg-[var(--onyx-bg-input)] border border-[var(--onyx-border)] rounded-xl pl-9 pr-3 py-2 text-xs text-[var(--onyx-text-primary)] placeholder-[var(--onyx-text-muted)] focus:outline-none focus:border-[var(--onyx-accent)] focus:ring-1 focus:ring-[var(--onyx-accent)] transition"
+                className="onyx-input !rounded-full w-full pl-9 pr-3 py-2 text-xs"
               />
             </div>
-            <span className="text-xs text-[var(--onyx-text-secondary)]">
+            <span className="text-xs font-medium text-[var(--onyx-text-secondary)]">
               Showing {filteredPlayers.length} verified players
             </span>
           </div>
@@ -595,7 +606,7 @@ export function TeamsView({
                     role: player.role,
                   })
                 }
-                className="p-5 bg-[var(--onyx-bg-surface)] rounded-xl border border-[var(--onyx-border)] hover:border-[var(--onyx-accent)] transition-all duration-200 cursor-pointer group shadow-[var(--onyx-shadow-card)] hover:shadow-[var(--onyx-shadow-elevated)] flex flex-col justify-between onyx-living-bulge"
+                className="onyx-card p-5 cursor-pointer group flex flex-col justify-between transition-all hover:border-[var(--onyx-accent)]"
                 title={`Click to view ${player.displayName || player.name}'s profile passport & stats`}
               >
                 <div>
@@ -620,7 +631,13 @@ export function TeamsView({
                           @{player.gamerTag}
                         </div>
                       )}
-                      <span className="inline-block mt-1 px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider bg-[var(--onyx-bg-elevated)] text-[var(--onyx-text-secondary)] border border-[var(--onyx-border)]">
+                      <span
+                        className="inline-block mt-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider text-[var(--onyx-text-secondary)] border"
+                        style={{
+                          background: "color-mix(in srgb, var(--onyx-text-primary) 5%, transparent)",
+                          borderColor: "color-mix(in srgb, var(--onyx-text-primary) 12%, transparent)",
+                        }}
+                      >
                         {player.role}
                       </span>
                     </div>
@@ -669,10 +686,15 @@ export function TeamsView({
             </button>
           </div>
 
-          <div className="bg-[var(--onyx-bg-surface)] rounded-2xl border border-[var(--onyx-border)] overflow-hidden shadow-[var(--onyx-shadow-card)]">
+          <div className="onyx-card overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="bg-[var(--onyx-bg-elevated)] text-[var(--onyx-text-secondary)] border-b border-[var(--onyx-border)] text-[11px] uppercase tracking-wider font-semibold">
+                <thead
+                  className="text-[var(--onyx-text-secondary)] border-b border-[var(--onyx-border)] text-[11px] uppercase tracking-wider font-semibold"
+                  style={{
+                    background: "color-mix(in srgb, var(--onyx-text-primary) 4%, transparent)",
+                  }}
+                >
                   <tr>
                     <th className="py-3 px-4">Member</th>
                     <th className="py-3 px-4">Current Role</th>
@@ -731,7 +753,7 @@ export function TeamsView({
                             <select
                               value={m.role}
                               onChange={(e) => handleChangeRole(m.membershipId, e.target.value)}
-                              className="bg-[var(--onyx-bg-input)] border border-[var(--onyx-border)] text-[var(--onyx-text-primary)] rounded-lg px-2.5 py-1 text-xs focus:outline-none focus:border-[var(--onyx-accent)] cursor-pointer"
+                              className="onyx-select !rounded-full px-3 py-1 text-xs cursor-pointer"
                             >
                               <option value="admin">admin</option>
                               <option value="organiser">organiser</option>

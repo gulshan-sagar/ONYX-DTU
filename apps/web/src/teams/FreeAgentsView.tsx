@@ -239,7 +239,7 @@ export function FreeAgentsView({
   return (
     <div className="onyx-tab-transition space-y-6">
       {/* Header Banner */}
-      <div className="p-6 sm:p-7 rounded-2xl border border-[var(--onyx-border)] bg-[var(--onyx-bg-surface)] shadow-[var(--onyx-shadow-card)] flex flex-wrap items-center justify-between gap-5 relative overflow-hidden">
+      <div className="onyx-card p-6 sm:p-7 flex flex-wrap items-center justify-between gap-5 relative overflow-hidden">
         <div>
           <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--onyx-accent-bg)] border border-[rgba(255,38,63,0.25)] text-[var(--onyx-accent)] text-[10px] uppercase font-bold tracking-widest mb-2">
             <Users className="w-3 h-3" />
@@ -286,11 +286,9 @@ export function FreeAgentsView({
                   soundFX.playClick();
                   setSelectedGame(gKey);
                 }}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition border ${
-                  isSelected
-                    ? "bg-[var(--onyx-accent)] border-[var(--onyx-accent)] text-[var(--onyx-text-inverse)] shadow-sm"
-                    : "bg-[var(--onyx-bg-surface)] border-[var(--onyx-border)] text-[var(--onyx-text-secondary)] hover:text-[var(--onyx-text-primary)] hover:border-[var(--onyx-border-strong)]"
-                }`}
+                className={`${
+                  isSelected ? "onyx-btn-primary" : "onyx-btn-secondary"
+                } !rounded-full !px-3.5 !py-1.5 text-xs font-semibold`}
               >
                 {label}
               </button>
@@ -305,7 +303,7 @@ export function FreeAgentsView({
             placeholder="Search by name, role, branch..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-9 pr-3 py-2 bg-[var(--onyx-bg-input)] border border-[var(--onyx-border)] rounded-lg text-xs text-[var(--onyx-text-primary)] placeholder-[var(--onyx-text-muted)] outline-none focus:border-[var(--onyx-accent)] focus:ring-1 focus:ring-[var(--onyx-accent)] transition"
+            className="onyx-input !rounded-full w-full pl-9 pr-3 py-2 text-xs"
           />
         </div>
       </div>
@@ -317,7 +315,7 @@ export function FreeAgentsView({
           return (
             <div
               key={agent.id}
-              className="p-5 rounded-xl bg-[var(--onyx-bg-surface)] border border-[var(--onyx-border)] hover:border-[var(--onyx-accent)] transition-all duration-200 flex flex-col justify-between group shadow-[var(--onyx-shadow-card)] hover:shadow-[var(--onyx-shadow-elevated)] onyx-living-bulge"
+              className="onyx-card p-5 hover:border-[var(--onyx-accent)] transition-all duration-200 flex flex-col justify-between group"
             >
               <div>
                 <div className="flex items-start justify-between gap-2 mb-3">
@@ -377,7 +375,13 @@ export function FreeAgentsView({
                 </div>
 
                 {/* Role & Game Tag */}
-                <div className="p-3 rounded-lg bg-[var(--onyx-bg-elevated)] border border-[var(--onyx-border-subtle)] mb-3 space-y-1.5">
+                <div
+                  className="p-3 rounded-2xl border mb-3 space-y-1.5"
+                  style={{
+                    background: "color-mix(in srgb, var(--onyx-text-primary) 4%, transparent)",
+                    borderColor: "color-mix(in srgb, var(--onyx-text-primary) 10%, transparent)",
+                  }}
+                >
                   <div className="flex items-center justify-between text-[11px]">
                     <span className="text-[var(--onyx-text-tertiary)] font-semibold">Game Title:</span>
                     <span className="text-[var(--onyx-text-primary)] font-semibold">{agent.gameTitle}</span>
@@ -431,7 +435,7 @@ export function FreeAgentsView({
       </div>
 
       {filteredAgents.length === 0 && (
-        <div className="p-12 text-center rounded-2xl bg-[var(--onyx-bg-surface)] border border-[var(--onyx-border)] shadow-[var(--onyx-shadow-card)]">
+        <div className="onyx-card p-12 text-center">
           <Users className="w-8 h-8 text-[var(--onyx-text-tertiary)] mx-auto mb-2" />
           <h3 className="text-sm font-bold text-[var(--onyx-text-primary)]">No Free Agents Found</h3>
           <p className="text-xs text-[var(--onyx-text-secondary)] mt-1">
