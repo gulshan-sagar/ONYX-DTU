@@ -2025,7 +2025,7 @@ html, body {
   .onyx-topbar {
     padding: 0 12px;
     gap: 8px;
-    overflow: hidden;
+    overflow: visible;
   }
 
   .onyx-topbar-actions {
@@ -2033,6 +2033,11 @@ html, body {
     min-width: 0;
     margin-left: auto;
     flex-wrap: nowrap;
+  }
+
+  /* Explicit cascade-safe hides on mobile (beats unlayered display rules) */
+  .onyx-mobile-hide {
+    display: none !important;
   }
 
   .onyx-topbar-search {

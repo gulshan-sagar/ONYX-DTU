@@ -984,11 +984,11 @@ function App() {
             >
               <Menu size={18}/>
             </button>
-            <button type="button" className="onyx-back-btn hidden md:inline-flex" onClick={handleGoBack} title="Go back to previous page" aria-label="Go back">
+            <button type="button" className="onyx-back-btn onyx-mobile-hide hidden md:inline-flex" onClick={handleGoBack} title="Go back to previous page" aria-label="Go back">
               <ArrowLeft size={13} />
               <span>Back</span>
             </button>
-            <div className="hidden md:flex items-center">
+            <div className="onyx-mobile-hide hidden md:flex items-center">
               <BreadcrumbNav
                 items={[{ label: page, active: true }]}
                 onNavigateHome={() => navigate("Overview")}
@@ -1014,7 +1014,7 @@ function App() {
 
           <div className="onyx-topbar-actions">
             {/* Global API Connection Status (desktop only) */}
-            <div className={`onyx-api-status hidden md:inline-flex ${health}`}>
+            <div className={`onyx-api-status onyx-mobile-hide hidden md:inline-flex ${health}`}>
               <span className="onyx-status-dot"/>
               <span className="hidden md:inline">
                 {health === "checking" ? "Connecting" : health === "online" ? "API connected" : "API offline"}
@@ -1025,7 +1025,7 @@ function App() {
             {canAccessBroadcast(permissionContext) && (
               <button
                 type="button"
-                className="onyx-live-badge hidden md:inline-flex"
+                className="onyx-live-badge onyx-mobile-hide hidden md:inline-flex"
                 title="Live Broadcast & OBS Overlays Desk"
                 onClick={() => {
                   soundFX.playClick();
@@ -1056,97 +1056,10 @@ function App() {
               </button>
             </div>
 
-            {/* Mobile Borderless Overflow Chevron (contains Contact, Themes, Sound & Appearance) */}
-            <div className="relative md:hidden" ref={mobileMoreRef}>
-              <button
-                type="button"
-                aria-label="More quick actions"
-                aria-expanded={mobileMoreOpen}
-                onClick={() => {
-                  soundFX.playClick();
-                  setMobileMoreOpen((v) => !v);
-                  setSearchOpen(false);
-                  setNotificationsOpen(false);
-                  setProfileMenuOpen(false);
-                }}
-                className="flex items-center justify-center w-8 h-8 border-0 bg-transparent text-[var(--onyx-text-secondary)] hover:text-[var(--onyx-text-primary)] transition cursor-pointer"
-              >
-                <ChevronDown
-                  size={17}
-                  className={`transition-transform duration-200 ${mobileMoreOpen ? "rotate-180 text-[var(--onyx-accent)]" : ""}`}
-                />
-              </button>
-              {mobileMoreOpen && (
-                <div className="onyx-floating-menu right-0 top-[calc(100%+10px)] w-52 p-2 space-y-1 z-50">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      soundFX.playClick();
-                      setMobileMoreOpen(false);
-                      setContactModalOpen(true);
-                    }}
-                  >
-                    <Phone size={14} /> Contact Directorate
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      soundFX.playClick();
-                      setMobileMoreOpen(false);
-                      setThemeModalOpen(true);
-                    }}
-                  >
-                    <Palette size={14} /> Visual Themes
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const next = soundFX.toggleMute();
-                      setSfxMuted(next);
-                      if (!next) soundFX.playVictory();
-                      setMobileMoreOpen(false);
-                    }}
-                  >
-                    {sfxMuted ? <VolumeX size={14} /> : <Volume2 size={14} />}
-                    {sfxMuted ? "Unmute Sound FX" : "Mute Sound FX"}
-                  </button>
-                  <div className="pt-1 mt-1 border-t border-[var(--onyx-border)] flex items-center justify-between px-2 py-1">
-                    <span className="text-[10px] font-mono uppercase tracking-wider text-[var(--onyx-text-muted)]">Mode</span>
-                    <div className="flex items-center gap-1">
-                      <button
-                        type="button"
-                        aria-label="Light mode"
-                        onClick={() => { soundFX.playClick(); setAppearance("light"); }}
-                        className={`p-1.5 rounded-lg border-0 bg-transparent cursor-pointer ${appearance === "light" ? "text-[var(--onyx-accent)]" : "text-[var(--onyx-text-muted)]"}`}
-                      >
-                        <Sun size={13} />
-                      </button>
-                      <button
-                        type="button"
-                        aria-label="Dark mode"
-                        onClick={() => { soundFX.playClick(); setAppearance("dark"); }}
-                        className={`p-1.5 rounded-lg border-0 bg-transparent cursor-pointer ${appearance === "dark" ? "text-[var(--onyx-accent)]" : "text-[var(--onyx-text-muted)]"}`}
-                      >
-                        <Moon size={13} />
-                      </button>
-                      <button
-                        type="button"
-                        aria-label="System mode"
-                        onClick={() => { soundFX.playClick(); setAppearance("system"); }}
-                        className={`p-1.5 rounded-lg border-0 bg-transparent cursor-pointer ${appearance === "system" ? "text-[var(--onyx-accent)]" : "text-[var(--onyx-text-muted)]"}`}
-                      >
-                        <Laptop size={13} />
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
-
             {/* Contact Directorate Button (desktop only) */}
             <button
               type="button"
-              className="onyx-icon-btn hidden md:inline-flex"
+              className="onyx-icon-btn onyx-mobile-hide hidden md:inline-flex"
               title="Contact Us & DTU Directorate (WhatsApp / Instagram / Helplines)"
               aria-label="Contact DTU Esports Directorate"
               onClick={() => {
@@ -1158,7 +1071,7 @@ function App() {
             </button>
             
             {/* Appearance Mode Quick Selector (Light / Dark / System — desktop only) */}
-            <div className="onyx-appearance-selector hidden md:inline-flex" title="Appearance Mode">
+            <div className="onyx-appearance-selector onyx-mobile-hide hidden md:inline-flex" title="Appearance Mode">
               <button
                 type="button"
                 className={`onyx-appearance-option ${appearance === "light" ? "active" : ""}`}
@@ -1197,9 +1110,9 @@ function App() {
               </button>
             </div>
 
-            {/* Visual Theme Selector Button (desktop only) */}
+            {/* Visual Theme Selector Button (visible on mobile & desktop) */}
             <button
-              className="onyx-icon-btn hidden md:inline-flex"
+              className="onyx-icon-btn"
               aria-label="Change visual theme"
               title={`Active Arena Theme: ${config.name} (Click to customize)`}
               onClick={() => {
@@ -1212,7 +1125,7 @@ function App() {
 
             {/* Audio Sound FX Mute Toggle (desktop only) */}
             <button
-              className={`onyx-icon-btn hidden md:inline-flex ${sfxMuted ? "opacity-40" : "text-[var(--onyx-highlight)]"}`}
+              className={`onyx-icon-btn onyx-mobile-hide hidden md:inline-flex ${sfxMuted ? "opacity-40" : "text-[var(--onyx-highlight)]"}`}
               aria-label={sfxMuted ? "Unmute esports sound effects" : "Mute esports sound effects"}
               title={sfxMuted ? "Esports Sound FX: Muted" : "Esports Sound FX: Active"}
               onClick={() => {
@@ -1292,6 +1205,105 @@ function App() {
                   <button type="button" className="danger-menu-item text-[var(--onyx-error)]" onClick={signOut}>
                     <LogOut size={13}/> Sign out
                   </button>
+                </div>
+              )}
+            </div>
+
+            {/* Mobile Borderless Overflow Chevron (sits to the right of Profile button) */}
+            <div className="relative md:hidden" ref={mobileMoreRef}>
+              <button
+                type="button"
+                aria-label="More actions"
+                aria-expanded={mobileMoreOpen}
+                onClick={() => {
+                  soundFX.playClick();
+                  setMobileMoreOpen((v) => !v);
+                  setSearchOpen(false);
+                  setNotificationsOpen(false);
+                  setProfileMenuOpen(false);
+                }}
+                className="flex items-center justify-center w-6 h-8 border-0 bg-transparent p-0 text-[var(--onyx-text-secondary)] hover:text-[var(--onyx-text-primary)] transition cursor-pointer"
+              >
+                <ChevronDown
+                  size={16}
+                  className={`transition-transform duration-200 ${mobileMoreOpen ? "rotate-180 text-[var(--onyx-accent)]" : ""}`}
+                />
+              </button>
+              {mobileMoreOpen && (
+                <div className="onyx-floating-menu right-0 top-[calc(100%+10px)] w-52 p-2 space-y-1 z-50">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      soundFX.playClick();
+                      setMobileMoreOpen(false);
+                      handleGoBack();
+                    }}
+                  >
+                    <ArrowLeft size={14} /> Go Back
+                  </button>
+                  {canAccessBroadcast(permissionContext) && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        soundFX.playClick();
+                        setMobileMoreOpen(false);
+                        navigate("Broadcast Studio");
+                      }}
+                    >
+                      <Radio size={14} /> Live Broadcast
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      soundFX.playClick();
+                      setMobileMoreOpen(false);
+                      setContactModalOpen(true);
+                    }}
+                  >
+                    <Phone size={14} /> Contact Directorate
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = soundFX.toggleMute();
+                      setSfxMuted(next);
+                      if (!next) soundFX.playVictory();
+                      setMobileMoreOpen(false);
+                    }}
+                  >
+                    {sfxMuted ? <VolumeX size={14} /> : <Volume2 size={14} />}
+                    {sfxMuted ? "Unmute Sound FX" : "Mute Sound FX"}
+                  </button>
+                  <div className="pt-1 mt-1 border-t border-[var(--onyx-border)] flex items-center justify-between px-2 py-1">
+                    <span className="text-[10px] font-mono uppercase tracking-wider text-[var(--onyx-text-muted)]">Mode</span>
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        aria-label="Light mode"
+                        onClick={() => { soundFX.playClick(); setAppearance("light"); }}
+                        className={`p-1.5 rounded-lg border-0 bg-transparent cursor-pointer ${appearance === "light" ? "text-[var(--onyx-accent)]" : "text-[var(--onyx-text-muted)]"}`}
+                      >
+                        <Sun size={13} />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="Dark mode"
+                        onClick={() => { soundFX.playClick(); setAppearance("dark"); }}
+                        className={`p-1.5 rounded-lg border-0 bg-transparent cursor-pointer ${appearance === "dark" ? "text-[var(--onyx-accent)]" : "text-[var(--onyx-text-muted)]"}`}
+                      >
+                        <Moon size={13} />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="System mode"
+                        onClick={() => { soundFX.playClick(); setAppearance("system"); }}
+                        className={`p-1.5 rounded-lg border-0 bg-transparent cursor-pointer ${appearance === "system" ? "text-[var(--onyx-accent)]" : "text-[var(--onyx-text-muted)]"}`}
+                      >
+                        <Laptop size={13} />
+                      </button>
+                    </div>
+                  </div>
                 </div>
               )}
             </div>
