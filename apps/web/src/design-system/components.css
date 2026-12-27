@@ -437,7 +437,7 @@ html, body {
   filter: none;
 }
 
-/* Shared Sliding 3D Liquid Glass Pill Indicator */
+/* Shared Sliding Recessed Liquid Glass Pill Indicator */
 .onyx-nav-sliding-pill {
   position: absolute;
   top: 0;
@@ -448,28 +448,24 @@ html, body {
   z-index: 0;
   will-change: transform, width;
   background: linear-gradient(
-    168deg,
-    rgba(255, 255, 255, 0.24) 0%,
-    rgba(255, 255, 255, 0.08) 38%,
-    rgba(255, 255, 255, 0.02) 68%,
-    rgba(255, 255, 255, 0.14) 100%
+    180deg,
+    rgba(0, 0, 0, 0.14) 0%,
+    rgba(255, 255, 255, 0.04) 60%,
+    rgba(255, 255, 255, 0.09) 100%
   );
-  backdrop-filter: blur(20px) saturate(210%) brightness(1.12);
-  -webkit-backdrop-filter: blur(20px) saturate(210%) brightness(1.12);
-  border: 1px solid rgba(255, 255, 255, 0.34);
+  backdrop-filter: blur(14px) saturate(180%);
+  -webkit-backdrop-filter: blur(14px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.20);
   box-shadow:
-    0 8px 20px -6px rgba(0, 0, 0, 0.45),
-    0 3px 10px -4px color-mix(in srgb, var(--onyx-accent) 42%, transparent),
-    inset 0 1.5px 1px rgba(255, 255, 255, 0.62),
-    inset 0 -1.5px 1px rgba(255, 255, 255, 0.22),
-    inset 0 -3px 10px color-mix(in srgb, var(--onyx-accent) 22%, transparent),
-    inset 1px 0 1.5px rgba(255, 255, 255, 0.24),
-    inset -1px 0 1.5px rgba(255, 255, 255, 0.16);
+    inset 0 2px 6px rgba(0, 0, 0, 0.32),
+    inset 0 1px 1px rgba(0, 0, 0, 0.20),
+    inset 0 -1px 0.5px rgba(255, 255, 255, 0.18),
+    inset 0 -2px 6px color-mix(in srgb, var(--onyx-accent) 18%, transparent);
   transition: opacity 180ms ease;
 }
 .onyx-nav-sliding-pill.animate {
   transition:
-    transform 420ms cubic-bezier(0.22, 1.18, 0.36, 1),
+    transform 400ms cubic-bezier(0.22, 1, 0.36, 1),
     width 320ms cubic-bezier(0.22, 1, 0.36, 1),
     height 320ms cubic-bezier(0.22, 1, 0.36, 1),
     opacity 200ms ease;
@@ -478,22 +474,6 @@ html, body {
   .onyx-nav-sliding-pill.animate {
     transition: opacity 160ms ease;
   }
-}
-.onyx-nav-sliding-pill::before {
-  content: "";
-  position: absolute;
-  left: 8%;
-  right: 8%;
-  top: 2px;
-  height: 42%;
-  border-radius: 9999px;
-  pointer-events: none;
-  background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.42) 0%,
-    rgba(255, 255, 255, 0) 100%
-  );
-  filter: blur(0.6px);
 }
 .onyx-nav-sliding-pill::after {
   content: "";
@@ -506,26 +486,24 @@ html, body {
   pointer-events: none;
   background: radial-gradient(
     ellipse at 50% 100%,
-    color-mix(in srgb, var(--onyx-accent) 42%, rgba(255, 255, 255, 0.52)) 0%,
-    color-mix(in srgb, var(--onyx-accent) 12%, transparent) 55%,
+    color-mix(in srgb, var(--onyx-accent) 34%, rgba(255, 255, 255, 0.42)) 0%,
+    color-mix(in srgb, var(--onyx-accent) 10%, transparent) 55%,
     transparent 80%
   );
   filter: blur(2.5px);
 }
 [data-appearance="light"] .onyx-nav-sliding-pill {
   background: linear-gradient(
-    168deg,
-    rgba(255, 255, 255, 0.90) 0%,
-    rgba(255, 255, 255, 0.52) 48%,
+    180deg,
+    rgba(15, 23, 42, 0.05) 0%,
+    rgba(255, 255, 255, 0.45) 60%,
     rgba(255, 255, 255, 0.72) 100%
   );
-  border: 1px solid rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.80);
   box-shadow:
-    0 8px 18px -6px rgba(15, 23, 42, 0.16),
-    0 3px 10px -4px color-mix(in srgb, var(--onyx-accent) 32%, transparent),
-    inset 0 1.5px 1px rgba(255, 255, 255, 0.98),
-    inset 0 -1.5px 1px rgba(255, 255, 255, 0.65),
-    inset 0 -3px 10px color-mix(in srgb, var(--onyx-accent) 14%, transparent);
+    inset 0 2px 5px rgba(15, 23, 42, 0.08),
+    inset 0 -1px 0.5px rgba(255, 255, 255, 0.85),
+    inset 0 -2px 6px color-mix(in srgb, var(--onyx-accent) 12%, transparent);
 }
 
 .onyx-nav-live-pill {
