@@ -30,7 +30,8 @@ import {
   setNotificationConfig,
   type OnyxNotification,
 } from "./notifications/notificationsStore";
-import { PRESET_AVATARS, resolveAvatarSrc, compressUserImage } from "./profile/avatarPresets";
+import { PRESET_AVATARS, resolveAvatarSrc } from "./profile/avatarPresets";
+import { AvatarCropModal } from "./profile/AvatarCropModal";
 import { PlayerProfileModal } from "./profile/PlayerProfileModal";
 import { openPlayerProfile, type PublicPlayerProfile } from "./profile/playerProfileStore";
 import { GlobalSearch, type SearchPlayer } from "./components/GlobalSearch";
@@ -431,6 +432,7 @@ function App() {
   const [bio, setBio] = useState("");
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [avatarUploading, setAvatarUploading] = useState(false);
+  const [cropSourceSrc, setCropSourceSrc] = useState<string | null>(null);
   const avatarFileInputRef = useRef<HTMLInputElement | null>(null);
   const [savingProfile, setSavingProfile] = useState(false);
   const [profileMessage, setProfileMessage] = useState("");
@@ -1847,22 +1849,32 @@ function App() {
                     type="file"
                     accept="image/png,image/jpeg,image/webp,image/gif"
                     style={{ display: "none" }}
-                    onChange={async (e) => {
+                    onChange={(e) => {
                       const file = e.target.files?.[0];
                       if (!file) return;
+                      if (!file.type.startsWith("image/")) {
+                        setProfileMessage("Please select a valid image file (PNG, JPG, or WebP).");
+                        if (avatarFileInputRef.current) avatarFileInputRef.current.value = "";
+                        return;
+                      }
                       setAvatarUploading(true);
                       setProfileMessage("");
-                      try {
-                        const compressed = await compressUserImage(file, 256);
-                        setAvatarUrl(compressed);
-                        soundFX.playRankUp();
-                        setToast({ text: "Custom photo uploaded! Remember to click 'Save profile'.", type: "success" });
-                      } catch (err) {
-                        setProfileMessage(err instanceof Error ? err.message : "Failed to process image.");
-                      } finally {
+                      const reader = new FileReader();
+                      reader.onload = () => {
+                        if (typeof reader.result === "string") {
+                          setCropSourceSrc(reader.result);
+                        } else {
+                          setProfileMessage("Failed to read image file.");
+                        }
                         setAvatarUploading(false);
                         if (avatarFileInputRef.current) avatarFileInputRef.current.value = "";
-                      }
+                      };
+                      reader.onerror = () => {
+                        setProfileMessage("Failed to read image file.");
+                        setAvatarUploading(false);
+                        if (avatarFileInputRef.current) avatarFileInputRef.current.value = "";
+                      };
+                      reader.readAsDataURL(file);
                     }}
                   />
                   <button
@@ -1878,6 +1890,21 @@ function App() {
               </div>
 
               {/* 6 Hand-crafted Esports Presets */}
+              {cropSourceSrc && (
+                <AvatarCropModal
+                  imageSrc={cropSourceSrc}
+                  onCancel={() => setCropSourceSrc(null)}
+                  onConfirm={(croppedDataUrl) => {
+                    setAvatarUrl(croppedDataUrl);
+                    setCropSourceSrc(null);
+                    soundFX.playRankUp();
+                    setToast({
+                      text: "Cropped photo ready! Remember to click 'Save profile'.",
+                      type: "success",
+                    });
+                  }}
+                />
+              )}
               <div>
                 <span className="text-[9px] font-bold tracking-wider text-[var(--onyx-text-muted)] uppercase block mb-2">
                   Or select a preset avatar:
