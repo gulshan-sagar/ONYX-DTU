@@ -569,16 +569,24 @@ routes.patch("/:organisationId/events/:eventId", updateEvents, async (c) => {
     updates.slug = nextSlug;
   }
   if ("venueName" in body) {
-    if (body.venueName !== null && (typeof body.venueName !== "string" || body.venueName.trim().length > 180)) {
+    const venueName = body.venueName;
+    if (venueName === null) {
+      updates.venueName = null;
+    } else if (typeof venueName !== "string" || venueName.trim().length > 180) {
       return c.json({ error: "venueName must be text up to 180 characters or null." }, 400);
+    } else {
+      updates.venueName = venueName.trim() || null;
     }
-    updates.venueName = body.venueName === null ? null : (body.venueName.trim() || null);
   }
   if ("venueAddress" in body) {
-    if (body.venueAddress !== null && (typeof body.venueAddress !== "string" || body.venueAddress.trim().length > 2000)) {
+    const venueAddress = body.venueAddress;
+    if (venueAddress === null) {
+      updates.venueAddress = null;
+    } else if (typeof venueAddress !== "string" || venueAddress.trim().length > 2000) {
       return c.json({ error: "venueAddress must be text up to 2,000 characters or null." }, 400);
+    } else {
+      updates.venueAddress = venueAddress.trim() || null;
     }
-    updates.venueAddress = body.venueAddress === null ? null : (body.venueAddress.trim() || null);
   }
   if ("capacity" in body) {
     if (body.capacity !== null && (typeof body.capacity !== "number" || !Number.isInteger(body.capacity) || body.capacity < 1)) {
