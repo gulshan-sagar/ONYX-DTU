@@ -268,8 +268,8 @@ describe("Task 8 API JSONB merge, gamerTag regex, and notification seeding/org f
       expect(Object.prototype.hasOwnProperty.call(saved, "prototype")).toBe(false);
     });
 
-    it("validates gamerTag against safe special-char regex (3-32 chars) when non-null/non-empty", async () => {
-      for (const badTag of ["ab", "a".repeat(33), "bad<tag>", "has;semi"]) {
+    it("validates gamerTag against safe special-char regex (3-16 chars, no spaces) when non-null/non-empty", async () => {
+      for (const badTag of ["ab", "a".repeat(17), "has space", "bad<tag>", "has;semi"]) {
         const res = await authRoutes.request("/api/me/profile", {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
@@ -278,16 +278,16 @@ describe("Task 8 API JSONB merge, gamerTag regex, and notification seeding/org f
         expect(res.status).toBe(400);
       }
 
-      const updateChain = makeUpdateChain([{ id: "prof-1", gamerTag: "Zenith!@#%-/\\*_1" }]);
+      const updateChain = makeUpdateChain([{ id: "prof-1", gamerTag: "Zenith!@#%-_1" }]);
       mocks.update.mockReturnValueOnce(updateChain);
 
       const resOk = await authRoutes.request("/api/me/profile", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ gamerTag: "Zenith!@#%-/\\*_1" }),
+        body: JSON.stringify({ gamerTag: "Zenith!@#%-_1" }),
       });
       expect(resOk.status).toBe(200);
-      expect(updateChain.getCapturedSet()?.gamerTag).toBe("Zenith!@#%-/\\*_1");
+      expect(updateChain.getCapturedSet()?.gamerTag).toBe("Zenith!@#%-_1");
 
       const updateClear = makeUpdateChain([{ id: "prof-1", gamerTag: null }]);
       mocks.update.mockReturnValueOnce(updateClear);

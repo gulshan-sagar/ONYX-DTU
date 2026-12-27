@@ -50,7 +50,7 @@ import {
 } from "../contact/organizersStore";
 import { hasPermission, normalizeRole } from "../auth/permissions";
 
-export const GAMER_TAG_REGEX = /^[a-zA-Z0-9_.\-!@#%/\\*$&+~ ]{3,32}$/;
+export const GAMER_TAG_REGEX = /^[a-zA-Z0-9_.\-!@#%/\\*$&+~]{3,16}$/;
 
 export function isValidGamerTag(value: string): boolean {
   return GAMER_TAG_REGEX.test(value);
@@ -469,9 +469,9 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
     loadData();
   }, [organisationId]);
 
-  // Clean username input (allow letters, numbers, spaces, and safe special symbols)
+  // Clean username input (no spaces, max 16 chars, allow safe special symbols)
   const handleUsernameChange = (val: string) => {
-    const cleaned = val.replace(/[^a-zA-Z0-9_.\-!@#%/\\*$&+~ ]/g, "").slice(0, 32);
+    const cleaned = val.replace(/[^a-zA-Z0-9_.\-!@#%/\\*$&+~]/g, "").slice(0, 16);
     setGamerTag(cleaned);
   };
 
@@ -992,7 +992,7 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
                           }`}
                           style={{ color: usernameValid ? "var(--onyx-success)" : "var(--onyx-warning)" }}
                         >
-                          {usernameValid ? "✓ Format Valid" : "3-32 chars (letters, 0-9, _ - ! @ # % / \\ *)"}
+                          {usernameValid ? "✓ Format Valid" : "3-16 chars, no spaces (a-z, 0-9, _ - ! @ # % / \\ *)"}
                         </span>
                       </div>
                       <div className="relative">
@@ -1005,7 +1005,7 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
                         <input
                           type="text"
                           required
-                          maxLength={32}
+                          maxLength={16}
                           value={gamerTag}
                           onChange={(e) => handleUsernameChange(e.target.value)}
                           placeholder="username"

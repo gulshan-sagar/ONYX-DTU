@@ -238,7 +238,7 @@ authRoutes.patch("/api/me/profile", async (context) => {
   }
 
   
-const GAMER_TAG_REGEX = /^[a-zA-Z0-9_.\-!@#%/\\*$&+~ ]{3,32}$/;
+const GAMER_TAG_REGEX = /^[a-zA-Z0-9_.\-!@#%/\\*$&+~]{3,16}$/;
 
 if ("gamerTag" in body) {
   const gamerTag = body.gamerTag;
@@ -259,7 +259,7 @@ if ("gamerTag" in body) {
       updates.gamerTag = null;
     } else if (!GAMER_TAG_REGEX.test(trimmed)) {
       return context.json(
-        { error: "Gamer tag must be 3 to 32 characters (letters, numbers, spaces, and _ . - ! @ # % / \\ * $ & + ~)." },
+        { error: "Gamer tag must be 3 to 16 characters with no spaces (letters, numbers, and _ . - ! @ # % / \\ * $ & + ~)." },
         400,
       );
     } else {
