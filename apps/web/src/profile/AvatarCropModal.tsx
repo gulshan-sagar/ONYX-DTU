@@ -27,7 +27,7 @@ export function AvatarCropModal({ imageSrc, onCancel, onConfirm }: AvatarCropMod
   const dragRef = useRef<DragMode | null>(null);
 
   const [displaySize, setDisplaySize] = useState<{ w: number; h: number }>({ w: 0, h: 0 });
-  const [crop, setCrop] = useState<CropRect>({ x: 0, y: 0, size: 120 });
+  const [crop, setCrop] = useState<CropRect>({ x: 0, y: 0, size: 240 });
   const [saving, setSaving] = useState(false);
 
   // Close on Escape
@@ -47,7 +47,8 @@ export function AvatarCropModal({ imageSrc, onCancel, onConfirm }: AvatarCropMod
     const w = Math.max(1, rect.width);
     const h = Math.max(1, rect.height);
     setDisplaySize({ w, h });
-    const size = Math.max(Math.min(w, h) * 0.8, Math.min(MIN_CROP_PX, w, h));
+    const maxSize = Math.min(w, h);
+    const size = Math.max(Math.min(MIN_CROP_PX, maxSize), Math.min(240, maxSize));
     setCrop({
       x: (w - size) / 2,
       y: (h - size) / 2,
@@ -246,15 +247,10 @@ export function AvatarCropModal({ imageSrc, onCancel, onConfirm }: AvatarCropMod
       >
         {/* Header */}
         <div className="flex items-center justify-between pb-3 border-b border-[var(--onyx-border)]">
-          <div>
-            <span className="text-[10px] font-bold tracking-widest uppercase text-[var(--onyx-accent)] block">
-              1:1 SQUARE FRAME
-            </span>
-            <h3 className="text-base font-bold text-[var(--onyx-text-primary)] flex items-center gap-2 mt-0.5">
-              <Crop size={16} className="text-[var(--onyx-accent)]" />
-              Crop Profile Picture
-            </h3>
-          </div>
+          <h3 className="text-base font-bold text-[var(--onyx-text-primary)] flex items-center gap-2">
+            <Crop size={16} className="text-[var(--onyx-accent)]" />
+            Crop Profile Picture
+          </h3>
           <button
             type="button"
             onClick={onCancel}
