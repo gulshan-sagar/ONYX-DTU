@@ -2,9 +2,9 @@
 
 ## Master Project Documentation, Technical Blueprint & AI Handoff Guide
 
-**Document version:** 2.0 (Living Source of Truth — supersedes v1.0 status sections below)\
-**Last updated:** 26 December 2026\
-**Active repository:** `e:/ONYX DTU Web App Automation/ONYX-DTU` (`main` @ `95ab53c`)\
+**Document version:** 2.1 (Living Source of Truth — Phase 0 & Phase 1A complete)\
+**Last updated:** 27 December 2026\
+**Active repository:** `e:/ONYX DTU Web App Automation/ONYX-DTU` (`phase1a-core-repairs` off `main` @ `4a455a2`)\
 **Live deployments:** Frontend `https://onyx-dtu.vercel.app` · API `https://onyx-api-mu.vercel.app` (both `READY` @ `95ab53c`)\
 **Project:** Gaming Events Management Project\
 **Initial organisation:** ONYX-DTU\
@@ -38,7 +38,7 @@ and handoff between AI assistants or developers.
 
 ## 0.2 Verified Local Baseline (`95ab53c`, 26 Dec 2026)
 
-- **Workspace checks:** `pnpm typecheck` PASS (`shared`, `db`, `web`, `api`) · `pnpm build` PASS (`web` Vite 6.4.5 built in `1.73s`, existing >500 kB chunk warning) · `pnpm test` (`@onyx/api`): **112/112 passed** (11 files) · `pnpm --filter @onyx/web test`: **21/21 passed** (1 file). *(Note: root `pnpm test` currently skips `@onyx/web` and `@onyx/db`.)*
+- **Workspace checks (Phase 1A @ `674da04`, 27 Dec 2026):** `pnpm test` (`@onyx/api` **217/217**, 22 files + `@onyx/web` **71/71**, 8 files = **288/288 passed**; root `pnpm test` now runs both workspaces) · `pnpm typecheck` PASS (`shared`, `db`, `web`, `api`) · `pnpm build` PASS (`web` Vite 6.4.5, existing >500 kB chunk warning). *(Baseline before Phase 0 was `95ab53c`: 112 API + 21 Web.)*
 - **Local stack health:** `GET http://localhost:8787/` (`200`), `GET /health` (`200`), `GET /health/db` (`200`, Neon Postgres `connected`).
 - **Browser audit (owner session on `http://localhost:5173`):** 0 console errors, 0 HTTP 4xx/5xx across visited views, 0 404 assets. Read-only audit confirmed UI renders cleanly while uncovering real contract bugs, mock/local-only areas, topbar overflow, and modal a11y gaps detailed below.
 
@@ -71,9 +71,9 @@ and handoff between AI assistants or developers.
 ## 0.4 Priority Summary (See `.planning/codebase/CONCERNS.md` for Line-by-Line Detail)
 
 - **P0 — Critical (Merged to local `main` in Phase 0 @ `4a455a2`):** Cross-org IDOR in `resolve-dispute`; SSRF oracle in `discord.ts` + `organisations/routes.ts`; HTML/XSS & CSV formula injection in `ExportService.ts` (+ hardcoded personal signatory removed); hardcoded fallback `BETTER_AUTH_SECRET` in `apps/api/vitest.config.ts`; self-reported Elo tampering quarantined (`409`) + Gemini proxy hardened (rate limit, MIME/size/model allowlist, `x-goog-api-key`, 30s timeout, sanitized errors); fail-closed dev/test routes (`ENABLE_DEV_AUTH_ROUTES`, `ENABLE_DEV_TEST_ROUTES`, explicit `development`/`test` allowlist).
-- **Carried Trade-Offs (MUST resolve in Phase 1/2 — user-tracked):**
-  1. Wire AI Match Analyzer screenshot submissions into a real referee review queue (replaces the `409` Elo quarantine from Phase 0 Task 5).
-  2. Remove client calls to `/api/auth/dev/latest-link` in `PasswordResetSection.tsx` and `test-trigger` in `notificationsStore.ts` (and verify clean real-flow UX without dev flags).
+- **Carried Trade-Offs (user-tracked):**
+  1. **Phase 2 (Open):** Wire AI Match Analyzer screenshot submissions into a real referee review queue (replaces the `409` Elo quarantine from Phase 0 Task 5).
+  2. **Phase 1A Task 8 (RESOLVED @ `c6caa5b`):** Removed client calls to `/api/auth/dev/latest-link` in `PasswordResetSection.tsx` and `test-trigger` in `notificationsStore.ts`.
 - **P1 — High (Broken Core Flows):** Raw SQL `IN ${array}` crashes (`my-teams`, `events/:eventId/participants`); `TournamentsView` `404` URLs (`fixtures`, `open-registration`) + missing in-page `/register` + missing Tournament CRUD; `orgMembers` blocking new sign-ups; `OverviewPage` `{ tournaments }` unwrap bug; QR check-in `{ query }` vs `{ userId }`; Double-elimination engine overhaul; `OBSOverlayView` contract & chroma mode; silent fake success in `PasswordResetSection`; `SettingsView` JSONB overwrite & fake DPDP deletion; dev auth fail-open & `test-trigger` in prod; referee `403` lockout & custom permission override bypass; avatar SVG XSS & missing `gamer_tag` uniqueness.
 - **P2 — Medium:** 3-vs-8 game catalog mismatch; `localStorage`-only modules (Free Agents, Station Booking, Pick'em, Broadcast Studio, Analyzer Disputes, Contact Directory); notification cache/re-seed/SSE listener leak; mobile portrait topbar overflow & `StickyMobileCTA` expansion; modal `role="dialog"`/`Escape`/focus a11y; Light Mode hardcoded dark surfaces; unchunked Vite bundle & universal `blur(24px) !important` GPU cost; N+1 SQL loops & unindexed search.
 - **P3 — Low:** `Day 6` copy, venue unification, `AuthPage.tsx` footer period wrap, `PATCH-README.txt` cleanup, monolith file decomposition, root `pnpm test` running `@onyx/web` + `@onyx/db`.
@@ -88,11 +88,12 @@ and handoff between AI assistants or developers.
 
 ## 0.6 Phased Fix & Redesign Roadmap
 
-1. **Phase 0 — Security Hotfixes (P0):** Fix `resolve-dispute` IDOR, Discord webhook SSRF allowlist, `ExportService` XSS/CSV sanitization, `vitest.config.ts` secret literal, Gemini proxy hardening & Elo quarantine, fail-closed dev/test routes.
-2. **Phase 1 — Core Functional Repairs (Events → Tournaments → Registrations → Matches):** Fix raw SQL `inArray` crashes (`my-teams`, `events/:id/participants`), new-user org onboarding/membership flow, Tournament CRUD + `open-registration` + in-page `/register` + `generate-fixtures` + `promotedWaitlistEntry`, `OverviewPage` unwrap, QR check-in payload, double-elimination engine (`loserNextMatchId` + progression), `MatchesView` unused routes/status filters/FC26 reset, RBAC permission-override unification & referee access, `SettingsView`/password-reset honesty & JSONB merge, `OBSOverlayView` contract.
-3. **Phase 2 — Single Source of Truth & Real Persistence:** Unify game catalog (DB migration + shared package in `packages/shared`), enforce `gamer_tag` regex + `UNIQUE` index, move priority `localStorage`-only modules to Postgres (or clearly scope/hide unfinished mocks), unify venue/org branding & legal disclosures, fix notifications scoping/SSE leak.
-4. **Phase 3 — UI Redesign, Mobile Portrait Optimization & Accessibility:** Standardize Tailwind v4 breakpoints (`640px`/`768px`/`1024px`), fix topbar overflow, expand `StickyMobileCTA` / mobile navigation drawer with `safe-area-inset-bottom`, remove universal `blur(24px) !important` on nested mobile cards, fix Light Mode hardcoded colors, add `role="dialog"` / `Escape` / focus-visible / keyboard support across modals & views, polish copy (`Day 6`, venues, auth footer period, Analytics chip spacing).
-5. **Phase 4 — Performance, E2E & Production Hardening:** `React.lazy` + `manualChunks` code-splitting, fix N+1 SQL loops & search indexing, wire root `pnpm test` across all workspaces, add Playwright E2E + `ghost-qa` multi-viewport CI checks, remove `PATCH-README.txt` and `packages/db` DNS monkey-patch (dev-only).
+1. **Phase 0 — Security Hotfixes (P0 — DONE, merged locally to `main` @ `4a455a2`):** Fixed `resolve-dispute` IDOR, Discord webhook SSRF allowlist, `ExportService` XSS/CSV sanitization, `vitest.config.ts` secret literal, Gemini proxy hardening & Elo quarantine, fail-closed dev/test routes.
+2. **Phase 1A — Core Functional Repairs, Zero DB Migrations (DONE on `phase1a-core-repairs`, pending merge):** Fixed raw SQL `inArray` crashes & email PII stripping (Task 1), env/single-org new-user onboarding + lazy `/api/me` repair + removed hardcoded org UUID (Task 2), Tournament CRUD + `open-registration` + RBAC permission overrides + row-locked `PATCH` / draft-guarded `DELETE` (Task 3 + CodeRabbit fixes), `TournamentsView` in-page Register/Withdraw + roster/edit/delete modals + `generate-fixtures` + `promotedWaitlistEntry` + `PodiumModal` (Task 4), strict `scoring.ts` + participant/override-aware `dispute` + `MatchesView` race/FC26/modal feedback/resolve/correct UI (Task 5), `Events`/`OverviewPage`/shell click-outside/`GlobalSearch`/`TeamsView`/`AnnouncementsBanner` (Task 6), QR check-in event-scoping + station enum checks + `OBSOverlayView` contract (Task 7), honesty stubs + JSONB safe shallow-merge + user-scoped notification cache/CWE-488 + **Trade-Off #2 resolved** (Task 8 + CodeRabbit fixes), unified root `pnpm test` (Task 9).
+3. **Phase 1B — Tier-2 Schema Migrations (QUEUED):** Double-elimination engine (`loser_next_match_id` / `loser_next_match_slot`, LB round sizing, bye verification, loser drops, `correct-result`/`walkover` sync), `gamer_tag` `UNIQUE` constraint, 3-vs-8 game catalog DB migration in `packages/shared`.
+4. **Phase 2 — Single Source of Truth, De-mocking & Trade-Off #1 (QUEUED):** AI Match Analyzer real referee review queue (**Trade-Off #1**), move priority `localStorage`-only modules to Postgres (Free Agents, Station Booking, Pick'em, Broadcast Studio, Analyzer Disputes, Contact Directory), unify venue/org branding & legal disclosures, remove hardcoded leaderboard rosters & `"sagar"` override, honest contact inquiry form, enforce CookieConsentBanner.
+5. **Phase 3 — UI Redesign, Mobile Portrait Optimization & Accessibility (QUEUED):** Standardize Tailwind v4 breakpoints (`640px`/`768px`/`1024px`), fix topbar overflow, expand `StickyMobileCTA` / mobile navigation drawer with `safe-area-inset-bottom`, remove universal `blur(24px) !important` on nested mobile cards, fix Light Mode hardcoded colors, add `role="dialog"` / `Escape` / focus-visible / keyboard support across modals & views, polish copy (`Day 6`, venues, auth footer period, Analytics chip spacing).
+6. **Phase 4 — Performance, E2E & Production Hardening (QUEUED):** `React.lazy` + `manualChunks` code-splitting, fix N+1 SQL loops & search indexing, add Playwright E2E + `ghost-qa` multi-viewport CI checks, remove `PATCH-README.txt` and `packages/db` DNS monkey-patch (dev-only).
 
 ------------------------------------------------------------------------
 
@@ -1629,6 +1630,21 @@ fresh project snapshot with secrets excluded.
 ------------------------------------------------------------------------
 
 # 18. Change log
+
+## Version 2.1 --- 27 December 2026
+
+-   Completed **Phase 1A (Core Functional Repairs, zero DB schema migrations)** across
+    9 subagent-driven TDD tasks on branch `phase1a-core-repairs` (each reviewed and
+    verified sequentially, plus whole-branch CodeRabbit CLI review resolving all 6
+    Major findings in `674da04`).
+-   Closed **Carried Trade-Off #2** (removed `/api/auth/dev/latest-link` polling and
+    `POST /api/notifications/test-trigger` client calls).
+-   Unified root `package.json` `"test"` script to run both `@onyx/api` (217/217)
+    and `@onyx/web` (71/71) = **288/288 passing**.
+-   **Still queued:** Phase 1B (Double-Elimination DB migration, `gamer_tag` `UNIQUE`,
+    3-vs-8 game catalog migration), **Trade-Off #1** (AI Match Analyzer referee
+    review queue in Phase 2), Phase 2 de-mocking, Phase 3 mobile portrait/a11y/Light
+    Mode redesign, and Phase 4 performance/E2E hardening.
 
 ## Version 2.0 --- 26 December 2026
 
