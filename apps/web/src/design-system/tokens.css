@@ -274,9 +274,9 @@
     );
 
   --onyx-text-primary: #0B1118;
-  --onyx-text-secondary: #475569;
-  --onyx-text-tertiary: #64748B;
-  --onyx-text-muted: #94A3B8;
+  --onyx-text-secondary: #334155;
+  --onyx-text-tertiary: #475569;
+  --onyx-text-muted: #64748B;
   --onyx-text-inverse: #FFFFFF;
 
   --onyx-border: rgba(255, 255, 255, 0.90);
