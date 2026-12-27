@@ -331,39 +331,6 @@ export function EventsView({ organisationId, apiUrl, userRole, onNavigateToTourn
     return data;
   };
 
-const FALLBACK_DEFAULT_EVENTS: Event[] = [
-  {
-    id: "onyx-dtu-campus-invitational-2026",
-    name: "DTU Arena Championship 2026",
-    slug: "dtu-arena-championship-2026",
-    description: "The premier multi-game campus championship of Delhi Technological University. Hosted live at the DTU Campus LAN Arena featuring EA SPORTS FC 26, Tekken 7, and Mortal Kombat 1.",
-    status: "published",
-    mode: "offline",
-    venueName: "DTU Campus LAN Arena • BR Auditorium",
-    venueAddress: "Delhi Technological University, Shahbad Daulatpur, Bawana Road, Delhi 110042",
-    startsAt: "2026-11-12T10:00:00.000Z",
-    endsAt: "2026-11-16T18:00:00.000Z",
-    capacity: 256,
-    rules: null,
-    createdAt: "2026-11-01T00:00:00.000Z",
-  },
-  {
-    id: "valorant-spike-cup-2026",
-    name: "Valorant Campus Spike Cup",
-    slug: "valorant-campus-spike-cup",
-    description: "5v5 Tactical Shooter invitational across university departments with live stream production.",
-    status: "published",
-    mode: "hybrid",
-    venueName: "DTU Esports Lab & Online",
-    venueAddress: "DTU Computer Centre",
-    startsAt: "2026-11-18T12:00:00.000Z",
-    endsAt: "2026-11-20T20:00:00.000Z",
-    capacity: 128,
-    rules: null,
-    createdAt: "2026-11-02T00:00:00.000Z",
-  },
-];
-
   useEffect(() => {
     if (!initialEventId) {
       lastAppliedInitialEventIdRef.current = undefined;
@@ -385,7 +352,7 @@ const FALLBACK_DEFAULT_EVENTS: Event[] = [
     try {
       setLoading(true);
       const res = await api("/events");
-      if (res.events && res.events.length > 0) {
+      if (Array.isArray(res.events) && res.events.length > 0) {
         const typedEvents = res.events as Event[];
         setEventsList(typedEvents);
         const { nextEvent, nextAppliedInitialEventId } = resolveEventSelectionForInitialId({
@@ -399,15 +366,18 @@ const FALLBACK_DEFAULT_EVENTS: Event[] = [
           setSelectedEvent(nextEvent);
           return;
         }
-        if (!selectedEvent) setSelectedEvent(typedEvents[0]);
+        setSelectedEvent((prev) =>
+          prev ? typedEvents.find((e) => e.id === prev.id) ?? typedEvents[0] : typedEvents[0],
+        );
       } else {
-        setEventsList(FALLBACK_DEFAULT_EVENTS);
-        if (!selectedEvent) setSelectedEvent(FALLBACK_DEFAULT_EVENTS[0]);
+        setEventsList([]);
+        setSelectedEvent(null);
+        setEventTournaments([]);
       }
     } catch {
-      // Graceful offline fallback
-      setEventsList(FALLBACK_DEFAULT_EVENTS);
-      if (!selectedEvent) setSelectedEvent(FALLBACK_DEFAULT_EVENTS[0]);
+      setEventsList([]);
+      setSelectedEvent(null);
+      setEventTournaments([]);
     } finally {
       setLoading(false);
     }
@@ -416,33 +386,10 @@ const FALLBACK_DEFAULT_EVENTS: Event[] = [
   const loadEventDetails = async (eventId: string) => {
     try {
       const res = await api(`/events/${eventId}`);
-      if (res.tournaments && res.tournaments.length > 0) {
-        setEventTournaments(res.tournaments);
-        return;
-      }
+      setEventTournaments(Array.isArray(res.tournaments) ? res.tournaments : []);
     } catch {
-      // Graceful offline fallback
+      setEventTournaments([]);
     }
-    setEventTournaments([
-      {
-        id: "tourn-fc26",
-        name: "EA SPORTS FC 26 Championship",
-        game: "fc26",
-        format: "single_elimination",
-        entryType: "individual",
-        status: "in_progress",
-        capacity: 64,
-      },
-      {
-        id: "tourn-tekken7",
-        name: "Tekken 7 Campus Iron Fist",
-        game: "tekken7",
-        format: "double_elimination",
-        entryType: "individual",
-        status: "registration_open",
-        capacity: 32,
-      },
-    ]);
   };
 
   const loadUserTeams = async () => {
