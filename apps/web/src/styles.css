@@ -882,37 +882,43 @@ footer span:first-child,
 .modal-backdrop {
   position: fixed; inset: 0; z-index: 60;
   display: grid; place-items: center; padding: 16px;
-  background: rgba(4, 7, 12, 0.52) !important;
-  backdrop-filter: blur(12px) saturate(140%) !important;
-  -webkit-backdrop-filter: blur(12px) saturate(140%) !important;
+  background: rgba(5, 7, 12, 0.34) !important;
+  backdrop-filter: blur(22px) saturate(180%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(180%) !important;
   animation: onyx-modal-backdrop-enter var(--onyx-duration-fast) var(--onyx-ease-default) both;
 }
 [data-appearance="light"] .modal-backdrop {
-  background: rgba(15, 23, 42, 0.32) !important;
-  backdrop-filter: blur(12px) saturate(140%) !important;
-  -webkit-backdrop-filter: blur(12px) saturate(140%) !important;
+  background: rgba(15, 23, 42, 0.24) !important;
+  backdrop-filter: blur(22px) saturate(180%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(180%) !important;
 }
 .app-modal {
   width: min(100%, 520px); max-height: min(90vh, 780px); overflow: auto;
-  padding: 26px; border: 1px solid rgba(255, 255, 255, 0.16) !important;
-  border-radius: var(--onyx-radius-2xl) !important;
-  background: linear-gradient(165deg, rgba(16, 25, 38, 0.52) 0%, rgba(10, 16, 25, 0.38) 100%) !important;
+  padding: 26px; border: 1px solid rgba(255, 255, 255, 0.20) !important;
+  border-radius: 26px !important;
+  background: linear-gradient(
+    180deg,
+    rgba(0, 0, 0, 0.24) 0%,
+    rgba(16, 25, 36, 0.36) 55%,
+    rgba(255, 255, 255, 0.08) 100%
+  ) !important;
   color: var(--onyx-text-primary);
-  backdrop-filter: blur(24px) saturate(190%) !important;
-  -webkit-backdrop-filter: blur(24px) saturate(190%) !important;
-  box-shadow: 0 24px 64px -10px rgba(0, 0, 0, 0.70),
-              0 0 32px var(--theme-glow, rgba(255, 38, 63, 0.18)),
-              inset 0 1.5px 1.5px 0 rgba(255, 255, 255, 0.28),
-              inset 0 -1.5px 2px 0 rgba(0, 0, 0, 0.45) !important;
+  backdrop-filter: blur(28px) saturate(190%) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(190%) !important;
+  box-shadow:
+    0 28px 72px -12px rgba(0, 0, 0, 0.58),
+    inset 0 2px 6px rgba(0, 0, 0, 0.32),
+    inset 0 1px 1px rgba(0, 0, 0, 0.20),
+    inset 0 -1px 0.5px rgba(255, 255, 255, 0.18),
+    inset 0 -2px 10px color-mix(in srgb, var(--onyx-accent) 18%, transparent) !important;
   animation: onyx-modal-enter var(--onyx-duration-enter) var(--onyx-ease-spring) both;
 }
 [data-appearance="light"] .app-modal {
-  background: linear-gradient(165deg, rgba(255, 255, 255, 0.75) 0%, rgba(245, 248, 252, 0.62) 100%) !important;
+  background: linear-gradient(165deg, rgba(255, 255, 255, 0.78) 0%, rgba(244, 247, 252, 0.66) 100%) !important;
   border: 1px solid rgba(255, 255, 255, 0.90) !important;
-  box-shadow: 0 24px 64px -12px rgba(120, 135, 165, 0.22),
-              0 0 32px var(--theme-glow, rgba(255, 38, 63, 0.12)),
-              inset 0 2px 2px 0 rgba(255, 255, 255, 1),
-              inset 0 -2px 3px 0 rgba(140, 155, 185, 0.25) !important;
+  box-shadow: 0 24px 64px -12px rgba(120, 135, 165, 0.20),
+              inset 0 2px 5px rgba(15, 23, 42, 0.06),
+              inset 0 -1px 0.5px rgba(255, 255, 255, 0.95) !important;
 }
 .compact-modal { width: min(100%, 440px); }
 .modal-heading { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 20px; }
