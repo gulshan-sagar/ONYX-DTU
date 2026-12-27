@@ -555,6 +555,15 @@ export function canVerifyMatches(ctx: PermissionContext | string | null | undefi
 }
 
 /**
+ * QR Check In Desk & Current Check Ins Manager
+ * Strictly allowed: Owner, Admin, Volunteer ONLY.
+ */
+export function canAccessQrCheckIn(ctx: PermissionContext | string | null | undefined): boolean {
+  const role = getRole(ctx);
+  return role === "owner" || role === "admin" || role === "volunteer";
+}
+
+/**
  * Attendance & Player Check-ins
  * Allowed: Volunteer, Organiser, Admin, Owner.
  */
@@ -604,6 +613,8 @@ export function canAccessPage(
       return canManageStaff(ctx);
     case "Gaming stations":
       return canAccessGamingStations(ctx);
+    case "QR Check In":
+      return canAccessQrCheckIn(ctx);
     case "Calculators":
       return canAccessCalculators(ctx);
     case "Analytics":
@@ -648,6 +659,8 @@ export function getRequiredRoleDescription(page: string): string {
       return "Organisation Owners & Administrators";
     case "Gaming stations":
       return "Tournament Staff, Referees & Operations Volunteers";
+    case "QR Check In":
+      return "Organisation Owners, Administrators & Volunteers";
     case "Calculators":
       return "Tournament Organisers & Administrators";
     default:

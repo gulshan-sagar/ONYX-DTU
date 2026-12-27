@@ -47,6 +47,23 @@ export function AuthPage({
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const pendingQrTournament =
+    typeof window !== "undefined"
+      ? Boolean(
+          new URLSearchParams(window.location.search).get("joinTournament") ||
+            localStorage.getItem("onyx_pending_join_tournament"),
+        )
+      : false;
+  const getReturnUrl = () => {
+    if (typeof window === "undefined") return "";
+    const pendingId =
+      new URLSearchParams(window.location.search).get("joinTournament") ||
+      localStorage.getItem("onyx_pending_join_tournament");
+    if (pendingId) {
+      return `${window.location.origin}/?joinTournament=${encodeURIComponent(pendingId)}&checkin=1`;
+    }
+    return window.location.origin;
+  };
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -71,10 +88,10 @@ export function AuthPage({
           name: name.trim(),
           email: email.trim(),
           password,
-          callbackURL: window.location.origin,
+          callbackURL: getReturnUrl(),
         });
         if (result.error) throw new Error(result.error.message ?? "Unable to create your account.");
-        setMessage("Account created successfully! You can now sign in.");
+        setMessage("Account created successfully! Sign in below to continue to your tournament.");
         setMode("sign-in");
         setPassword("");
         setConfirmPassword("");
@@ -82,7 +99,7 @@ export function AuthPage({
         const result = await authClient.signIn.email({
           email: email.trim(),
           password,
-          callbackURL: window.location.origin,
+          callbackURL: getReturnUrl(),
         });
         if (result.error) throw new Error(result.error.message ?? "Unable to sign in.");
       } else if (mode === "forgot-password") {
@@ -118,7 +135,7 @@ export function AuthPage({
     try {
       const result = await authClient.signIn.social({
         provider: "google",
-        callbackURL: window.location.origin,
+        callbackURL: getReturnUrl(),
       });
       if (result.error) throw new Error(result.error.message ?? "Google sign-in could not be started.");
     } catch (submissionError) {
@@ -133,7 +150,7 @@ export function AuthPage({
     try {
       const result = await authClient.signIn.social({
         provider: "discord",
-        callbackURL: window.location.origin,
+        callbackURL: getReturnUrl(),
       });
       if (result.error) throw new Error(result.error.message ?? "Discord sign-in could not be started.");
     } catch (submissionError) {
@@ -190,6 +207,16 @@ export function AuthPage({
                   ? "Enter your account email and we'll send reset instructions."
                   : "Sign in to continue to your player workspace."}
           </p>
+
+          {pendingQrTournament && !isReset && !isForgot && (
+            <div
+              className="auth-message"
+              role="status"
+              style={{ marginBottom: "14px" }}
+            >
+              Tournament QR scanned — sign in or create your ONYX account to land straight on that tournament.
+            </div>
+          )}
 
           {message && <div className="auth-message" role="status">{message}</div>}
           {error && <div className="auth-error" role="alert">{error}</div>}

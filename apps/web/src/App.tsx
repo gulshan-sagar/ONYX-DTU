@@ -35,7 +35,7 @@ import { AvatarCropModal } from "./profile/AvatarCropModal";
 import { PlayerProfileModal } from "./profile/PlayerProfileModal";
 import { openPlayerProfile, type PublicPlayerProfile } from "./profile/playerProfileStore";
 import { GlobalSearch, type SearchPlayer } from "./components/GlobalSearch";
-import { OverviewQrCheckInCard } from "./components/OverviewQrCheckInCard";
+import { QrCheckInView } from "./operations/QrCheckInView";
 import { useAppearance } from "./design-system/AppearanceContext";
 import { DesignPlayground } from "./design-system/DesignPlayground";
 import { TermsOfServiceView } from "./legal/TermsOfServiceView";
@@ -51,6 +51,7 @@ import {
   canAccessBroadcast,
   canManageStaff,
   canAccessGamingStations,
+  canAccessQrCheckIn,
   canAccessAnalytics,
   canAccessCalculators,
   canVerifyMatches,
@@ -73,7 +74,7 @@ import {
   LoaderCircle, Award, Radio, Scan, Phone, Mail,
   AlertCircle, Sparkles, Palette, Volume2, VolumeX, Calculator,
   MessageSquare, Upload, Trash2, Sun, Moon, Laptop,
-  Scale
+  Scale, QrCode
 } from "lucide-react";
 
 type Health = "checking" | "online" | "offline";
@@ -87,6 +88,7 @@ type PageKey =
   | "Players"
   | "Matches"
   | "Gaming stations"
+  | "QR Check In"
   | "Calculators"
   | "Team & permissions"
   | "Analytics"
@@ -123,6 +125,8 @@ const HASH_MAP: Record<string, PageKey> = {
   "#matches": "Matches",
   "#stations": "Gaming stations",
   "#gaming-stations": "Gaming stations",
+  "#qr-check-in": "QR Check In",
+  "#qr-checkin": "QR Check In",
   "#calculators": "Calculators",
   "#game-calculators": "Calculators",
   "#team": "Team & permissions",
@@ -146,6 +150,7 @@ const PAGE_TO_HASH: Record<PageKey, string> = {
   Players: "#players",
   Matches: "#matches",
   "Gaming stations": "#stations",
+  "QR Check In": "#qr-check-in",
   Calculators: "#calculators",
   "Team & permissions": "#team",
   Analytics: "#analytics",
@@ -165,6 +170,7 @@ const PAGE_TITLES: Record<PageKey, string> = {
   Players: "ONYX DTU | Player Directory & Rosters",
   Matches: "ONYX DTU | Live Match Operations & Scoring",
   "Gaming stations": "ONYX DTU | Gaming Station Arena",
+  "QR Check In": "ONYX DTU | QR Check In & Attendance",
   Calculators: "ONYX DTU | Game Rules & Tournament Calculators",
   "Team & permissions": "ONYX DTU | Organization Roles & Team",
   Analytics: "ONYX DTU | Performance Analytics & Reports",
@@ -319,19 +325,15 @@ function App() {
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
   const [selectedTournamentId, setSelectedTournamentId] = useState<string | null>(null);
 
-  // Handle QR check-in / registration deep link (?joinTournament=<id>)
+  // Persist QR check-in / registration deep link (?joinTournament=<id>) across SignUp / SignIn / OAuth
   useEffect(() => {
     if (typeof window === "undefined") return;
     const params = new URLSearchParams(window.location.search);
     const joinId = params.get("joinTournament");
     if (!joinId) return;
-    setSelectedTournamentId(joinId);
-    setPage("Tournaments");
-    params.delete("joinTournament");
-    params.delete("checkin");
-    const nextSearch = params.toString();
-    const nextUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ""}${window.location.hash}`;
-    window.history.replaceState({}, "", nextUrl);
+    try {
+      localStorage.setItem("onyx_pending_join_tournament", joinId);
+    } catch {}
   }, []);
 
   const handleSelectEvent = (eventId: string, eventSlug?: string) => {
@@ -739,6 +741,9 @@ function App() {
     if (canAccessGamingStations(permissionContext)) {
       items.push({ label: "Gaming stations", icon: Gamepad2 });
     }
+    if (canAccessQrCheckIn(permissionContext)) {
+      items.push({ label: "QR Check In", icon: QrCode });
+    }
     if (canAccessCalculators(permissionContext)) {
       items.push({ label: "Calculators", icon: Calculator });
     }
@@ -768,6 +773,32 @@ function App() {
   const isAccessRestricted = useMemo(() => {
     return !canAccessPage(permissionContext, page);
   }, [page, permissionContext]);
+
+  // After Sign Up / Sign In / OAuth completes and org workspace is ready, redirect straight to the QR tournament
+  useEffect(() => {
+    if (!authSession || !currentOrgId || typeof window === "undefined") return;
+    let pendingId: string | null = null;
+    try {
+      pendingId = localStorage.getItem("onyx_pending_join_tournament");
+    } catch {
+      pendingId = null;
+    }
+    const params = new URLSearchParams(window.location.search);
+    const joinId = pendingId || params.get("joinTournament");
+    if (!joinId) return;
+    try {
+      localStorage.removeItem("onyx_pending_join_tournament");
+    } catch {}
+    setSelectedTournamentId(joinId);
+    setPage("Tournaments");
+    if (params.has("joinTournament") || params.has("checkin")) {
+      params.delete("joinTournament");
+      params.delete("checkin");
+      const nextSearch = params.toString();
+      const nextUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ""}${window.location.hash}`;
+      window.history.replaceState({}, "", nextUrl);
+    }
+  }, [authSession, currentOrgId]);
 
   if (typeof window !== "undefined" && window.location.search.includes("overlay=true")) {
     const params = new URLSearchParams(window.location.search);
@@ -1672,6 +1703,14 @@ function App() {
               currentUserName={currentUserName}
               userRole={effectiveRole}
               userEmail={authSession?.user?.email}
+            />
+          ) : page === "QR Check In" ? (
+            <QrCheckInView
+              organisationId={currentOrgId}
+              apiUrl={apiUrl}
+              userRole={effectiveRole}
+              onOpenTournament={(tId) => handleSelectTournament(tId)}
+              onNavigateMatches={() => navigate("Matches")}
             />
           ) : page === "Players" ? (
             <TeamsView
@@ -2917,18 +2956,6 @@ function OverviewPage({
           </>
         )}
       </section>
-
-      {/* REAL-TIME TOURNAMENT QR CODE GENERATOR & INSTANT CHECK-IN (Staff) */}
-      {!isParticipant && organisationId && (
-        <OverviewQrCheckInCard
-          organisationId={organisationId}
-          apiUrl={apiUrl}
-          onNavigateMatches={() => onNavigate("Matches")}
-          onOpenTournament={() => {
-            onNavigate("Tournaments");
-          }}
-        />
-      )}
 
       {/* 3. ROW 3 BENTO: FEATURED TOURNAMENT (Left) & ROLE-SPECIFIC QUICK ACTIONS (Right) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">

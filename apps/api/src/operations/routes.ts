@@ -294,29 +294,105 @@ routes.delete("/:organisationId/stations/:stationId", manageStations, async (c) 
 
 // ── Check-ins / Attendance ─────────────────────────────────────────────
 
-// Ground-level staff (including volunteers) view check-ins
+// Ground-level staff (including volunteers) view check-ins (optionally filtered by tournamentId)
 routes.get("/:organisationId/events/:eventId/check-ins", viewCheckIns, async (c) => {
   const orgId = c.get("organisation").id;
   const eventId = c.req.param("eventId");
   if (!isUuid(eventId)) return c.json({ error: "Invalid event UUID" }, 400);
 
+  const tournamentIdParam = c.req.query("tournamentId")?.trim() || "";
+  if (tournamentIdParam && !isUuid(tournamentIdParam)) {
+    return c.json({ error: "Invalid tournament UUID" }, 400);
+  }
+
+  const callerRole = c.get("organisationMembership")?.role;
+  const includeEmail = canViewParticipantEmail(callerRole);
+
+  const conditions = [eq(checkIns.organisationId, orgId), eq(checkIns.eventId, eventId)];
+  if (tournamentIdParam) {
+    conditions.push(eq(checkIns.tournamentId, tournamentIdParam));
+  }
+
   const list = await db
     .select({
       id: checkIns.id,
       userId: checkIns.userId,
+      tournamentId: checkIns.tournamentId,
+      registrationId: checkIns.registrationId,
       method: checkIns.method,
       checkedInAt: checkIns.checkedInAt,
       checkedInByUserId: checkIns.checkedInByUserId,
       notes: checkIns.notes,
       displayName: playerProfiles.displayName,
       gamerTag: playerProfiles.gamerTag,
+      userName: user.name,
+      userEmail: user.email,
+      tournamentName: tournaments.name,
+      entryType: tournamentRegistrations.entryType,
+      teamName: teams.name,
     })
     .from(checkIns)
     .leftJoin(playerProfiles, eq(checkIns.userId, playerProfiles.userId))
-    .where(and(eq(checkIns.organisationId, orgId), eq(checkIns.eventId, eventId)))
+    .leftJoin(user, eq(checkIns.userId, user.id))
+    .leftJoin(tournaments, eq(checkIns.tournamentId, tournaments.id))
+    .leftJoin(tournamentRegistrations, eq(checkIns.registrationId, tournamentRegistrations.id))
+    .leftJoin(teams, eq(tournamentRegistrations.teamId, teams.id))
+    .where(and(...conditions))
     .orderBy(desc(checkIns.checkedInAt));
 
-  return c.json({ checkIns: list });
+  return c.json({
+    checkIns: list.map((row) => ({
+      id: row.id,
+      userId: row.userId,
+      tournamentId: row.tournamentId,
+      tournamentName: row.tournamentName || null,
+      registrationId: row.registrationId,
+      entryType: row.entryType || null,
+      teamName: row.teamName || null,
+      method: row.method,
+      checkedInAt: row.checkedInAt,
+      checkedInByUserId: row.checkedInByUserId,
+      notes: row.notes,
+      displayName: row.displayName || row.userName || "Player",
+      gamerTag: row.gamerTag || null,
+      ...(includeEmail ? { email: row.userEmail || null } : {}),
+    })),
+  });
+});
+
+// STRICT RBAC: Only Owner, Admin, or Volunteer can remove a checked-in user from the list
+routes.delete("/:organisationId/events/:eventId/check-ins/:checkInId", viewCheckIns, async (c) => {
+  const callerRole = c.get("organisationMembership")?.role;
+  if (callerRole !== "owner" && callerRole !== "admin" && callerRole !== "volunteer") {
+    return c.json(
+      { error: "Only Organisation Owners, Administrators, and Volunteers can remove check-ins." },
+      403,
+    );
+  }
+
+  const orgId = c.get("organisation").id;
+  const eventId = c.req.param("eventId");
+  const checkInId = c.req.param("checkInId");
+  if (!isUuid(eventId) || !isUuid(checkInId)) {
+    return c.json({ error: "Invalid event or check-in UUID." }, 400);
+  }
+
+  const deleted = await db
+    .delete(checkIns)
+    .where(
+      and(
+        eq(checkIns.id, checkInId),
+        eq(checkIns.eventId, eventId),
+        eq(checkIns.organisationId, orgId),
+      ),
+    )
+    .returning({ id: checkIns.id });
+
+  if (!deleted.length) {
+    return c.json({ error: "Check-in record not found." }, 404);
+  }
+
+  return c.json({ success: true, removedId: checkInId });
 });
 
 // Ground-level staff (including volunteers) record check-in
