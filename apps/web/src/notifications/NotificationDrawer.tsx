@@ -228,11 +228,12 @@ export function NotificationDrawer({
             soundFX.playClick();
             setFilter("all");
           }}
-          className="px-2.5 py-1 rounded-lg text-xs font-medium transition"
+          className="px-3 py-1 rounded-full text-xs font-medium transition"
           style={{
-            backgroundColor: filter === "all" ? "rgba(255, 255, 255, 0.14)" : "transparent",
+            background: filter === "all" ? "linear-gradient(180deg, rgba(0,0,0,0.14) 0%, rgba(255,255,255,0.04) 60%, rgba(255,255,255,0.09) 100%)" : "transparent",
             color: filter === "all" ? "var(--onyx-accent)" : "var(--onyx-text-secondary)",
             border: filter === "all" ? "1px solid rgba(255, 255, 255, 0.20)" : "1px solid transparent",
+            boxShadow: filter === "all" ? "inset 0 2px 5px rgba(0,0,0,0.30), inset 0 -1px 0 rgba(255,255,255,0.18), inset 0 -2px 6px color-mix(in srgb, var(--onyx-accent) 18%, transparent)" : "none",
           }}
         >
           All ({notifications.length})
@@ -243,11 +244,12 @@ export function NotificationDrawer({
             soundFX.playClick();
             setFilter("unread");
           }}
-          className="px-2.5 py-1 rounded-lg text-xs font-medium transition"
+          className="px-3 py-1 rounded-full text-xs font-medium transition"
           style={{
-            backgroundColor: filter === "unread" ? "rgba(255, 255, 255, 0.14)" : "transparent",
+            background: filter === "unread" ? "linear-gradient(180deg, rgba(0,0,0,0.14) 0%, rgba(255,255,255,0.04) 60%, rgba(255,255,255,0.09) 100%)" : "transparent",
             color: filter === "unread" ? "var(--onyx-accent)" : "var(--onyx-text-secondary)",
             border: filter === "unread" ? "1px solid rgba(255, 255, 255, 0.20)" : "1px solid transparent",
+            boxShadow: filter === "unread" ? "inset 0 2px 5px rgba(0,0,0,0.30), inset 0 -1px 0 rgba(255,255,255,0.18), inset 0 -2px 6px color-mix(in srgb, var(--onyx-accent) 18%, transparent)" : "none",
           }}
         >
           Unread ({unreadCount})
@@ -255,7 +257,7 @@ export function NotificationDrawer({
       </div>
 
       {/* Notifications List */}
-      <div className="max-h-[360px] overflow-y-auto space-y-1.5 py-2 scrollbar-thin">
+      <div className="onyx-tactile-scroll max-h-[360px] overflow-y-auto space-y-1.5 py-2 pr-1">
         {displayed.length === 0 ? (
           <div className="notification-empty py-8 text-center space-y-2">
             {filter === "unread" ? (
@@ -294,12 +296,14 @@ export function NotificationDrawer({
                 } ${isClearingItem ? "notification-item-clearing" : ""}`}
                 style={{
                   background: n.read
-                    ? "rgba(255, 255, 255, 0.04)"
-                    : "linear-gradient(135deg, rgba(255, 38, 63, 0.14) 0%, rgba(255, 255, 255, 0.05) 100%)",
-                  borderColor: n.read ? "rgba(255, 255, 255, 0.10)" : "rgba(255, 38, 63, 0.35)",
-                  backdropFilter: "blur(10px)",
-                  WebkitBackdropFilter: "blur(10px)",
-                  boxShadow: n.read ? "none" : "0 2px 10px rgba(255, 38, 63, 0.15)",
+                    ? "linear-gradient(180deg, rgba(0, 0, 0, 0.14) 0%, rgba(255, 255, 255, 0.03) 100%)"
+                    : "linear-gradient(180deg, rgba(0, 0, 0, 0.12) 0%, color-mix(in srgb, var(--onyx-accent) 12%, transparent) 100%)",
+                  borderColor: n.read ? "rgba(255, 255, 255, 0.10)" : "color-mix(in srgb, var(--onyx-accent) 34%, rgba(255, 255, 255, 0.16))",
+                  backdropFilter: "blur(14px) saturate(180%)",
+                  WebkitBackdropFilter: "blur(14px) saturate(180%)",
+                  boxShadow: n.read
+                    ? "inset 0 1.5px 4px rgba(0, 0, 0, 0.24)"
+                    : "inset 0 1.5px 4px rgba(0, 0, 0, 0.24), inset 0 -2px 8px color-mix(in srgb, var(--onyx-accent) 18%, transparent)",
                 }}
               >
                 <div

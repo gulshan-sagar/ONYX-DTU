@@ -70,9 +70,9 @@ export function ThemeSelectorModal({ isOpen, onClose }: ThemeSelectorModalProps)
         <div
           className="p-3.5 rounded-2xl border mb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
           style={{
-            background: "linear-gradient(165deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.02) 100%)",
+            background: "linear-gradient(180deg, rgba(0, 0, 0, 0.16) 0%, rgba(255, 255, 255, 0.03) 65%, rgba(255, 255, 255, 0.06) 100%)",
             borderColor: "rgba(255, 255, 255, 0.12)",
-            boxShadow: "0 4px 16px rgba(0, 0, 0, 0.25), inset 0 1px 1px rgba(255, 255, 255, 0.15)",
+            boxShadow: "inset 0 2px 6px rgba(0, 0, 0, 0.30), inset 0 -1px 0.5px rgba(255, 255, 255, 0.14)",
             backdropFilter: "blur(12px)",
             WebkitBackdropFilter: "blur(12px)",
           }}
@@ -87,10 +87,11 @@ export function ThemeSelectorModal({ isOpen, onClose }: ThemeSelectorModalProps)
           </div>
 
           <div
-            className="flex items-center rounded-xl p-1 gap-1 border self-start sm:self-auto"
+            className="flex items-center rounded-full p-1 gap-1 border self-start sm:self-auto"
             style={{
-              backgroundColor: "rgba(255, 255, 255, 0.06)",
+              background: "linear-gradient(180deg, rgba(0, 0, 0, 0.22) 0%, rgba(255, 255, 255, 0.04) 100%)",
               borderColor: "rgba(255, 255, 255, 0.12)",
+              boxShadow: "inset 0 2px 5px rgba(0, 0, 0, 0.30)",
             }}
           >
             <button
@@ -99,11 +100,12 @@ export function ThemeSelectorModal({ isOpen, onClose }: ThemeSelectorModalProps)
                 soundFX.playClick();
                 setAppearance("light");
               }}
-              className="px-2.5 py-1 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition"
+              className="px-3 py-1 rounded-full text-xs font-semibold flex items-center gap-1.5 transition"
               style={{
-                backgroundColor: appearance === "light" ? "rgba(255, 255, 255, 0.16)" : "transparent",
+                background: appearance === "light" ? "linear-gradient(180deg, rgba(0,0,0,0.12) 0%, rgba(255,255,255,0.10) 100%)" : "transparent",
                 color: appearance === "light" ? "var(--onyx-accent)" : "var(--onyx-text-secondary)",
-                boxShadow: appearance === "light" ? "0 2px 8px rgba(0, 0, 0, 0.25)" : "none",
+                border: appearance === "light" ? "1px solid rgba(255,255,255,0.20)" : "1px solid transparent",
+                boxShadow: appearance === "light" ? "inset 0 2px 4px rgba(0,0,0,0.25), inset 0 -1px 0 rgba(255,255,255,0.18)" : "none",
               }}
             >
               <Sun className="w-3.5 h-3.5" />
@@ -115,11 +117,12 @@ export function ThemeSelectorModal({ isOpen, onClose }: ThemeSelectorModalProps)
                 soundFX.playClick();
                 setAppearance("dark");
               }}
-              className="px-2.5 py-1 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition"
+              className="px-3 py-1 rounded-full text-xs font-semibold flex items-center gap-1.5 transition"
               style={{
-                backgroundColor: appearance === "dark" ? "rgba(255, 255, 255, 0.16)" : "transparent",
+                background: appearance === "dark" ? "linear-gradient(180deg, rgba(0,0,0,0.12) 0%, rgba(255,255,255,0.10) 100%)" : "transparent",
                 color: appearance === "dark" ? "var(--onyx-accent)" : "var(--onyx-text-secondary)",
-                boxShadow: appearance === "dark" ? "0 2px 8px rgba(0, 0, 0, 0.25)" : "none",
+                border: appearance === "dark" ? "1px solid rgba(255,255,255,0.20)" : "1px solid transparent",
+                boxShadow: appearance === "dark" ? "inset 0 2px 4px rgba(0,0,0,0.25), inset 0 -1px 0 rgba(255,255,255,0.18)" : "none",
               }}
             >
               <Moon className="w-3.5 h-3.5" />
@@ -131,11 +134,12 @@ export function ThemeSelectorModal({ isOpen, onClose }: ThemeSelectorModalProps)
                 soundFX.playClick();
                 setAppearance("system");
               }}
-              className="px-2.5 py-1 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition"
+              className="px-3 py-1 rounded-full text-xs font-semibold flex items-center gap-1.5 transition"
               style={{
-                backgroundColor: appearance === "system" ? "rgba(255, 255, 255, 0.16)" : "transparent",
+                background: appearance === "system" ? "linear-gradient(180deg, rgba(0,0,0,0.12) 0%, rgba(255,255,255,0.10) 100%)" : "transparent",
                 color: appearance === "system" ? "var(--onyx-accent)" : "var(--onyx-text-secondary)",
-                boxShadow: appearance === "system" ? "0 2px 8px rgba(0, 0, 0, 0.25)" : "none",
+                border: appearance === "system" ? "1px solid rgba(255,255,255,0.20)" : "1px solid transparent",
+                boxShadow: appearance === "system" ? "inset 0 2px 4px rgba(0,0,0,0.25), inset 0 -1px 0 rgba(255,255,255,0.18)" : "none",
               }}
             >
               <Laptop className="w-3.5 h-3.5" />
@@ -148,9 +152,9 @@ export function ThemeSelectorModal({ isOpen, onClose }: ThemeSelectorModalProps)
         <div
           className="p-3.5 rounded-2xl border mb-5 flex items-center justify-between gap-3 shadow-inner"
           style={{
-            background: "linear-gradient(165deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.02) 100%)",
+            background: "linear-gradient(180deg, rgba(0, 0, 0, 0.16) 0%, rgba(255, 255, 255, 0.03) 65%, rgba(255, 255, 255, 0.06) 100%)",
             borderColor: "rgba(255, 255, 255, 0.12)",
-            boxShadow: "0 4px 16px rgba(0, 0, 0, 0.25), inset 0 1px 1px rgba(255, 255, 255, 0.15)",
+            boxShadow: "inset 0 2px 6px rgba(0, 0, 0, 0.30), inset 0 -1px 0.5px rgba(255, 255, 255, 0.14)",
             backdropFilter: "blur(12px)",
             WebkitBackdropFilter: "blur(12px)",
           }}
@@ -203,7 +207,7 @@ export function ThemeSelectorModal({ isOpen, onClose }: ThemeSelectorModalProps)
         </div>
 
         {/* Themes Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6 max-h-[45vh] overflow-y-auto pr-1">
+        <div className="onyx-tactile-scroll grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6 max-h-[45vh] overflow-y-auto pr-2">
           {(Object.keys(THEMES) as ThemeKey[]).map((key) => {
             const t = THEMES[key];
             const isSelected = currentTheme === key;
@@ -215,14 +219,14 @@ export function ThemeSelectorModal({ isOpen, onClose }: ThemeSelectorModalProps)
                 className="p-3.5 rounded-2xl text-left transition border flex flex-col justify-between relative group"
                 style={{
                   background: isSelected
-                    ? "linear-gradient(165deg, rgba(255, 38, 63, 0.20) 0%, rgba(255, 38, 63, 0.08) 100%)"
-                    : "linear-gradient(165deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.02) 100%)",
-                  borderColor: isSelected ? "var(--onyx-accent)" : "rgba(255, 255, 255, 0.12)",
+                    ? `linear-gradient(180deg, rgba(0, 0, 0, 0.14) 0%, color-mix(in srgb, ${t.primary} 14%, transparent) 100%)`
+                    : "linear-gradient(180deg, rgba(0, 0, 0, 0.14) 0%, rgba(255, 255, 255, 0.03) 65%, rgba(255, 255, 255, 0.06) 100%)",
+                  borderColor: isSelected ? `color-mix(in srgb, ${t.primary} 60%, rgba(255,255,255,0.2))` : "rgba(255, 255, 255, 0.12)",
                   boxShadow: isSelected
-                    ? `0 0 20px ${t.glow}, inset 0 1px 1px rgba(255, 255, 255, 0.25)`
-                    : "0 4px 12px rgba(0, 0, 0, 0.2), inset 0 1px 1px rgba(255, 255, 255, 0.12)",
-                  backdropFilter: "blur(12px)",
-                  WebkitBackdropFilter: "blur(12px)",
+                    ? `inset 0 2px 6px rgba(0, 0, 0, 0.28), inset 0 -2px 10px ${t.glow}, 0 0 18px ${t.glow}`
+                    : "inset 0 2px 5px rgba(0, 0, 0, 0.26), inset 0 -1px 0.5px rgba(255, 255, 255, 0.12)",
+                  backdropFilter: "blur(14px) saturate(180%)",
+                  WebkitBackdropFilter: "blur(14px) saturate(180%)",
                 }}
               >
                 <div>

@@ -170,7 +170,7 @@ export function ContactModal({
       <div
         className="onyx-modal-panel onyx-tactile-scroll w-full max-w-2xl max-h-[90vh] overflow-y-auto p-5 sm:p-7 space-y-6 rounded-3xl"
         style={{
-          background: "linear-gradient(165deg, rgba(16, 25, 38, 0.52) 0%, rgba(10, 16, 25, 0.38) 100%)",
+          background: "linear-gradient(165deg, rgba(14, 22, 34, 0.48) 0%, rgba(8, 13, 21, 0.38) 100%)",
           borderColor: "rgba(255, 255, 255, 0.16)",
           borderWidth: "1px",
           borderStyle: "solid",
@@ -262,7 +262,7 @@ export function ContactModal({
           <div
             className="p-4 rounded-2xl border flex flex-wrap items-center justify-between gap-3 shadow-md"
             style={{
-              background: "linear-gradient(165deg, rgba(198, 182, 144, 0.16) 0%, rgba(18, 26, 38, 0.55) 100%)",
+              background: "linear-gradient(180deg, rgba(0, 0, 0, 0.16) 0%, rgba(198, 182, 144, 0.12) 100%)",
               borderColor: "rgba(198, 182, 144, 0.42)",
               backdropFilter: "blur(24px) saturate(190%)",
               WebkitBackdropFilter: "blur(24px) saturate(190%)",
@@ -391,7 +391,7 @@ export function ContactModal({
         <div
           className="p-4 sm:p-5 rounded-2xl border flex flex-wrap items-center justify-between gap-3 shadow-md transition-all duration-300 hover:-translate-y-0.5"
           style={{
-            background: "linear-gradient(165deg, rgba(255, 38, 63, 0.14) 0%, rgba(16, 25, 38, 0.52) 100%)",
+            background: "linear-gradient(180deg, rgba(0, 0, 0, 0.16) 0%, rgba(255, 38, 63, 0.12) 100%)",
             borderColor: "rgba(255, 38, 63, 0.38)",
             backdropFilter: "blur(24px) saturate(190%)",
             WebkitBackdropFilter: "blur(24px) saturate(190%)",
@@ -454,7 +454,7 @@ export function ContactModal({
             onClick={() => soundFX.playClick()}
             className="p-4 rounded-2xl border transition-all duration-300 hover:-translate-y-1 hover:shadow-xl group flex items-center justify-between"
             style={{
-              background: "linear-gradient(165deg, rgba(16, 185, 129, 0.14) 0%, rgba(14, 22, 34, 0.52) 100%)",
+              background: "linear-gradient(180deg, rgba(0, 0, 0, 0.16) 0%, rgba(16, 185, 129, 0.12) 100%)",
               borderColor: "rgba(16, 185, 129, 0.38)",
               backdropFilter: "blur(24px) saturate(190%)",
               WebkitBackdropFilter: "blur(24px) saturate(190%)",
@@ -492,7 +492,7 @@ export function ContactModal({
             onClick={() => soundFX.playClick()}
             className="p-4 rounded-2xl border transition-all duration-300 hover:-translate-y-1 hover:shadow-xl group flex items-center justify-between"
             style={{
-              background: "linear-gradient(165deg, rgba(236, 72, 153, 0.14) 0%, rgba(14, 22, 34, 0.52) 100%)",
+              background: "linear-gradient(180deg, rgba(0, 0, 0, 0.16) 0%, rgba(236, 72, 153, 0.12) 100%)",
               borderColor: "rgba(236, 72, 153, 0.38)",
               backdropFilter: "blur(24px) saturate(190%)",
               WebkitBackdropFilter: "blur(24px) saturate(190%)",
@@ -895,7 +895,7 @@ export function ContactModal({
         <div
           className="p-4 sm:p-4.5 rounded-2xl border flex items-start gap-3.5 shadow-md"
           style={{
-            background: "linear-gradient(165deg, rgba(20, 30, 44, 0.52) 0%, rgba(12, 18, 28, 0.40) 100%)",
+            background: "linear-gradient(180deg, rgba(0, 0, 0, 0.16) 0%, rgba(255, 255, 255, 0.04) 100%)",
             borderColor: "rgba(255, 255, 255, 0.14)",
             backdropFilter: "blur(24px) saturate(190%)",
             WebkitBackdropFilter: "blur(24px) saturate(190%)",
@@ -928,7 +928,7 @@ export function ContactModal({
           onSubmit={handleSubmitInquiry}
           className="p-4 sm:p-5 rounded-2xl border space-y-4 shadow-md"
           style={{
-            background: "linear-gradient(165deg, rgba(20, 30, 44, 0.52) 0%, rgba(12, 18, 28, 0.40) 100%)",
+            background: "linear-gradient(180deg, rgba(0, 0, 0, 0.16) 0%, rgba(255, 255, 255, 0.04) 100%)",
             borderColor: "rgba(255, 255, 255, 0.14)",
             backdropFilter: "blur(24px) saturate(190%)",
             WebkitBackdropFilter: "blur(24px) saturate(190%)",

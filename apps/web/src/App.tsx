@@ -1751,9 +1751,9 @@ function App() {
             <div
               className="p-3.5 rounded-2xl border mb-4 flex flex-col gap-3"
               style={{
-                background: "linear-gradient(165deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.02) 100%)",
+                background: "linear-gradient(180deg, rgba(0, 0, 0, 0.16) 0%, rgba(255, 255, 255, 0.03) 65%, rgba(255, 255, 255, 0.06) 100%)",
                 borderColor: "rgba(255, 255, 255, 0.12)",
-                boxShadow: "0 4px 16px rgba(0, 0, 0, 0.25), inset 0 1px 1px rgba(255, 255, 255, 0.15)",
+                boxShadow: "inset 0 2px 6px rgba(0, 0, 0, 0.30), inset 0 -1px 0.5px rgba(255, 255, 255, 0.14)",
                 backdropFilter: "blur(12px)",
                 WebkitBackdropFilter: "blur(12px)",
               }}
@@ -1905,9 +1905,9 @@ function App() {
               <div
                 className="p-3.5 rounded-2xl border space-y-2"
                 style={{
-                  background: "linear-gradient(165deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.02) 100%)",
+                  background: "linear-gradient(180deg, rgba(0, 0, 0, 0.16) 0%, rgba(255, 255, 255, 0.03) 65%, rgba(255, 255, 255, 0.06) 100%)",
                   borderColor: "rgba(255, 255, 255, 0.12)",
-                  boxShadow: "0 4px 16px rgba(0, 0, 0, 0.25), inset 0 1px 1px rgba(255, 255, 255, 0.15)",
+                  boxShadow: "inset 0 2px 6px rgba(0, 0, 0, 0.30), inset 0 -1px 0.5px rgba(255, 255, 255, 0.14)",
                   backdropFilter: "blur(12px)",
                   WebkitBackdropFilter: "blur(12px)",
                 }}
@@ -1934,9 +1934,9 @@ function App() {
               <div
                 className="p-3.5 rounded-2xl border space-y-2"
                 style={{
-                  background: "linear-gradient(165deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.02) 100%)",
+                  background: "linear-gradient(180deg, rgba(0, 0, 0, 0.16) 0%, rgba(255, 255, 255, 0.03) 65%, rgba(255, 255, 255, 0.06) 100%)",
                   borderColor: "rgba(255, 255, 255, 0.12)",
-                  boxShadow: "0 4px 16px rgba(0, 0, 0, 0.25), inset 0 1px 1px rgba(255, 255, 255, 0.15)",
+                  boxShadow: "inset 0 2px 6px rgba(0, 0, 0, 0.30), inset 0 -1px 0.5px rgba(255, 255, 255, 0.14)",
                   backdropFilter: "blur(12px)",
                   WebkitBackdropFilter: "blur(12px)",
                 }}
