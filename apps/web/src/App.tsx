@@ -171,6 +171,19 @@ const PAGE_TITLES: Record<PageKey, string> = {
 
 const apiUrl = import.meta.env.VITE_API_URL ?? "http://localhost:8787";
 
+export type WorkspaceLoadState = "loading" | "error" | "empty" | "ready";
+
+export function resolveWorkspaceLoadState(input: {
+  meLoading: boolean;
+  meLoadError: string | null;
+  hasMemberships: boolean;
+}): WorkspaceLoadState {
+  if (input.meLoading) return "loading";
+  if (input.meLoadError) return "error";
+  if (!input.hasMemberships) return "empty";
+  return "ready";
+}
+
 export function unwrapTournamentsPayload<T = any>(data: unknown): T[] {
   if (Array.isArray(data)) return data as T[];
   if (
@@ -322,6 +335,9 @@ function App() {
 
   const [modal, setModal] = useState<"profile" | "help" | null>(null);
   const [me, setMe] = useState<MeResponse | null>(null);
+  const [meLoading, setMeLoading] = useState(false);
+  const [meLoadError, setMeLoadError] = useState<string | null>(null);
+  const [meReloadNonce, setMeReloadNonce] = useState(0);
   const [profileName, setProfileName] = useState("");
   const [gamerTag, setGamerTag] = useState("");
   const [bio, setBio] = useState("");
@@ -537,19 +553,38 @@ function App() {
   }, []);
 
   useEffect(() => {
-    if (!authSession) { setMe(null); return; }
+    if (!authSession) {
+      setMe(null);
+      setMeLoading(false);
+      setMeLoadError(null);
+      return;
+    }
+    let cancelled = false;
+    setMeLoading(true);
+    setMeLoadError(null);
     fetch(`${apiUrl}/api/me`, { credentials: "include" })
       .then(async r => { if (!r.ok) throw new Error("Could not load account details."); return r.json() as Promise<MeResponse>; })
       .then(data => {
+        if (cancelled) return;
         setMe(data);
+        setMeLoading(false);
+        setMeLoadError(null);
         setProfileName(data.profile?.displayName ?? data.user.name);
         setGamerTag(data.profile?.gamerTag ?? "");
         setBio(data.profile?.bio ?? "");
         setAvatarUrl(data.profile?.avatarUrl ?? null);
         if (data.profile?.avatarUrl) localStorage.setItem("onyx_current_avatar", data.profile.avatarUrl);
       })
-      .catch(() => setToast({ text: "Session active, but account details could not be loaded.", type: "error" }));
-  }, [authSession?.user.id]);
+      .catch((err) => {
+        if (cancelled) return;
+        setMeLoading(false);
+        setMeLoadError(err instanceof Error ? err.message : "Could not load account details.");
+        setToast({ text: "Session active, but account details could not be loaded.", type: "error" });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [authSession?.user.id, meReloadNonce]);
 
   useEffect(() => {
     if (!toast) return;
@@ -774,6 +809,8 @@ function App() {
       setSelectedOrgId("");
       setAvatarUrl(null);
       setMe(null);
+      setMeLoading(false);
+      setMeLoadError(null);
       setProfileMenuOpen(false);
     }
   }
@@ -1225,42 +1262,78 @@ function App() {
         {/* MAIN ROUTE CONTENT */}
         <div key={page} className="onyx-page-content onyx-page-transition">
           {!currentOrgId && page !== "Calculators" && page !== "Playground" ? (
-            me === null ? (
-              <section className="onyx-card p-8 flex items-center justify-center gap-3 text-sm text-[var(--onyx-text-secondary)]">
-                <LoaderCircle className="auth-spinner" size={18} />
-                <span>Loading your organisation workspace...</span>
-              </section>
-            ) : (
-              <section className="onyx-card p-8 max-w-xl mx-auto my-8 text-center space-y-4">
-                <div className="w-12 h-12 rounded-2xl mx-auto flex items-center justify-center bg-[var(--onyx-accent-bg)] text-[var(--onyx-accent)] border border-[var(--theme-border)]">
-                  <Users size={22} />
-                </div>
-                <div className="space-y-2">
-                  <h2 className="text-lg font-bold text-[var(--onyx-text-primary)]">
-                    No organisation assigned yet — ask an organiser to add you.
-                  </h2>
-                  <p className="text-xs text-[var(--onyx-text-secondary)] leading-relaxed">
-                    Your account is active, but you are not currently a member of any esports organisation. Once an organiser adds your account, your events, tournaments, and matches will appear here.
-                  </p>
-                </div>
-                <div className="flex items-center justify-center gap-3 pt-2">
-                  <button
-                    type="button"
-                    className="onyx-btn-secondary px-4 py-2 text-xs font-semibold"
-                    onClick={() => setModal("profile")}
-                  >
-                    Edit Profile
-                  </button>
-                  <button
-                    type="button"
-                    className="onyx-btn-secondary px-4 py-2 text-xs font-semibold"
-                    onClick={() => setModal("help")}
-                  >
-                    Contact Directorate
-                  </button>
-                </div>
-              </section>
-            )
+            (() => {
+              const workspaceLoadState = resolveWorkspaceLoadState({
+                meLoading: meLoading || (me === null && !meLoadError),
+                meLoadError,
+                hasMemberships: Boolean(currentOrgId),
+              });
+              if (workspaceLoadState === "loading") {
+                return (
+                  <section className="onyx-card p-8 flex items-center justify-center gap-3 text-sm text-[var(--onyx-text-secondary)]">
+                    <LoaderCircle className="auth-spinner" size={18} />
+                    <span>Loading your organisation workspace...</span>
+                  </section>
+                );
+              }
+              if (workspaceLoadState === "error") {
+                return (
+                  <section className="onyx-card p-8 max-w-xl mx-auto my-8 text-center space-y-4">
+                    <div className="w-12 h-12 rounded-2xl mx-auto flex items-center justify-center bg-red-500/10 text-[var(--onyx-error)] border border-red-500/20">
+                      <AlertCircle size={22} />
+                    </div>
+                    <div className="space-y-2">
+                      <h2 className="text-lg font-bold text-[var(--onyx-text-primary)]">
+                        Could not load your organisation workspace
+                      </h2>
+                      <p className="text-xs text-[var(--onyx-text-secondary)] leading-relaxed">
+                        {meLoadError || "We could not retrieve your account and organisation memberships."}
+                      </p>
+                    </div>
+                    <div className="flex items-center justify-center gap-3 pt-2">
+                      <button
+                        type="button"
+                        className="onyx-btn-primary px-4 py-2 text-xs font-semibold"
+                        onClick={() => setMeReloadNonce((n) => n + 1)}
+                      >
+                        Retry
+                      </button>
+                    </div>
+                  </section>
+                );
+              }
+              return (
+                <section className="onyx-card p-8 max-w-xl mx-auto my-8 text-center space-y-4">
+                  <div className="w-12 h-12 rounded-2xl mx-auto flex items-center justify-center bg-[var(--onyx-accent-bg)] text-[var(--onyx-accent)] border border-[var(--theme-border)]">
+                    <Users size={22} />
+                  </div>
+                  <div className="space-y-2">
+                    <h2 className="text-lg font-bold text-[var(--onyx-text-primary)]">
+                      No organisation assigned yet — ask an organiser to add you.
+                    </h2>
+                    <p className="text-xs text-[var(--onyx-text-secondary)] leading-relaxed">
+                      Your account is active, but you are not currently a member of any esports organisation. Once an organiser adds your account, your events, tournaments, and matches will appear here.
+                    </p>
+                  </div>
+                  <div className="flex items-center justify-center gap-3 pt-2">
+                    <button
+                      type="button"
+                      className="onyx-btn-secondary px-4 py-2 text-xs font-semibold"
+                      onClick={() => setModal("profile")}
+                    >
+                      Edit Profile
+                    </button>
+                    <button
+                      type="button"
+                      className="onyx-btn-secondary px-4 py-2 text-xs font-semibold"
+                      onClick={() => setModal("help")}
+                    >
+                      Contact Directorate
+                    </button>
+                  </div>
+                </section>
+              );
+            })()
           ) : isAccessRestricted ? (
             <AccessDeniedView
               pageName={page}

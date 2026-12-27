@@ -172,31 +172,38 @@ export const auth = betterAuth({
               target: playerProfiles.userId,
             });
 
-          const activeOrgs = await db
-            .select({ id: organisations.id })
-            .from(organisations)
-            .where(eq(organisations.status, "active"));
+          try {
+            const activeOrgs = await db
+              .select({ id: organisations.id })
+              .from(organisations)
+              .where(eq(organisations.status, "active"));
 
-          const defaultOrgId = selectDefaultOrganisationId(
-            activeOrgs,
-            process.env.DEFAULT_ORGANISATION_ID,
-          );
+            const defaultOrgId = selectDefaultOrganisationId(
+              activeOrgs,
+              process.env.DEFAULT_ORGANISATION_ID,
+            );
 
-          if (defaultOrgId) {
-            await db
-              .insert(organisationMemberships)
-              .values({
-                organisationId: defaultOrgId,
-                userId: newUser.id,
-                role: "participant",
-                permissions: [],
-              })
-              .onConflictDoNothing({
-                target: [
-                  organisationMemberships.organisationId,
-                  organisationMemberships.userId,
-                ],
-              });
+            if (defaultOrgId) {
+              await db
+                .insert(organisationMemberships)
+                .values({
+                  organisationId: defaultOrgId,
+                  userId: newUser.id,
+                  role: "participant",
+                  permissions: [],
+                })
+                .onConflictDoNothing({
+                  target: [
+                    organisationMemberships.organisationId,
+                    organisationMemberships.userId,
+                  ],
+                });
+            }
+          } catch (error) {
+            console.error("[AUTH] Failed to assign default organisation membership during signup:", {
+              userId: newUser.id,
+              message: error instanceof Error ? error.message : String(error),
+            });
           }
         },
       },

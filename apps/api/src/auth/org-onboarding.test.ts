@@ -1,7 +1,10 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { resolve, join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
-import { selectDefaultOrganisationId } from "./org-onboarding.js";
+import {
+  ensureDefaultOrganisationMembership,
+  selectDefaultOrganisationId,
+} from "./org-onboarding.js";
 
 const LEGACY_HARDCODED_ORG_UUID = "483ccec2-efca-442f-a534-4f0bed1587b9";
 
@@ -161,5 +164,122 @@ describe("ensureDefaultNotifications without organisation membership", () => {
       selectMock.mockRestore();
       insertMock.mockRestore();
     }
+  });
+});
+
+describe("ensureDefaultOrganisationMembership & resilient signup repair", () => {
+  it("skips when user already has a membership", async () => {
+    const { db } = await import("@onyx/db");
+    const selectMock = vi
+      .spyOn(db, "select")
+      .mockImplementationOnce(() => ({
+        from: () => ({
+          where: () => ({
+            limit: async () => [{ id: "existing-mem-1" }],
+          }),
+        }),
+      }) as never);
+    const insertMock = vi.spyOn(db, "insert");
+
+    try {
+      const result = await ensureDefaultOrganisationMembership("user-with-org");
+      expect(result).toBeNull();
+      expect(selectMock).toHaveBeenCalledTimes(1);
+      expect(insertMock).not.toHaveBeenCalled();
+    } finally {
+      selectMock.mockRestore();
+      insertMock.mockRestore();
+    }
+  });
+
+  it("skips insert when selectDefaultOrganisationId returns null (multiple orgs, no default)", async () => {
+    const { db } = await import("@onyx/db");
+    const selectMock = vi
+      .spyOn(db, "select")
+      .mockImplementationOnce(() => ({
+        from: () => ({
+          where: () => ({
+            limit: async () => [],
+          }),
+        }),
+      }) as never)
+      .mockImplementationOnce(() => ({
+        from: () => ({
+          where: async () => [
+            { id: "11111111-1111-4111-8111-111111111111" },
+            { id: "22222222-2222-4222-8222-222222222222" },
+          ],
+        }),
+      }) as never);
+    const insertMock = vi.spyOn(db, "insert");
+
+    try {
+      const result = await ensureDefaultOrganisationMembership("user-multi-org", undefined);
+      expect(result).toBeNull();
+      expect(selectMock).toHaveBeenCalledTimes(2);
+      expect(insertMock).not.toHaveBeenCalled();
+    } finally {
+      selectMock.mockRestore();
+      insertMock.mockRestore();
+    }
+  });
+
+  it("inserts default membership with onConflictDoNothing when user has 0 memberships and is idempotent on repeat calls", async () => {
+    const { db } = await import("@onyx/db");
+    const membershipsInDb: Array<Record<string, unknown>> = [];
+
+    const selectMock = vi.spyOn(db, "select").mockImplementation((() => ({
+      from: (tbl: unknown) => ({
+        where: () => {
+          // First table queried is organisationMemberships (with .limit(1)), second is organisations (no .limit)
+          if (membershipsInDb.length > 0) {
+            return {
+              limit: async () => [{ id: "mem-1" }],
+            };
+          }
+          return Object.assign(
+            Promise.resolve([{ id: "11111111-1111-4111-8111-111111111111" }]),
+            {
+              limit: async () => [],
+            },
+          );
+        },
+      }),
+    })) as never);
+
+    const onConflictDoNothing = vi.fn(async () => []);
+    const insertMock = vi.spyOn(db, "insert").mockImplementation((() => ({
+      values: (val: Record<string, unknown>) => {
+        membershipsInDb.push(val);
+        return { onConflictDoNothing };
+      },
+    })) as never);
+
+    try {
+      const first = await ensureDefaultOrganisationMembership("user-new");
+      expect(first).toBe("11111111-1111-4111-8111-111111111111");
+      expect(insertMock).toHaveBeenCalledTimes(1);
+      expect(onConflictDoNothing).toHaveBeenCalledTimes(1);
+
+      const second = await ensureDefaultOrganisationMembership("user-new");
+      expect(second).toBeNull();
+      expect(insertMock).toHaveBeenCalledTimes(1);
+    } finally {
+      selectMock.mockRestore();
+      insertMock.mockRestore();
+    }
+  });
+
+  it("wraps signup after-hook default membership insert in try/catch and invokes lazy repair in GET /api/me", () => {
+    const authIndexSrc = readFileSync(
+      resolve(import.meta.dirname, "./index.ts"),
+      "utf8",
+    );
+    const authRoutesSrc = readFileSync(
+      resolve(import.meta.dirname, "./routes.ts"),
+      "utf8",
+    );
+    expect(authIndexSrc).toMatch(/try\s*\{[\s\S]*organisationMemberships[\s\S]*\}\s*catch/);
+    expect(authRoutesSrc).toContain("ensureDefaultOrganisationMembership");
   });
 });

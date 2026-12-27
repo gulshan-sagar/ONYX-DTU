@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import {
   formatFeaturedTournamentStatus,
+  resolveWorkspaceLoadState,
   unwrapTournamentsPayload,
 } from "./App";
 import { resolveEffectiveTeamsTab } from "./teams/TeamsView";
@@ -262,5 +263,33 @@ describe("Task 6 wiring & regression contracts", () => {
     expect(src).toContain("getSearchPlayerKey(");
     expect(src).not.toContain("key={`p-${item.userId}`}");
     expect(src).not.toContain("data.userId === item.userId");
+  });
+
+  it("resolveWorkspaceLoadState separates loading, error, empty, and ready states without infinite spinner", () => {
+    expect(
+      resolveWorkspaceLoadState({ meLoading: true, meLoadError: null, hasMemberships: false }),
+    ).toBe("loading");
+    expect(
+      resolveWorkspaceLoadState({ meLoading: true, meLoadError: "Old error", hasMemberships: false }),
+    ).toBe("loading");
+    expect(
+      resolveWorkspaceLoadState({
+        meLoading: false,
+        meLoadError: "Could not load account details.",
+        hasMemberships: false,
+      }),
+    ).toBe("error");
+    expect(
+      resolveWorkspaceLoadState({ meLoading: false, meLoadError: null, hasMemberships: false }),
+    ).toBe("empty");
+    expect(
+      resolveWorkspaceLoadState({ meLoading: false, meLoadError: null, hasMemberships: true }),
+    ).toBe("ready");
+
+    const appSrc = readFileSync(appPath, "utf-8");
+    expect(appSrc).toContain("meLoading");
+    expect(appSrc).toContain("meLoadError");
+    expect(appSrc).toContain("resolveWorkspaceLoadState(");
+    expect(appSrc).toContain("Retry");
   });
 });

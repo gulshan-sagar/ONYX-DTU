@@ -346,6 +346,91 @@ describe("notificationsStore runtime isolation & SSE cleanup", () => {
     expect(getNotifications()).toEqual([]);
   });
 
+  it("discards stale fetchNotifications responses after switching users or signing out", async () => {
+    const now = "2026-12-26T10:00:00.000Z";
+    let resolveUserAFetch!: (res: Response) => void;
+    let resolveUserCFetch!: (res: Response) => void;
+
+    globalThis.fetch = vi.fn((url: string | URL | Request) => {
+      const urlStr = String(url);
+      if (urlStr.includes("organisationId=org-a")) {
+        return new Promise<Response>((resolve) => {
+          resolveUserAFetch = resolve;
+        });
+      }
+      return new Promise<Response>((resolve) => {
+        resolveUserCFetch = resolve;
+      });
+    }) as typeof fetch;
+
+    setNotificationConfig("http://localhost:8787", "org-a", "user-a");
+    const pendingUserA = fetchNotifications("http://localhost:8787", "org-a", "all");
+
+    // Switch to user-b before user-a's fetch resolves
+    setNotificationConfig("http://localhost:8787", "org-b", "user-b");
+    const dispatchMock = (globalThis as unknown as { window: { dispatchEvent: ReturnType<typeof vi.fn> } }).window
+      .dispatchEvent;
+    dispatchMock.mockClear();
+
+    resolveUserAFetch(
+      new Response(
+        JSON.stringify({
+          notifications: [
+            {
+              id: "ua-secret-1",
+              organisationId: "org-a",
+              userId: "user-a",
+              type: "system",
+              title: "User A Private",
+              message: "Should never leak to user B",
+              read: false,
+              createdAt: now,
+            },
+          ],
+        }),
+        { status: 200 },
+      ),
+    );
+
+    const resolvedAfterSwitch = await pendingUserA;
+    expect(resolvedAfterSwitch).toEqual([]);
+    expect(getNotifications()).toEqual([]);
+    expect(storeMap.get("onyx_notifications_cache_v2:user-b")).toBeUndefined();
+    expect(dispatchMock).not.toHaveBeenCalled();
+
+    // Sign-out before pending fetch resolves must also discard the response
+    setNotificationConfig("http://localhost:8787", "org-c", "user-c");
+    const pendingUserC = fetchNotifications("http://localhost:8787", "org-c", "all");
+    setNotificationConfig("http://localhost:8787", undefined, undefined);
+    dispatchMock.mockClear();
+
+    resolveUserCFetch(
+      new Response(
+        JSON.stringify({
+          notifications: [
+            {
+              id: "uc-secret-1",
+              organisationId: "org-c",
+              userId: "user-c",
+              type: "system",
+              title: "User C Private",
+              message: "Should never persist after sign-out",
+              read: false,
+              createdAt: now,
+            },
+          ],
+        }),
+        { status: 200 },
+      ),
+    );
+
+    const resolvedAfterSignOut = await pendingUserC;
+    expect(resolvedAfterSignOut).toEqual([]);
+    expect(getNotifications()).toEqual([]);
+    expect(storeMap.has("onyx_notifications_cache_v2:user-c")).toBe(false);
+    expect(dispatchMock).not.toHaveBeenCalled();
+  });
+
   it("does not stack visibilitychange or SSE onerror listeners across reconnects", () => {
     vi.useFakeTimers();
 

@@ -18,6 +18,8 @@ const mocks = vi.hoisted(() => {
     dbSelectQueue: [] as unknown[][],
     txSelectQueue: [] as unknown[][],
     updatedRows: [] as unknown[],
+    deletedRows: [] as unknown[],
+    txUpdateError: null as unknown,
   };
 
   const organisationsTable = { __table: "organisations", id: "organisations.id" };
@@ -48,6 +50,7 @@ const mocks = vi.hoisted(() => {
     chain.leftJoin = vi.fn(() => chain);
     chain.where = vi.fn(() => chain);
     chain.orderBy = vi.fn(() => chain);
+    chain.for = vi.fn(() => chain);
     chain.limit = vi.fn(async () => {
       if (resolvedRows !== null) return resolvedRows;
       return queue.shift() ?? [];
@@ -83,15 +86,28 @@ const mocks = vi.hoisted(() => {
   });
 
   const dbDelete = vi.fn(() => {
-    const where = vi.fn(async () => undefined);
-    return { where };
+    const returning = vi.fn(async () => state.deletedRows);
+    const where = vi.fn(() => ({ returning }));
+    return { where, returning };
   });
 
   const tx = {
     execute: vi.fn(async () => undefined),
     select: vi.fn(() => makeSelectChain(state.txSelectQueue)),
     update: vi.fn(() => {
-      const where = vi.fn(async () => undefined);
+      const returning = vi.fn(async () => {
+        if (state.txUpdateError) throw state.txUpdateError;
+        return state.updatedRows;
+      });
+      const where = vi.fn(() => ({
+        returning,
+        then(onFulfilled: (v: unknown) => unknown, onRejected?: (e: unknown) => unknown) {
+          if (state.txUpdateError) {
+            return Promise.reject(state.txUpdateError).then(onFulfilled, onRejected);
+          }
+          return Promise.resolve(undefined).then(onFulfilled, onRejected);
+        },
+      }));
       const set = vi.fn(() => ({ where }));
       return { set, where };
     }),
@@ -228,6 +244,8 @@ describe("Tournament CRUD, open-registration, and RBAC alignment", () => {
     mocks.state.dbSelectQueue = [];
     mocks.state.txSelectQueue = [];
     mocks.state.updatedRows = [];
+    mocks.state.deletedRows = [{ id: TOURNAMENT_ID }];
+    mocks.state.txUpdateError = null;
     mocks.getSession.mockResolvedValue({ user: { id: "user-1" } });
   });
 
@@ -293,7 +311,7 @@ describe("Tournament CRUD, open-registration, and RBAC alignment", () => {
     });
 
     it("validates name, capacity, team sizes, and registration dates", async () => {
-      mocks.state.dbSelectQueue.push([makeTournament()]);
+      mocks.state.txSelectQueue.push([makeTournament()]);
       const badName = await tournamentRoutes.request(`/${ORG_ID}/tournaments/${TOURNAMENT_ID}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
@@ -301,7 +319,7 @@ describe("Tournament CRUD, open-registration, and RBAC alignment", () => {
       });
       expect(badName.status).toBe(400);
 
-      mocks.state.dbSelectQueue.push([makeTournament()]);
+      mocks.state.txSelectQueue.push([makeTournament()]);
       const badCapacity = await tournamentRoutes.request(`/${ORG_ID}/tournaments/${TOURNAMENT_ID}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
@@ -309,7 +327,7 @@ describe("Tournament CRUD, open-registration, and RBAC alignment", () => {
       });
       expect(badCapacity.status).toBe(400);
 
-      mocks.state.dbSelectQueue.push([makeTournament({ entryType: "team", minTeamSize: 2, maxTeamSize: 5 })]);
+      mocks.state.txSelectQueue.push([makeTournament({ entryType: "team", minTeamSize: 2, maxTeamSize: 5 })]);
       const badTeamSize = await tournamentRoutes.request(`/${ORG_ID}/tournaments/${TOURNAMENT_ID}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
@@ -317,7 +335,7 @@ describe("Tournament CRUD, open-registration, and RBAC alignment", () => {
       });
       expect(badTeamSize.status).toBe(400);
 
-      mocks.state.dbSelectQueue.push([makeTournament()]);
+      mocks.state.txSelectQueue.push([makeTournament()]);
       const badDates = await tournamentRoutes.request(`/${ORG_ID}/tournaments/${TOURNAMENT_ID}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
@@ -331,8 +349,8 @@ describe("Tournament CRUD, open-registration, and RBAC alignment", () => {
 
     it("locks format, game, and entryType with 409 once registrations or fixtures exist", async () => {
       // Registrations exist
-      mocks.state.dbSelectQueue.push([makeTournament({ format: "single_elimination" })]);
-      mocks.state.dbSelectQueue.push([{ id: REG1_ID }]);
+      mocks.state.txSelectQueue.push([makeTournament({ format: "single_elimination" })]);
+      mocks.state.txSelectQueue.push([{ id: REG1_ID }]);
       const lockedByReg = await tournamentRoutes.request(`/${ORG_ID}/tournaments/${TOURNAMENT_ID}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
@@ -341,9 +359,9 @@ describe("Tournament CRUD, open-registration, and RBAC alignment", () => {
       expect(lockedByReg.status).toBe(409);
 
       // No registrations, but fixtures exist
-      mocks.state.dbSelectQueue.push([makeTournament({ game: "tekken7" })]);
-      mocks.state.dbSelectQueue.push([]);
-      mocks.state.dbSelectQueue.push([{ id: "round-1" }]);
+      mocks.state.txSelectQueue.push([makeTournament({ game: "tekken7" })]);
+      mocks.state.txSelectQueue.push([]);
+      mocks.state.txSelectQueue.push([{ id: "round-1" }]);
       const lockedByFixtures = await tournamentRoutes.request(`/${ORG_ID}/tournaments/${TOURNAMENT_ID}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
@@ -352,10 +370,10 @@ describe("Tournament CRUD, open-registration, and RBAC alignment", () => {
       expect(lockedByFixtures.status).toBe(409);
     });
 
-    it("updates allowed fields when valid", async () => {
+    it("updates allowed fields inside a locked transaction when valid", async () => {
       const existing = makeTournament({ status: "registration_open" });
       const updated = { ...existing, name: "Tekken 7 Pro Cup", capacity: 32 };
-      mocks.state.dbSelectQueue.push([existing]);
+      mocks.state.txSelectQueue.push([existing]);
       mocks.state.updatedRows = [updated];
 
       const res = await tournamentRoutes.request(`/${ORG_ID}/tournaments/${TOURNAMENT_ID}`, {
@@ -364,9 +382,41 @@ describe("Tournament CRUD, open-registration, and RBAC alignment", () => {
         body: JSON.stringify({ name: "Tekken 7 Pro Cup", capacity: 32 }),
       });
       expect(res.status).toBe(200);
+      expect(mocks.transaction).toHaveBeenCalledTimes(1);
+      const selectChain = mocks.tx.select.mock.results[0]?.value as { for?: ReturnType<typeof vi.fn> };
+      expect(selectChain.for).toHaveBeenCalledWith("update");
       const body = (await res.json()) as { tournament: { name: string; capacity: number } };
       expect(body.tournament.name).toBe("Tekken 7 Pro Cup");
       expect(body.tournament.capacity).toBe(32);
+    });
+
+    it("validates partial registrationClosesAt against the locked row's registrationOpensAt", async () => {
+      const existing = makeTournament({
+        registrationOpensAt: new Date("2026-05-10T10:00:00.000Z"),
+        registrationClosesAt: new Date("2026-05-20T10:00:00.000Z"),
+      });
+      mocks.state.txSelectQueue.push([existing]);
+
+      const res = await tournamentRoutes.request(`/${ORG_ID}/tournaments/${TOURNAMENT_ID}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ registrationClosesAt: "2026-05-09T10:00:00.000Z" }),
+      });
+      expect(res.status).toBe(400);
+      expect(mocks.transaction).toHaveBeenCalledTimes(1);
+      expect(mocks.tx.update).not.toHaveBeenCalled();
+    });
+
+    it("returns 409 when PATCH hits a unique slug violation (23505) inside the transaction", async () => {
+      mocks.state.txSelectQueue.push([makeTournament()]);
+      mocks.state.txUpdateError = { code: "23505" };
+
+      const res = await tournamentRoutes.request(`/${ORG_ID}/tournaments/${TOURNAMENT_ID}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ slug: "duplicate-slug" }),
+      });
+      expect(res.status).toBe(409);
     });
   });
 
@@ -398,6 +448,17 @@ describe("Tournament CRUD, open-registration, and RBAC alignment", () => {
       });
       expect(res.status).toBe(409);
       expect(mocks.dbDelete).not.toHaveBeenCalled();
+    });
+
+    it("returns 409 when tournament transitions out of draft concurrently before DELETE executes (TOCTOU)", async () => {
+      mocks.state.dbSelectQueue.push([makeTournament({ status: "draft" })]);
+      mocks.state.deletedRows = [];
+
+      const res = await tournamentRoutes.request(`/${ORG_ID}/tournaments/${TOURNAMENT_ID}`, {
+        method: "DELETE",
+      });
+      expect(res.status).toBe(409);
+      expect(mocks.dbDelete).toHaveBeenCalledTimes(1);
     });
   });
 

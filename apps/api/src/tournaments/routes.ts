@@ -685,262 +685,266 @@ routes.patch("/:organisationId/tournaments/:tournamentId", updateTournaments, as
   }
 
   const organisationId = c.get("organisation").id;
-  const [existing] = await db
-    .select()
-    .from(tournaments)
-    .where(
-      and(
-        eq(tournaments.id, tournamentId),
-        eq(tournaments.organisationId, organisationId),
-      ),
-    )
-    .limit(1);
-
-  if (!existing) {
-    return c.json(
-      { error: "Tournament not found in this organisation." },
-      404,
-    );
-  }
-
-  if ("game" in body && !isSupportedGame(body.game)) {
-    return c.json(
-      { error: "Unsupported game. Use tekken7, fc26 or mortal_kombat1." },
-      400,
-    );
-  }
-
-  if ("format" in body && !isSupportedFormat(body.format)) {
-    return c.json({ error: "Unsupported tournament format." }, 400);
-  }
-
-  if ("entryType" in body && !isEntryType(body.entryType)) {
-    return c.json({ error: "entryType must be individual or team." }, 400);
-  }
-
-  const structuralChanged =
-    ("game" in body && body.game !== existing.game) ||
-    ("format" in body && body.format !== existing.format) ||
-    ("entryType" in body && body.entryType !== existing.entryType);
-
-  if (structuralChanged) {
-    const [existingReg] = await db
-      .select({ id: tournamentRegistrations.id })
-      .from(tournamentRegistrations)
-      .where(
-        and(
-          eq(tournamentRegistrations.tournamentId, existing.id),
-          ne(tournamentRegistrations.status, "cancelled"),
-        ),
-      )
-      .limit(1);
-
-    if (existingReg) {
-      return c.json(
-        {
-          error:
-            "Cannot change game, format, or entryType once registrations or fixtures exist.",
-        },
-        409,
-      );
-    }
-
-    const [existingRound] = await db
-      .select({ id: tournamentRounds.id })
-      .from(tournamentRounds)
-      .where(eq(tournamentRounds.tournamentId, existing.id))
-      .limit(1);
-
-    if (existingRound) {
-      return c.json(
-        {
-          error:
-            "Cannot change game, format, or entryType once registrations or fixtures exist.",
-        },
-        409,
-      );
-    }
-  }
-
-  const updates: Record<string, unknown> = { updatedAt: new Date() };
-
-  if ("name" in body) {
-    const tournamentName =
-      typeof body.name === "string" ? body.name.trim() : "";
-    if (tournamentName.length < 2 || tournamentName.length > 120) {
-      return c.json(
-        { error: "Tournament name must contain 2 to 120 characters." },
-        400,
-      );
-    }
-    updates.name = tournamentName;
-  }
-
-  if ("slug" in body) {
-    const slug =
-      typeof body.slug === "string" ? slugifyTournamentName(body.slug) : "";
-    if (!slug) {
-      return c.json({ error: "A valid tournament slug is required." }, 400);
-    }
-    updates.slug = slug;
-  }
-
-  if ("game" in body) updates.game = body.game;
-  if ("format" in body) updates.format = body.format;
-  if ("entryType" in body) updates.entryType = body.entryType;
-
-  if ("capacity" in body) {
-    if (
-      body.capacity !== null &&
-      (!Number.isInteger(body.capacity) ||
-        Number(body.capacity) < 2 ||
-        Number(body.capacity) > 10000)
-    ) {
-      return c.json(
-        {
-          error:
-            "Capacity must be a whole number from 2 to 10,000, or null.",
-        },
-        400,
-      );
-    }
-    updates.capacity = body.capacity as number | null;
-  }
-
-  if ("settings" in body) {
-    if (
-      !isPlainObject(body.settings) ||
-      Object.keys(body.settings).length > 50 ||
-      JSON.stringify(body.settings).length > 10000
-    ) {
-      return c.json(
-        {
-          error:
-            "settings must be an object with at most 50 keys and no more than 10 KB.",
-        },
-        400,
-      );
-    }
-    updates.settings = body.settings;
-  }
-
-  let nextOpensAt = existing.registrationOpensAt;
-  if ("registrationOpensAt" in body) {
-    const parsed = parseOptionalDate(body.registrationOpensAt);
-    if (parsed === undefined) {
-      return c.json(
-        {
-          error:
-            "Registration dates must be valid ISO date strings or null.",
-        },
-        400,
-      );
-    }
-    nextOpensAt = parsed;
-    updates.registrationOpensAt = parsed;
-  }
-
-  let nextClosesAt = existing.registrationClosesAt;
-  if ("registrationClosesAt" in body) {
-    const parsed = parseOptionalDate(body.registrationClosesAt);
-    if (parsed === undefined) {
-      return c.json(
-        {
-          error:
-            "Registration dates must be valid ISO date strings or null.",
-        },
-        400,
-      );
-    }
-    nextClosesAt = parsed;
-    updates.registrationClosesAt = parsed;
-  }
-
-  if (nextOpensAt && nextClosesAt && nextClosesAt <= nextOpensAt) {
-    return c.json(
-      { error: "Registration closing time must be after opening time." },
-      400,
-    );
-  }
-
-  const effectiveEntryType = (updates.entryType ?? existing.entryType) as
-    | "individual"
-    | "team";
-
-  if (effectiveEntryType === "team") {
-    if (
-      "minTeamSize" in body ||
-      "maxTeamSize" in body ||
-      updates.entryType === "team"
-    ) {
-      const minTeamSize =
-        "minTeamSize" in body
-          ? Number(body.minTeamSize)
-          : (existing.minTeamSize ?? 2);
-      const maxTeamSize =
-        "maxTeamSize" in body
-          ? Number(body.maxTeamSize)
-          : (existing.maxTeamSize ?? 5);
-
-      if (
-        !Number.isInteger(minTeamSize) ||
-        !Number.isInteger(maxTeamSize) ||
-        minTeamSize < 2 ||
-        maxTeamSize < minTeamSize ||
-        maxTeamSize > 20
-      ) {
-        return c.json(
-          {
-            error:
-              "Team size must be valid: minimum at least 2, maximum no greater than 20.",
-          },
-          400,
-        );
-      }
-
-      updates.minTeamSize = minTeamSize;
-      updates.maxTeamSize = maxTeamSize;
-    }
-  } else {
-    if (
-      ("minTeamSize" in body &&
-        body.minTeamSize !== null &&
-        body.minTeamSize !== undefined) ||
-      ("maxTeamSize" in body &&
-        body.maxTeamSize !== null &&
-        body.maxTeamSize !== undefined)
-    ) {
-      return c.json(
-        { error: "Team size applies only to team tournaments." },
-        400,
-      );
-    }
-    if (updates.entryType === "individual") {
-      updates.minTeamSize = null;
-      updates.maxTeamSize = null;
-    }
-  }
-
-  if (Object.keys(updates).length === 1) {
-    return c.json(
-      { error: "Provide at least one supported tournament field to update." },
-      400,
-    );
-  }
 
   try {
-    const [updated] = await db
-      .update(tournaments)
-      .set(updates as never)
-      .where(
-        and(
-          eq(tournaments.id, existing.id),
-          eq(tournaments.organisationId, organisationId),
-        ),
-      )
-      .returning();
+    const result = await db.transaction(async (tx) => {
+      const [existing] = await tx
+        .select()
+        .from(tournaments)
+        .where(
+          and(
+            eq(tournaments.id, tournamentId),
+            eq(tournaments.organisationId, organisationId),
+          ),
+        )
+        .for("update");
 
-    return c.json({ tournament: updated });
+      if (!existing) {
+        return {
+          error: "Tournament not found in this organisation.",
+          status: 404 as const,
+        };
+      }
+
+      if ("game" in body && !isSupportedGame(body.game)) {
+        return {
+          error: "Unsupported game. Use tekken7, fc26 or mortal_kombat1.",
+          status: 400 as const,
+        };
+      }
+
+      if ("format" in body && !isSupportedFormat(body.format)) {
+        return {
+          error: "Unsupported tournament format.",
+          status: 400 as const,
+        };
+      }
+
+      if ("entryType" in body && !isEntryType(body.entryType)) {
+        return {
+          error: "entryType must be individual or team.",
+          status: 400 as const,
+        };
+      }
+
+      const structuralChanged =
+        ("game" in body && body.game !== existing.game) ||
+        ("format" in body && body.format !== existing.format) ||
+        ("entryType" in body && body.entryType !== existing.entryType);
+
+      if (structuralChanged) {
+        const [existingReg] = await tx
+          .select({ id: tournamentRegistrations.id })
+          .from(tournamentRegistrations)
+          .where(
+            and(
+              eq(tournamentRegistrations.tournamentId, existing.id),
+              ne(tournamentRegistrations.status, "cancelled"),
+            ),
+          )
+          .limit(1);
+
+        if (existingReg) {
+          return {
+            error:
+              "Cannot change game, format, or entryType once registrations or fixtures exist.",
+            status: 409 as const,
+          };
+        }
+
+        const [existingRound] = await tx
+          .select({ id: tournamentRounds.id })
+          .from(tournamentRounds)
+          .where(eq(tournamentRounds.tournamentId, existing.id))
+          .limit(1);
+
+        if (existingRound) {
+          return {
+            error:
+              "Cannot change game, format, or entryType once registrations or fixtures exist.",
+            status: 409 as const,
+          };
+        }
+      }
+
+      const updates: Record<string, unknown> = { updatedAt: new Date() };
+
+      if ("name" in body) {
+        const tournamentName =
+          typeof body.name === "string" ? body.name.trim() : "";
+        if (tournamentName.length < 2 || tournamentName.length > 120) {
+          return {
+            error: "Tournament name must contain 2 to 120 characters.",
+            status: 400 as const,
+          };
+        }
+        updates.name = tournamentName;
+      }
+
+      if ("slug" in body) {
+        const slug =
+          typeof body.slug === "string" ? slugifyTournamentName(body.slug) : "";
+        if (!slug) {
+          return {
+            error: "A valid tournament slug is required.",
+            status: 400 as const,
+          };
+        }
+        updates.slug = slug;
+      }
+
+      if ("game" in body) updates.game = body.game;
+      if ("format" in body) updates.format = body.format;
+      if ("entryType" in body) updates.entryType = body.entryType;
+
+      if ("capacity" in body) {
+        if (
+          body.capacity !== null &&
+          (!Number.isInteger(body.capacity) ||
+            Number(body.capacity) < 2 ||
+            Number(body.capacity) > 10000)
+        ) {
+          return {
+            error:
+              "Capacity must be a whole number from 2 to 10,000, or null.",
+            status: 400 as const,
+          };
+        }
+        updates.capacity = body.capacity as number | null;
+      }
+
+      if ("settings" in body) {
+        if (
+          !isPlainObject(body.settings) ||
+          Object.keys(body.settings).length > 50 ||
+          JSON.stringify(body.settings).length > 10000
+        ) {
+          return {
+            error:
+              "settings must be an object with at most 50 keys and no more than 10 KB.",
+            status: 400 as const,
+          };
+        }
+        updates.settings = body.settings;
+      }
+
+      let nextOpensAt = existing.registrationOpensAt;
+      if ("registrationOpensAt" in body) {
+        const parsed = parseOptionalDate(body.registrationOpensAt);
+        if (parsed === undefined) {
+          return {
+            error:
+              "Registration dates must be valid ISO date strings or null.",
+            status: 400 as const,
+          };
+        }
+        nextOpensAt = parsed;
+        updates.registrationOpensAt = parsed;
+      }
+
+      let nextClosesAt = existing.registrationClosesAt;
+      if ("registrationClosesAt" in body) {
+        const parsed = parseOptionalDate(body.registrationClosesAt);
+        if (parsed === undefined) {
+          return {
+            error:
+              "Registration dates must be valid ISO date strings or null.",
+            status: 400 as const,
+          };
+        }
+        nextClosesAt = parsed;
+        updates.registrationClosesAt = parsed;
+      }
+
+      if (nextOpensAt && nextClosesAt && nextClosesAt <= nextOpensAt) {
+        return {
+          error: "Registration closing time must be after opening time.",
+          status: 400 as const,
+        };
+      }
+
+      const effectiveEntryType = (updates.entryType ?? existing.entryType) as
+        | "individual"
+        | "team";
+
+      if (effectiveEntryType === "team") {
+        if (
+          "minTeamSize" in body ||
+          "maxTeamSize" in body ||
+          updates.entryType === "team"
+        ) {
+          const minTeamSize =
+            "minTeamSize" in body
+              ? Number(body.minTeamSize)
+              : (existing.minTeamSize ?? 2);
+          const maxTeamSize =
+            "maxTeamSize" in body
+              ? Number(body.maxTeamSize)
+              : (existing.maxTeamSize ?? 5);
+
+          if (
+            !Number.isInteger(minTeamSize) ||
+            !Number.isInteger(maxTeamSize) ||
+            minTeamSize < 2 ||
+            maxTeamSize < minTeamSize ||
+            maxTeamSize > 20
+          ) {
+            return {
+              error:
+                "Team size must be valid: minimum at least 2, maximum no greater than 20.",
+              status: 400 as const,
+            };
+          }
+
+          updates.minTeamSize = minTeamSize;
+          updates.maxTeamSize = maxTeamSize;
+        }
+      } else {
+        if (
+          ("minTeamSize" in body &&
+            body.minTeamSize !== null &&
+            body.minTeamSize !== undefined) ||
+          ("maxTeamSize" in body &&
+            body.maxTeamSize !== null &&
+            body.maxTeamSize !== undefined)
+        ) {
+          return {
+            error: "Team size applies only to team tournaments.",
+            status: 400 as const,
+          };
+        }
+        if (updates.entryType === "individual") {
+          updates.minTeamSize = null;
+          updates.maxTeamSize = null;
+        }
+      }
+
+      if (Object.keys(updates).length === 1) {
+        return {
+          error: "Provide at least one supported tournament field to update.",
+          status: 400 as const,
+        };
+      }
+
+      const [updated] = await tx
+        .update(tournaments)
+        .set(updates as never)
+        .where(
+          and(
+            eq(tournaments.id, existing.id),
+            eq(tournaments.organisationId, organisationId),
+          ),
+        )
+        .returning();
+
+      return { tournament: updated };
+    });
+
+    if ("error" in result) {
+      return c.json({ error: result.error }, result.status);
+    }
+
+    return c.json({ tournament: result.tournament });
   } catch (error) {
     if (isUniqueViolation(error)) {
       return c.json(
@@ -985,14 +989,20 @@ routes.delete("/:organisationId/tournaments/:tournamentId", deleteTournaments, a
     return c.json({ error: "Only draft tournaments can be deleted." }, 409);
   }
 
-  await db
+  const deleted = await db
     .delete(tournaments)
     .where(
       and(
         eq(tournaments.id, existing.id),
         eq(tournaments.organisationId, organisationId),
+        eq(tournaments.status, "draft"),
       ),
-    );
+    )
+    .returning({ id: tournaments.id });
+
+  if (deleted.length === 0) {
+    return c.json({ error: "Only draft tournaments can be deleted." }, 409);
+  }
 
   return c.json({ success: true });
 });

@@ -1,3 +1,6 @@
+import { eq } from "drizzle-orm";
+import { db, organisationMemberships, organisations } from "@onyx/db";
+
 /**
  * Selects the default organisation ID to auto-join a newly created user into.
  *
@@ -19,4 +22,54 @@ export function selectDefaultOrganisationId(
   }
 
   return null;
+}
+
+/**
+ * Idempotently assigns the default organisation membership to a user who currently
+ * has zero memberships when `selectDefaultOrganisationId` resolves an active org.
+ */
+export async function ensureDefaultOrganisationMembership(
+  userId: string,
+  configuredDefaultId = process.env.DEFAULT_ORGANISATION_ID,
+): Promise<string | null> {
+  const existing = await db
+    .select({ id: organisationMemberships.id })
+    .from(organisationMemberships)
+    .where(eq(organisationMemberships.userId, userId))
+    .limit(1);
+
+  if (existing.length > 0) {
+    return null;
+  }
+
+  const activeOrgs = await db
+    .select({ id: organisations.id })
+    .from(organisations)
+    .where(eq(organisations.status, "active"));
+
+  const defaultOrgId = selectDefaultOrganisationId(
+    activeOrgs,
+    configuredDefaultId,
+  );
+
+  if (!defaultOrgId) {
+    return null;
+  }
+
+  await db
+    .insert(organisationMemberships)
+    .values({
+      organisationId: defaultOrgId,
+      userId,
+      role: "participant",
+      permissions: [],
+    })
+    .onConflictDoNothing({
+      target: [
+        organisationMemberships.organisationId,
+        organisationMemberships.userId,
+      ],
+    });
+
+  return defaultOrgId;
 }

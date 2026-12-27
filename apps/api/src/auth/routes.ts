@@ -14,6 +14,7 @@ import {
 import { db, organisationMemberships, organisations, playerProfiles, user } from "@onyx/db";
 import { resolveUserPermissions } from "./permissions.js";
 import { isDevUtilityEnabled } from "./dev-gate.js";
+import { ensureDefaultOrganisationMembership } from "./org-onboarding.js";
 
 const authRoutes = new Hono();
 
@@ -148,6 +149,24 @@ authRoutes.get("/api/config/auth", (context) => {
   return context.json(authConfiguration);
 });
 
+async function fetchUserMemberships(userId: string) {
+  return db
+    .select({
+      id: organisationMemberships.id,
+      organisationId: organisationMemberships.organisationId,
+      role: organisationMemberships.role,
+      permissions: organisationMemberships.permissions,
+      organisationName: organisations.displayName,
+      organisationSlug: organisations.slug,
+    })
+    .from(organisationMemberships)
+    .innerJoin(
+      organisations,
+      eq(organisationMemberships.organisationId, organisations.id),
+    )
+    .where(eq(organisationMemberships.userId, userId));
+}
+
 // Return the current account and its memberships. The user ID always comes from the session.
 authRoutes.get("/api/me", async (context) => {
   const session = await auth.api.getSession({ headers: context.req.raw.headers });
@@ -162,21 +181,21 @@ authRoutes.get("/api/me", async (context) => {
     .where(eq(playerProfiles.userId, session.user.id))
     .limit(1);
 
-  const memberships = await db
-    .select({
-      id: organisationMemberships.id,
-      organisationId: organisationMemberships.organisationId,
-      role: organisationMemberships.role,
-      permissions: organisationMemberships.permissions,
-      organisationName: organisations.displayName,
-      organisationSlug: organisations.slug,
-    })
-    .from(organisationMemberships)
-    .innerJoin(
-      organisations,
-      eq(organisationMemberships.organisationId, organisations.id),
-    )
-    .where(eq(organisationMemberships.userId, session.user.id));
+  let memberships = await fetchUserMemberships(session.user.id);
+
+  if (memberships.length === 0) {
+    try {
+      const repairedOrgId = await ensureDefaultOrganisationMembership(session.user.id);
+      if (repairedOrgId) {
+        memberships = await fetchUserMemberships(session.user.id);
+      }
+    } catch (error) {
+      console.error("[AUTH] Failed to repair default organisation membership in /api/me:", {
+        userId: session.user.id,
+        message: error instanceof Error ? error.message : String(error),
+      });
+    }
+  }
 
   const resolvedMemberships = memberships.map((m) => ({
     ...m,

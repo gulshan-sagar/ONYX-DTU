@@ -99,6 +99,7 @@ let configuredUserId: string | undefined = undefined;
 let eventSource: EventSource | null = null;
 let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
 let currentStreamToken = 0;
+let currentFetchToken = 0;
 let activeVisibilityHandler: (() => void) | null = null;
 
 function loadCacheForUser(userId?: string): OnyxNotification[] {
@@ -165,6 +166,7 @@ export function setNotificationConfig(apiUrl: string, orgId?: string, userId?: s
   configuredOrgId = orgId;
   const normalizedUserId = userId?.trim() || undefined;
   if (normalizedUserId !== configuredUserId) {
+    currentFetchToken += 1;
     configuredUserId = normalizedUserId;
     inMemoryNotifications = loadCacheForUser(configuredUserId);
     if (typeof window !== "undefined") {
@@ -187,6 +189,13 @@ export async function fetchNotifications(
 ): Promise<OnyxNotification[]> {
   const targetUrl = apiUrl || configuredApiUrl;
   const targetOrg = orgId || configuredOrgId;
+  const requestUserId = configuredUserId;
+  const requestToken = ++currentFetchToken;
+
+  const isStaleRequest = () =>
+    !configuredUserId ||
+    requestUserId !== configuredUserId ||
+    requestToken !== currentFetchToken;
 
   try {
     const params = new URLSearchParams();
@@ -198,11 +207,15 @@ export async function fetchNotifications(
       credentials: "include",
     });
 
-    if (!res.ok) {
+    if (isStaleRequest() || !res.ok) {
       return inMemoryNotifications;
     }
 
     const data = await res.json();
+    if (isStaleRequest()) {
+      return inMemoryNotifications;
+    }
+
     if (Array.isArray(data.notifications)) {
       const mapped: OnyxNotification[] = data.notifications.map((row: any) => ({
         id: row.id,
