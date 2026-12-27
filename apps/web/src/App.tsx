@@ -978,14 +978,16 @@ function App() {
             >
               <Menu size={18}/>
             </button>
-            <button type="button" className="onyx-back-btn" onClick={handleGoBack} title="Go back to previous page" aria-label="Go back">
+            <button type="button" className="onyx-back-btn hidden md:inline-flex" onClick={handleGoBack} title="Go back to previous page" aria-label="Go back">
               <ArrowLeft size={13} />
               <span>Back</span>
             </button>
-            <BreadcrumbNav
-              items={[{ label: page, active: true }]}
-              onNavigateHome={() => navigate("Overview")}
-            />
+            <div className="hidden md:flex items-center">
+              <BreadcrumbNav
+                items={[{ label: page, active: true }]}
+                onNavigateHome={() => navigate("Overview")}
+              />
+            </div>
           </div>
 
           {/* Centered Quick Search Pill with Anchored Intelligent Dropdown */}
@@ -1005,19 +1007,19 @@ function App() {
           </div>
 
           <div className="onyx-topbar-actions">
-            {/* Global API Connection Status */}
-            <div className={`onyx-api-status ${health}`}>
+            {/* Global API Connection Status (desktop only) */}
+            <div className={`onyx-api-status hidden md:inline-flex ${health}`}>
               <span className="onyx-status-dot"/>
               <span className="hidden md:inline">
                 {health === "checking" ? "Connecting" : health === "online" ? "API connected" : "API offline"}
               </span>
             </div>
 
-            {/* Live Broadcast Header Badge: Staff & Broadcast Directors only */}
+            {/* Live Broadcast Header Badge: Staff & Broadcast Directors only (desktop only) */}
             {canAccessBroadcast(permissionContext) && (
               <button
                 type="button"
-                className="onyx-live-badge"
+                className="onyx-live-badge hidden md:inline-flex"
                 title="Live Broadcast & OBS Overlays Desk"
                 onClick={() => {
                   soundFX.playClick();
@@ -1028,6 +1030,24 @@ function App() {
                 <span>Live</span>
               </button>
             )}
+
+            {/* Mobile Search Icon (expands animated search bar below topbar) */}
+            <div className="relative md:hidden" ref={mobileSearchRef}>
+              <button
+                type="button"
+                className={`onyx-icon-btn transition-transform duration-200 ${searchOpen ? "active scale-95" : ""}`}
+                aria-label="Search workspace"
+                title="Search workspace"
+                onClick={() => {
+                  soundFX.playClick();
+                  setSearchOpen((v) => !v);
+                  setNotificationsOpen(false);
+                  setProfileMenuOpen(false);
+                }}
+              >
+                {searchOpen ? <X size={15} /> : <Search size={15} />}
+              </button>
+            </div>
 
             {/* Contact Directorate Button */}
             <button
@@ -1043,8 +1063,8 @@ function App() {
               <Phone size={15} />
             </button>
             
-            {/* Appearance Mode Quick Selector (Light / Dark / System) */}
-            <div className="onyx-appearance-selector hidden sm:inline-flex" title="Appearance Mode">
+            {/* Appearance Mode Quick Selector (Light / Dark / System — desktop only) */}
+            <div className="onyx-appearance-selector hidden md:inline-flex" title="Appearance Mode">
               <button
                 type="button"
                 className={`onyx-appearance-option ${appearance === "light" ? "active" : ""}`}
@@ -1109,22 +1129,6 @@ function App() {
             >
               {sfxMuted ? <VolumeX size={15} /> : <Volume2 size={15} />}
             </button>
-
-            {/* Search (Cmd/Ctrl + K) for mobile */}
-            <div className="relative md:hidden" ref={mobileSearchRef}>
-              <button
-                className={`onyx-icon-btn ${searchOpen ? "active" : ""}`}
-                aria-label="Search pages (Ctrl+K)"
-                title="Search workspace (Ctrl+K)"
-                onClick={() => {
-                  setSearchOpen((v) => !v);
-                  setNotificationsOpen(false);
-                  setProfileMenuOpen(false);
-                }}
-              >
-                <Search size={15}/>
-              </button>
-            </div>
 
             {/* Notification Center */}
             <div className="relative" ref={notificationsRef}>
