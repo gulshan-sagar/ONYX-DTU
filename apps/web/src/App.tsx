@@ -2074,40 +2074,8 @@ function App() {
               <div
                 className="p-3.5 rounded-2xl border space-y-2"
                 style={{
-                  background: "linear-gradient(180deg, rgba(0, 0, 0, 0.16) 0%, rgba(255, 255, 255, 0.03) 65%, rgba(255, 255, 255, 0.06) 100%)",
-                  borderColor: "rgba(255, 255, 255, 0.12)",
-                  boxShadow: "inset 0 2px 6px rgba(0, 0, 0, 0.30), inset 0 -1px 0.5px rgba(255, 255, 255, 0.14)",
-                  backdropFilter: "blur(12px)",
-                  WebkitBackdropFilter: "blur(12px)",
-                }}
-              >
-                <div className="font-semibold text-[var(--onyx-text-primary)] flex items-center gap-2">
-                  <Phone size={14} className="text-[var(--onyx-accent)]" /> Clickable Helplines:
-                </div>
-                <div className="flex flex-col gap-1.5 pl-5">
-                  <div>
-                    Directorate Hotline:{" "}
-                    <a href="tel:+911127871018" className="text-[var(--onyx-accent)] font-mono font-bold hover:underline">
-                      +91 (011) 2787 1018
-                    </a>
-                  </div>
-                  <div>
-                    Control Room & LAN Admin:{" "}
-                    <a href="tel:+919319697392" className="text-[var(--onyx-accent)] font-mono font-bold hover:underline">
-                      +91 93196 97392
-                    </a>
-                  </div>
-                </div>
-              </div>
-
-              <div
-                className="p-3.5 rounded-2xl border space-y-2"
-                style={{
-                  background: "linear-gradient(180deg, rgba(0, 0, 0, 0.16) 0%, rgba(255, 255, 255, 0.03) 65%, rgba(255, 255, 255, 0.06) 100%)",
-                  borderColor: "rgba(255, 255, 255, 0.12)",
-                  boxShadow: "inset 0 2px 6px rgba(0, 0, 0, 0.30), inset 0 -1px 0.5px rgba(255, 255, 255, 0.14)",
-                  backdropFilter: "blur(12px)",
-                  WebkitBackdropFilter: "blur(12px)",
+                  background: "color-mix(in srgb, var(--onyx-text-primary) 4%, transparent)",
+                  borderColor: "color-mix(in srgb, var(--onyx-text-primary) 12%, transparent)",
                 }}
               >
                 <div className="font-semibold text-[var(--onyx-text-primary)] flex items-center gap-2">
@@ -2121,27 +2089,17 @@ function App() {
                     </a>
                   </div>
                   <div>
-                    President & Lead Organizer:{" "}
-                    <strong className="text-[var(--onyx-text-primary)]">Gulshan Sagar</strong> (
-                    <a href="tel:+919319697392" className="text-[var(--onyx-success)] font-mono hover:underline">
-                      +91 93196 97392
+                    Contact:{" "}
+                    <a
+                      href="https://wa.me/919319697392"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-[var(--onyx-success)] font-mono font-bold hover:underline"
+                    >
+                      +91 93196 97392 (WhatsApp Only)
                     </a>
-                    )
                   </div>
                 </div>
-              </div>
-
-              <div
-                className="p-3.5 rounded-2xl border text-[11px] text-[var(--onyx-text-tertiary)]"
-                style={{
-                  background: "linear-gradient(165deg, rgba(255, 255, 255, 0.04) 0%, rgba(255, 255, 255, 0.01) 100%)",
-                  borderColor: "rgba(255, 255, 255, 0.10)",
-                  boxShadow: "0 4px 16px rgba(0, 0, 0, 0.20), inset 0 1px 1px rgba(255, 255, 255, 0.12)",
-                  backdropFilter: "blur(12px)",
-                  WebkitBackdropFilter: "blur(12px)",
-                }}
-              >
-                <strong>Physical Venue:</strong> BR Auditorium & Sports Complex, Delhi Technological University, Shahbad Daulatpur, Bawana Road, Delhi - 110042.
               </div>
             </div>
             <div className="onyx-modal-actions">
