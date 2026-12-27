@@ -2346,13 +2346,7 @@ html, body {
   }
 }
 
-/* Light Mode contrast polish: prevent dark rose-gray top haze from dimming text */
-[data-appearance="light"] .onyx-topbar {
-  background: rgba(255, 255, 255, 0.72) !important;
-  backdrop-filter: blur(12px) !important;
-  -webkit-backdrop-filter: blur(12px) !important;
-}
-
+/* Light Mode contrast polish */
 [data-appearance="light"] .onyx-page-transition h1,
 [data-appearance="light"] .onyx-page-transition h2 {
   color: #0f172a;
