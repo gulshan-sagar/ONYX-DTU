@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useState, useRef, useCallback } from "react";
 import type { ElementType } from "react";
 import { authClient } from "./auth/auth-client";
 import { AuthPage } from "./auth/AuthPage";
@@ -323,6 +323,59 @@ function App() {
   const notificationsRef = useRef<HTMLDivElement>(null);
   const notificationDrawerRef = useRef<HTMLDivElement>(null);
   const orgMenuRef = useRef<HTMLDivElement>(null);
+  const sidebarNavScrollRef = useRef<HTMLDivElement>(null);
+  const hasMeasuredSidebarPillRef = useRef(false);
+  const [sidebarPillAnimate, setSidebarPillAnimate] = useState(false);
+  const [sidebarPillRect, setSidebarPillRect] = useState<{
+    left: number;
+    top: number;
+    width: number;
+    height: number;
+    visible: boolean;
+  }>({ left: 0, top: 0, width: 0, height: 0, visible: false });
+
+  const measureSidebarActivePill = useCallback(() => {
+    const container = sidebarNavScrollRef.current;
+    if (!container) return;
+    const activeBtn = container.querySelector<HTMLButtonElement>(".onyx-nav-item.active");
+    if (!activeBtn) {
+      setSidebarPillRect((prev) => (prev.visible ? { ...prev, visible: false } : prev));
+      return;
+    }
+    const cRect = container.getBoundingClientRect();
+    const bRect = activeBtn.getBoundingClientRect();
+    if (bRect.width === 0 || bRect.height === 0) return;
+
+    setSidebarPillRect({
+      left: bRect.left - cRect.left + container.scrollLeft,
+      top: bRect.top - cRect.top + container.scrollTop,
+      width: bRect.width,
+      height: bRect.height,
+      visible: true,
+    });
+
+    if (!hasMeasuredSidebarPillRef.current) {
+      hasMeasuredSidebarPillRef.current = true;
+      requestAnimationFrame(() => setSidebarPillAnimate(true));
+    }
+  }, []);
+
+  useLayoutEffect(() => {
+    measureSidebarActivePill();
+  }, [page, sidebarHidden, mobileNavOpen, measureSidebarActivePill]);
+
+  useEffect(() => {
+    const container = sidebarNavScrollRef.current;
+    if (!container) return;
+    const onResize = () => measureSidebarActivePill();
+    window.addEventListener("resize", onResize);
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(onResize) : null;
+    ro?.observe(container);
+    return () => {
+      window.removeEventListener("resize", onResize);
+      ro?.disconnect();
+    };
+  }, [measureSidebarActivePill]);
 
   useEffect(() => {
     if (searchOpen) {
@@ -920,7 +973,21 @@ function App() {
           </div>
 
           {/* Section 7.1 Navigation Groups in Inset Scroll Container */}
-          <div className="onyx-sidebar-nav-scroll flex-1 overflow-y-auto overflow-x-hidden my-1 pr-1 onyx-tactile-scroll">
+          <div
+            ref={sidebarNavScrollRef}
+            className="onyx-sidebar-nav-scroll relative flex-1 overflow-y-auto overflow-x-hidden my-1 pr-1 onyx-tactile-scroll"
+          >
+            {/* Shared Sliding 3D Liquid Glass Pill Indicator */}
+            <div
+              aria-hidden="true"
+              className={`onyx-nav-sliding-pill ${sidebarPillAnimate ? "animate" : ""}`}
+              style={{
+                width: `${sidebarPillRect.width}px`,
+                height: `${sidebarPillRect.height}px`,
+                opacity: sidebarPillRect.visible ? 1 : 0,
+                transform: `translate3d(${sidebarPillRect.left}px, ${sidebarPillRect.top}px, 0) scale(${sidebarPillRect.visible ? 1 : 0.96})`,
+              }}
+            />
             <div className="onyx-nav-label">WORKSPACE</div>
             <nav>{renderNav(dynamicWorkspaceNav)}</nav>
 
