@@ -1064,9 +1064,13 @@ footer span:first-child,
   pointer-events: none;
 }
 
-.notification-item-clearing {
+.notification-item.notification-item-clearing {
   opacity: 0 !important;
-  transform: translateY(-8px) scale(0.97) !important;
+  transform: translate3d(-115%, 0, 0) scale(0.96) !important;
+  transition-property: transform, opacity, max-height, padding, margin;
+  transition-duration: 280ms, 220ms, 220ms, 200ms, 200ms;
+  transition-timing-function: cubic-bezier(0.32, 0, 0.24, 1), ease, cubic-bezier(0.22, 1, 0.36, 1), ease, ease;
+  transition-delay: var(--onyx-clear-delay, 0ms);
   max-height: 0 !important;
   padding-top: 0 !important;
   padding-bottom: 0 !important;

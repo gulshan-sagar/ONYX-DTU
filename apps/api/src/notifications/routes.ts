@@ -98,6 +98,27 @@ notificationRoutes.post("/mark-all-read", async (c) => {
   return c.json({ success: true, markedCount: count });
 });
 
+// ── DELETE /api/notifications/clear-all ────────────────────────────────
+// IMPORTANT: Register static /clear-all BEFORE /:id so Hono never captures "clear-all" as :id.
+// Clear all notifications for the authenticated user (including org-less ones when no orgId filter is given)
+notificationRoutes.delete("/clear-all", async (c) => {
+  const session = await getSession(c.req.raw.headers);
+  if (!session?.user) {
+    return c.json({ error: "Unauthorized" }, 401);
+  }
+
+  let body: any = {};
+  try {
+    body = await c.req.json();
+  } catch {}
+
+  const rawOrgId = c.req.query("organisationId") ?? body?.organisationId;
+  const orgId = rawOrgId && isUuid(rawOrgId) ? rawOrgId : undefined;
+  const count = await clearAllNotifications(session.user.id, orgId);
+
+  return c.json({ success: true, clearedCount: count });
+});
+
 // ── DELETE /api/notifications/:id ──────────────────────────────────────
 // Delete a single notification
 notificationRoutes.delete("/:id", async (c) => {
@@ -117,26 +138,6 @@ notificationRoutes.delete("/:id", async (c) => {
   }
 
   return c.json({ success: true, id });
-});
-
-// ── DELETE /api/notifications/clear-all ────────────────────────────────
-// Clear all notifications for the authenticated user (including org-less ones when no orgId filter is given)
-notificationRoutes.delete("/clear-all", async (c) => {
-  const session = await getSession(c.req.raw.headers);
-  if (!session?.user) {
-    return c.json({ error: "Unauthorized" }, 401);
-  }
-
-  let body: any = {};
-  try {
-    body = await c.req.json();
-  } catch {}
-
-  const rawOrgId = c.req.query("organisationId") ?? body?.organisationId;
-  const orgId = rawOrgId && isUuid(rawOrgId) ? rawOrgId : undefined;
-  const count = await clearAllNotifications(session.user.id, orgId);
-
-  return c.json({ success: true, clearedCount: count });
 });
 
 // ── GET /api/notifications/stream ──────────────────────────────────────

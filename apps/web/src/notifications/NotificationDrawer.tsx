@@ -200,13 +200,18 @@ export function NotificationDrawer({
   };
 
   const handleClearAll = async () => {
+    if (isClearing || notifications.length === 0) return;
     soundFX.playClick();
     setIsClearing(true);
 
-    setTimeout(async () => {
+    // Staggered left-slide exit: one notification after another (capped for very long lists)
+    const count = Math.min(Math.max(displayed.length, 1), 10);
+    const totalDelayMs = 340 + (count - 1) * 75;
+
+    window.setTimeout(async () => {
       await clearAllNotifications();
       setIsClearing(false);
-    }, 220);
+    }, totalDelayMs);
   };
 
   const handleMarkAllRead = async () => {
@@ -252,8 +257,9 @@ export function NotificationDrawer({
             <button
               type="button"
               onClick={handleClearAll}
+              disabled={isClearing}
               title="Clear all notifications"
-              className="p-1 rounded transition hover:opacity-80 hover:text-rose-400"
+              className="p-1 rounded transition hover:opacity-80 hover:text-rose-400 disabled:opacity-40"
               style={{ color: "var(--onyx-text-secondary)" }}
             >
               <Trash2 className="w-3.5 h-3.5" />
@@ -312,7 +318,7 @@ export function NotificationDrawer({
       </div>
 
       {/* Notifications List */}
-      <div className="onyx-tactile-scroll max-h-[360px] overflow-y-auto space-y-1.5 py-2 pr-1">
+      <div className="onyx-tactile-scroll max-h-[360px] overflow-y-auto overflow-x-hidden space-y-1.5 py-2 pr-1">
         {displayed.length === 0 ? (
           <div className="notification-empty py-8 text-center space-y-2">
             {filter === "unread" ? (
@@ -338,30 +344,34 @@ export function NotificationDrawer({
             )}
           </div>
         ) : (
-          displayed.map((n) => {
+          displayed.map((n, index) => {
             const isDeleting = deletingIds.has(n.id);
             const isClearingItem = isClearing;
+            const staggerDelayMs = isClearingItem ? Math.min(index, 9) * 75 : 0;
 
             return (
               <div
                 key={n.id}
                 onClick={() => handleItemClick(n)}
-                className={`group relative p-3 rounded-2xl border transition cursor-pointer flex items-start gap-2.5 notification-item ${
+                className={`group relative p-3 rounded-2xl border cursor-pointer flex items-start gap-2.5 notification-item ${
                   n.read ? "hover:bg-white/[0.06]" : ""
                 } ${isDeleting ? "notification-item-deleting" : ""} ${
                   isClearingItem ? "notification-item-clearing" : ""
                 }`}
-                style={{
-                  background: n.read
-                    ? "rgba(255, 255, 255, 0.035)"
-                    : "linear-gradient(180deg, rgba(0, 0, 0, 0.10) 0%, color-mix(in srgb, var(--onyx-accent) 14%, transparent) 100%)",
-                  borderColor: n.read
-                    ? "rgba(255, 255, 255, 0.08)"
-                    : "color-mix(in srgb, var(--onyx-accent) 34%, rgba(255, 255, 255, 0.18))",
-                  boxShadow: n.read
-                    ? "none"
-                    : "inset 0 1.5px 4px rgba(0, 0, 0, 0.20), inset 0 -2px 8px color-mix(in srgb, var(--onyx-accent) 18%, transparent)",
-                }}
+                style={
+                  {
+                    "--onyx-clear-delay": isClearingItem ? `${staggerDelayMs}ms` : "0ms",
+                    background: n.read
+                      ? "rgba(255, 255, 255, 0.035)"
+                      : "linear-gradient(180deg, rgba(0, 0, 0, 0.10) 0%, color-mix(in srgb, var(--onyx-accent) 14%, transparent) 100%)",
+                    borderColor: n.read
+                      ? "rgba(255, 255, 255, 0.08)"
+                      : "color-mix(in srgb, var(--onyx-accent) 34%, rgba(255, 255, 255, 0.18))",
+                    boxShadow: n.read
+                      ? "none"
+                      : "inset 0 1.5px 4px rgba(0, 0, 0, 0.20), inset 0 -2px 8px color-mix(in srgb, var(--onyx-accent) 18%, transparent)",
+                  } as React.CSSProperties
+                }
               >
                 <div
                   className="mt-0.5 p-1.5 rounded-xl shrink-0 border"

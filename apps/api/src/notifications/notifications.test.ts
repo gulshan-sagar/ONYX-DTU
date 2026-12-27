@@ -51,4 +51,18 @@ describe("Notification Service & Stream Manager", () => {
     expect(matchStaffRoles.includes("owner")).toBe(true);
     expect(matchStaffRoles.includes("participant")).toBe(false);
   });
+
+  it("registers DELETE /clear-all before DELETE /:id so clear-all is never captured as an invalid UUID", async () => {
+    const fs = await import("node:fs");
+    const path = await import("node:path");
+    const routesSrc = fs.readFileSync(
+      path.resolve(process.cwd(), "src/notifications/routes.ts"),
+      "utf8",
+    );
+    const clearAllIdx = routesSrc.indexOf('notificationRoutes.delete("/clear-all"');
+    const deleteByIdIdx = routesSrc.indexOf('notificationRoutes.delete("/:id"');
+    expect(clearAllIdx).toBeGreaterThan(-1);
+    expect(deleteByIdIdx).toBeGreaterThan(-1);
+    expect(clearAllIdx).toBeLessThan(deleteByIdIdx);
+  });
 });
