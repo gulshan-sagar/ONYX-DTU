@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useSlidingPill } from "../hooks/useSlidingPill";
 import {
   Calculator,
   Swords,
@@ -63,13 +64,25 @@ function TactileSliderInput({
   };
 
   return (
-    <div className="p-3.5 rounded-xl border border-[var(--onyx-border)] bg-[var(--onyx-bg-surface)] hover:border-[var(--onyx-border-strong)] transition-all space-y-2 shadow-[var(--onyx-shadow-card)]">
+    <div
+      className="p-3.5 rounded-2xl border transition-all space-y-2"
+      style={{
+        background: "color-mix(in srgb, var(--onyx-text-primary) 4%, transparent)",
+        borderColor: "color-mix(in srgb, var(--onyx-text-primary) 10%, transparent)",
+      }}
+    >
       <div className="flex items-center justify-between gap-2">
         <label className="text-xs font-semibold text-[var(--onyx-text-primary)] flex items-center gap-1.5">
           {icon && <span className="text-[var(--onyx-accent)]">{icon}</span>}
           <span>{label}</span>
         </label>
-        <span className="font-mono text-xs font-bold px-2 py-0.5 rounded-md bg-[var(--onyx-bg-elevated)] border border-[var(--onyx-border)] text-[var(--onyx-text-primary)] shadow-inner">
+        <span
+          className="font-mono text-xs font-bold px-2.5 py-0.5 rounded-full border text-[var(--onyx-text-primary)]"
+          style={{
+            background: "color-mix(in srgb, var(--onyx-text-primary) 5%, transparent)",
+            borderColor: "color-mix(in srgb, var(--onyx-text-primary) 12%, transparent)",
+          }}
+        >
           {value} {unit && <span className="text-[10px] text-[var(--onyx-text-secondary)] font-sans">{unit}</span>}
         </span>
       </div>
@@ -86,7 +99,7 @@ function TactileSliderInput({
           onClick={handleDecrement}
           disabled={value <= min}
           aria-label={`Decrease ${label}`}
-          className="w-7 h-7 rounded-lg border border-[var(--onyx-border)] bg-[var(--onyx-bg-elevated)] text-[var(--onyx-text-secondary)] hover:text-[var(--onyx-text-primary)] hover:border-[var(--onyx-border-strong)] active:scale-95 disabled:opacity-30 disabled:pointer-events-none transition-all flex items-center justify-center shrink-0"
+          className="onyx-icon-btn !w-7 !h-7 disabled:opacity-30 disabled:pointer-events-none shrink-0"
         >
           <Minus className="w-3.5 h-3.5" />
         </button>
@@ -108,7 +121,7 @@ function TactileSliderInput({
           onClick={handleIncrement}
           disabled={value >= max}
           aria-label={`Increase ${label}`}
-          className="w-7 h-7 rounded-lg border border-[var(--onyx-border)] bg-[var(--onyx-bg-elevated)] text-[var(--onyx-text-secondary)] hover:text-[var(--onyx-text-primary)] hover:border-[var(--onyx-border-strong)] active:scale-95 disabled:opacity-30 disabled:pointer-events-none transition-all flex items-center justify-center shrink-0"
+          className="onyx-icon-btn !w-7 !h-7 disabled:opacity-30 disabled:pointer-events-none shrink-0"
         >
           <Plus className="w-3.5 h-3.5" />
         </button>
@@ -125,7 +138,7 @@ function TactileSliderInput({
               onChange(Math.max(min, Math.min(max, val)));
             }
           }}
-          className="onyx-input !h-7 !py-0 !px-1.5 w-16 text-center font-mono font-bold text-xs rounded-lg border-[var(--onyx-border)] bg-[var(--onyx-bg-elevated)]"
+          className="onyx-input !h-7 !py-0 !px-1.5 !rounded-full w-16 text-center font-mono font-bold text-xs"
         />
       </div>
     </div>
@@ -134,6 +147,8 @@ function TactileSliderInput({
 
 export function GameCalculatorsView() {
   const [activeGame, setActiveGame] = useState<SupportedGame>("valorant");
+  const { containerRef: gameTrackRef, pillStyle: gamePillStyle, animate: gamePillAnimate } =
+    useSlidingPill(activeGame);
 
   const handleGameChange = (game: SupportedGame) => {
     soundFX.playClick();
@@ -339,7 +354,7 @@ export function GameCalculatorsView() {
   return (
     <div className="onyx-page-transition space-y-6">
       {/* 1. Header: Calm, spatial tournament calculator deck */}
-      <div className="p-6 sm:p-7 rounded-2xl border border-[var(--onyx-border)] bg-[var(--onyx-bg-surface)] shadow-[var(--onyx-shadow-card)] relative overflow-hidden">
+      <div className="onyx-card p-6 sm:p-7 relative overflow-hidden">
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-5">
           <div className="space-y-1.5">
             <div className="flex items-center gap-2">
@@ -347,7 +362,7 @@ export function GameCalculatorsView() {
                 <Calculator className="w-3 h-3 text-[var(--onyx-accent)]" />
                 ESPORTS ALGORITHMS & SCORING
               </span>
-              <span className="px-2 py-0.5 rounded text-[10px] font-mono font-medium text-[var(--onyx-text-tertiary)] bg-[var(--onyx-bg-elevated)] border border-[var(--onyx-border-subtle)]">
+              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-medium text-[var(--onyx-text-tertiary)] bg-[color-mix(in_srgb,var(--onyx-text-primary)_5%,transparent)] border border-[color-mix(in_srgb,var(--onyx-text-primary)_10%,transparent)]">
                 DTU REGULATION 2026
               </span>
             </div>
@@ -378,8 +393,16 @@ export function GameCalculatorsView() {
         </div>
       </div>
 
-      {/* 2. Game Selection Ribbon */}
-      <div className="flex items-center gap-1.5 overflow-x-auto p-1.5 rounded-2xl border border-[var(--onyx-border)] bg-[var(--onyx-bg-surface)] shadow-[var(--onyx-shadow-card)] scrollbar-none">
+      {/* 2. Game Selection Ribbon (Recessed Luminous Liquid Glass + Sliding Pill) */}
+      <div
+        ref={gameTrackRef}
+        className="onyx-tabs relative flex items-center gap-1 overflow-x-auto !p-1.5 !rounded-full scrollbar-none"
+      >
+        <div
+          aria-hidden="true"
+          className={`onyx-nav-sliding-pill ${gamePillAnimate ? "animate" : ""}`}
+          style={gamePillStyle}
+        />
         {[
           { key: "valorant" as const, label: "Valorant", tag: "Tactical FPS", icon: Crosshair },
           { key: "cs2" as const, label: "Counter Strike 2", tag: "MR12 / Rating 2.0", icon: Target },
@@ -395,21 +418,28 @@ export function GameCalculatorsView() {
           return (
             <button
               key={g.key}
+              type="button"
+              data-pill-active={isActive ? "true" : "false"}
               onClick={() => handleGameChange(g.key)}
-              className={`px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all flex items-center gap-2 border ${
+              className={`relative z-[1] px-3.5 py-2 rounded-full text-xs font-semibold whitespace-nowrap transition-colors flex items-center gap-2 border border-transparent bg-transparent cursor-pointer ${
                 isActive
-                  ? "bg-[var(--onyx-accent)] text-[var(--onyx-text-inverse)] border-[var(--onyx-accent)] shadow-sm font-semibold"
-                  : "bg-transparent text-[var(--onyx-text-secondary)] border-transparent hover:text-[var(--onyx-text-primary)] hover:bg-[var(--onyx-bg-hover)]"
+                  ? "text-[var(--onyx-accent)]"
+                  : "text-[var(--onyx-text-secondary)] hover:text-[var(--onyx-text-primary)]"
               }`}
             >
-              <IconComponent className={`w-3.5 h-3.5 ${isActive ? "text-[var(--onyx-text-inverse)]" : "text-[var(--onyx-accent)]"}`} />
+              <IconComponent className={`w-3.5 h-3.5 ${isActive ? "text-[var(--onyx-accent)]" : "text-[var(--onyx-accent)]/80"}`} />
               <span>{g.label}</span>
               <span
-                className={`text-[10px] px-1.5 py-0.5 rounded font-mono ${
-                  isActive
-                    ? "bg-[rgba(0,0,0,0.18)] text-[var(--onyx-text-inverse)]"
-                    : "bg-[var(--onyx-bg-elevated)] border border-[var(--onyx-border-subtle)] text-[var(--onyx-text-tertiary)]"
-                }`}
+                className="text-[10px] px-1.5 py-0.5 rounded-full font-mono border"
+                style={{
+                  background: isActive
+                    ? "color-mix(in srgb, var(--onyx-accent) 12%, transparent)"
+                    : "color-mix(in srgb, var(--onyx-text-primary) 5%, transparent)",
+                  borderColor: isActive
+                    ? "color-mix(in srgb, var(--onyx-accent) 28%, transparent)"
+                    : "color-mix(in srgb, var(--onyx-text-primary) 10%, transparent)",
+                  color: isActive ? "var(--onyx-accent)" : "var(--onyx-text-tertiary)",
+                }}
               >
                 {g.tag}
               </span>
@@ -421,13 +451,13 @@ export function GameCalculatorsView() {
       {/* 3. VALORANT CALCULATOR */}
       {activeGame === "valorant" && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div className="lg:col-span-2 p-5 sm:p-6 rounded-2xl border border-[var(--onyx-border)] bg-[var(--onyx-bg-surface)] shadow-[var(--onyx-shadow-card)] space-y-5">
+          <div className="lg:col-span-2 onyx-card p-5 sm:p-6 space-y-5">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3.5 border-b border-[var(--onyx-border)]">
               <h2 className="text-sm font-bold text-[var(--onyx-text-primary)] flex items-center gap-2">
                 <Crosshair className="w-4 h-4 text-[var(--onyx-accent)]" />
                 Valorant Average Combat Score (ACS) Calculator
               </h2>
-              <span className="text-[11px] font-mono text-[var(--onyx-text-tertiary)] bg-[var(--onyx-bg-elevated)] px-2 py-0.5 rounded border border-[var(--onyx-border-subtle)]">
+              <span className="text-[11px] font-mono text-[var(--onyx-text-tertiary)] bg-[color-mix(in_srgb,var(--onyx-text-primary)_5%,transparent)] px-2.5 py-0.5 rounded-full border border-[color-mix(in_srgb,var(--onyx-text-primary)_10%,transparent)]">
                 Regulation: First to 13 (OT Win-by-2)
               </span>
             </div>
@@ -485,11 +515,11 @@ export function GameCalculatorsView() {
             </div>
 
             {/* Formula Explanation Callout */}
-            <div className="p-3.5 rounded-xl border border-[var(--onyx-border)] bg-[var(--onyx-bg-elevated)] text-[11px] text-[var(--onyx-text-secondary)] flex items-start gap-2.5">
+            <div className="p-3.5 rounded-2xl border border-[color-mix(in_srgb,var(--onyx-text-primary)_10%,transparent)] bg-[color-mix(in_srgb,var(--onyx-text-primary)_4%,transparent)] text-[11px] text-[var(--onyx-text-secondary)] flex items-start gap-2.5">
               <Info className="w-4 h-4 text-[var(--onyx-accent)] shrink-0 mt-0.5" />
               <div>
                 <strong className="text-[var(--onyx-text-primary)] block mb-0.5">Riot Games VCT Formula:</strong>
-                <code className="font-mono text-[10px] text-[var(--onyx-accent)] bg-[var(--onyx-bg-surface)] px-1.5 py-0.5 rounded border border-[var(--onyx-border-subtle)]">
+                <code className="font-mono text-[10px] text-[var(--onyx-accent)] bg-[color-mix(in_srgb,var(--onyx-text-primary)_5%,transparent)] px-1.5 py-0.5 rounded-full border border-[color-mix(in_srgb,var(--onyx-text-primary)_12%,transparent)]">
                   ACS = (Damage + Kills×150 + FirstBloods×50 + MultiKills×30) / Rounds
                 </code>
               </div>
@@ -528,7 +558,7 @@ export function GameCalculatorsView() {
           </div>
 
           {/* Spatial Result Summary Card */}
-          <div className="p-6 rounded-2xl border border-[var(--onyx-border-strong)] bg-gradient-to-br from-[var(--onyx-bg-surface)] via-[var(--onyx-bg-surface)] to-[var(--onyx-bg-elevated)] flex flex-col justify-between shadow-[var(--onyx-shadow-elevated)] relative overflow-hidden">
+          <div className="onyx-card p-6 flex flex-col justify-between relative overflow-hidden">
             <div className="space-y-4">
               <div className="flex items-center justify-between">
                 <span className="onyx-badge onyx-badge-accent font-mono uppercase text-[9px]">
@@ -597,13 +627,13 @@ export function GameCalculatorsView() {
       {/* 4. COUNTER STRIKE 2 (CS2) */}
       {activeGame === "cs2" && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div className="lg:col-span-2 p-5 sm:p-6 rounded-2xl border border-[var(--onyx-border)] bg-[var(--onyx-bg-surface)] shadow-[var(--onyx-shadow-card)] space-y-5">
+          <div className="lg:col-span-2 onyx-card p-5 sm:p-6 space-y-5">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3.5 border-b border-[var(--onyx-border)]">
               <h2 className="text-sm font-bold text-[var(--onyx-text-primary)] flex items-center gap-2">
                 <Target className="w-4 h-4 text-[var(--onyx-accent)]" />
                 CS2 HLTV Rating 2.0 & ADR Calculator
               </h2>
-              <span className="text-[11px] font-mono text-[var(--onyx-text-tertiary)] bg-[var(--onyx-bg-elevated)] px-2 py-0.5 rounded border border-[var(--onyx-border-subtle)]">
+              <span className="text-[11px] font-mono text-[var(--onyx-text-tertiary)] bg-[color-mix(in_srgb,var(--onyx-text-primary)_5%,transparent)] px-2.5 py-0.5 rounded-full border border-[color-mix(in_srgb,var(--onyx-text-primary)_10%,transparent)]">
                 MR12 Format (First to 13)
               </span>
             </div>
@@ -661,11 +691,11 @@ export function GameCalculatorsView() {
               />
             </div>
 
-            <div className="p-3.5 rounded-xl border border-[var(--onyx-border)] bg-[var(--onyx-bg-elevated)] text-[11px] text-[var(--onyx-text-secondary)] flex items-start gap-2.5">
+            <div className="p-3.5 rounded-2xl border border-[color-mix(in_srgb,var(--onyx-text-primary)_10%,transparent)] bg-[color-mix(in_srgb,var(--onyx-text-primary)_4%,transparent)] text-[11px] text-[var(--onyx-text-secondary)] flex items-start gap-2.5">
               <Info className="w-4 h-4 text-[var(--onyx-accent)] shrink-0 mt-0.5" />
               <div>
                 <strong className="text-[var(--onyx-text-primary)] block mb-0.5">HLTV Rating 2.0 Formula:</strong>
-                <code className="font-mono text-[10px] text-[var(--onyx-accent)] bg-[var(--onyx-bg-surface)] px-1.5 py-0.5 rounded border border-[var(--onyx-border-subtle)]">
+                <code className="font-mono text-[10px] text-[var(--onyx-accent)] bg-[color-mix(in_srgb,var(--onyx-text-primary)_5%,transparent)] px-1.5 py-0.5 rounded-full border border-[color-mix(in_srgb,var(--onyx-text-primary)_12%,transparent)]">
                   Rating = 0.0073×KAST% + 0.3591×KPR - 0.5329×DPR + 0.0032×ADR + 0.158
                 </code>
               </div>
@@ -704,7 +734,7 @@ export function GameCalculatorsView() {
           </div>
 
           {/* Spatial Result Summary Card */}
-          <div className="p-6 rounded-2xl border border-[var(--onyx-border-strong)] bg-gradient-to-br from-[var(--onyx-bg-surface)] via-[var(--onyx-bg-surface)] to-[var(--onyx-bg-elevated)] flex flex-col justify-between shadow-[var(--onyx-shadow-elevated)] relative overflow-hidden">
+          <div className="onyx-card p-6 flex flex-col justify-between relative overflow-hidden">
             <div className="space-y-4">
               <div className="flex items-center justify-between">
                 <span className="onyx-badge onyx-badge-champagne font-mono uppercase text-[9px]">
@@ -780,7 +810,7 @@ export function GameCalculatorsView() {
 
       {/* 5. BGMI (BATTLEGROUNDS MOBILE INDIA) */}
       {activeGame === "bgmi" && (
-        <div className="p-5 sm:p-6 rounded-2xl border border-[var(--onyx-border)] bg-[var(--onyx-bg-surface)] shadow-[var(--onyx-shadow-card)] space-y-5">
+        <div className="onyx-card p-5 sm:p-6 space-y-5">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3.5 border-b border-[var(--onyx-border)]">
             <div>
               <div className="flex items-center gap-2">
@@ -911,13 +941,13 @@ export function GameCalculatorsView() {
       {/* 6. F1 25 (FORMULA 1) */}
       {activeGame === "f1_25" && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div className="lg:col-span-2 p-5 sm:p-6 rounded-2xl border border-[var(--onyx-border)] bg-[var(--onyx-bg-surface)] shadow-[var(--onyx-shadow-card)] space-y-5">
+          <div className="lg:col-span-2 onyx-card p-5 sm:p-6 space-y-5">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3.5 border-b border-[var(--onyx-border)]">
               <h2 className="text-sm font-bold text-[var(--onyx-text-primary)] flex items-center gap-2">
                 <Car className="w-4 h-4 text-[var(--onyx-accent)]" />
                 F1 25 FIA Grand Prix & Sprint Scoring Calculator
               </h2>
-              <span className="text-[11px] font-mono text-[var(--onyx-text-tertiary)] bg-[var(--onyx-bg-elevated)] px-2 py-0.5 rounded border border-[var(--onyx-border-subtle)]">
+              <span className="text-[11px] font-mono text-[var(--onyx-text-tertiary)] bg-[color-mix(in_srgb,var(--onyx-text-primary)_5%,transparent)] px-2.5 py-0.5 rounded-full border border-[color-mix(in_srgb,var(--onyx-text-primary)_10%,transparent)]">
                 Official FIA 25-18-15 Matrix
               </span>
             </div>
@@ -998,7 +1028,7 @@ export function GameCalculatorsView() {
           </div>
 
           {/* Spatial Result Summary Card */}
-          <div className="p-6 rounded-2xl border border-[var(--onyx-border-strong)] bg-gradient-to-br from-[var(--onyx-bg-surface)] via-[var(--onyx-bg-surface)] to-[var(--onyx-bg-elevated)] flex flex-col justify-between shadow-[var(--onyx-shadow-elevated)] relative overflow-hidden">
+          <div className="onyx-card p-6 flex flex-col justify-between relative overflow-hidden">
             <div className="space-y-4">
               <div className="flex items-center justify-between">
                 <span className="onyx-badge onyx-badge-champagne font-mono uppercase text-[9px]">
@@ -1067,13 +1097,13 @@ export function GameCalculatorsView() {
       {/* 7. RAINBOW SIX SIEGE */}
       {activeGame === "r6_siege" && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div className="lg:col-span-2 p-5 sm:p-6 rounded-2xl border border-[var(--onyx-border)] bg-[var(--onyx-bg-surface)] shadow-[var(--onyx-shadow-card)] space-y-5">
+          <div className="lg:col-span-2 onyx-card p-5 sm:p-6 space-y-5">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3.5 border-b border-[var(--onyx-border)]">
               <h2 className="text-sm font-bold text-[var(--onyx-text-primary)] flex items-center gap-2">
                 <Shield className="w-4 h-4 text-[var(--onyx-accent)]" />
                 Rainbow Six Siege Tactical Regulation
               </h2>
-              <span className="text-[11px] font-mono text-[var(--onyx-text-tertiary)] bg-[var(--onyx-bg-elevated)] px-2 py-0.5 rounded border border-[var(--onyx-border-subtle)]">
+              <span className="text-[11px] font-mono text-[var(--onyx-text-tertiary)] bg-[color-mix(in_srgb,var(--onyx-text-primary)_5%,transparent)] px-2.5 py-0.5 rounded-full border border-[color-mix(in_srgb,var(--onyx-text-primary)_10%,transparent)]">
                 First to 7 (OT Win-by-2)
               </span>
             </div>
@@ -1117,7 +1147,7 @@ export function GameCalculatorsView() {
           </div>
 
           {/* Spatial Result Summary Card */}
-          <div className="p-6 rounded-2xl border border-[var(--onyx-border-strong)] bg-gradient-to-br from-[var(--onyx-bg-surface)] via-[var(--onyx-bg-surface)] to-[var(--onyx-bg-elevated)] flex flex-col justify-between shadow-[var(--onyx-shadow-elevated)] relative overflow-hidden">
+          <div className="onyx-card p-6 flex flex-col justify-between relative overflow-hidden">
             <div className="space-y-4">
               <div className="flex items-center justify-between">
                 <span className="onyx-badge onyx-badge-accent font-mono uppercase text-[9px]">
@@ -1196,7 +1226,7 @@ export function GameCalculatorsView() {
                   ? "EA Sports FC 26 2-Leg Aggregate Rules"
                   : "Mortal Kombat 1 Tournament Standard"}
               </h2>
-              <span className="text-[11px] font-mono text-[var(--onyx-text-tertiary)] bg-[var(--onyx-bg-elevated)] px-2 py-0.5 rounded border border-[var(--onyx-border-subtle)]">
+              <span className="text-[11px] font-mono text-[var(--onyx-text-tertiary)] bg-[color-mix(in_srgb,var(--onyx-text-primary)_5%,transparent)] px-2.5 py-0.5 rounded-full border border-[color-mix(in_srgb,var(--onyx-text-primary)_10%,transparent)]">
                 DTU Collegiate Rulebook
               </span>
             </div>
@@ -1308,7 +1338,7 @@ export function GameCalculatorsView() {
           </div>
 
           {/* Spatial Result Summary Card */}
-          <div className="p-6 rounded-2xl border border-[var(--onyx-border-strong)] bg-gradient-to-br from-[var(--onyx-bg-surface)] via-[var(--onyx-bg-surface)] to-[var(--onyx-bg-elevated)] flex flex-col justify-between shadow-[var(--onyx-shadow-elevated)] relative overflow-hidden">
+          <div className="onyx-card p-6 flex flex-col justify-between relative overflow-hidden">
             <div className="space-y-4">
               <span className="onyx-badge onyx-badge-accent font-mono uppercase text-[9px]">
                 Tournament Decision
