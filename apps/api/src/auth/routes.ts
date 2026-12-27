@@ -274,16 +274,10 @@ authRoutes.patch("/api/me/profile", async (context) => {
 if ("gamerTag" in body) {
   const gamerTag = body.gamerTag;
 
-  if (gamerTag === undefined) {
-    return context.json({ error: "Invalid gamer tag." }, 400);
-  }
-
-  if (gamerTag !== null && typeof gamerTag !== "string") {
-    return context.json({ error: "Gamer tag must be a valid string or null." }, 400);
-  }
-
   if (gamerTag === null) {
     updates.gamerTag = null;
+  } else if (typeof gamerTag !== "string") {
+    return context.json({ error: "Gamer tag must be a valid string or null." }, 400);
   } else {
     const trimmed = gamerTag.trim();
     if (!trimmed) {
