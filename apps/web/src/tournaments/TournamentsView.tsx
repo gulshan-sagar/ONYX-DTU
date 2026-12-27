@@ -920,17 +920,13 @@ export function TournamentsView({ organisationId, apiUrl, userRole, onSelectMatc
                       soundFX.playClick();
                       setSelectedTournament(t);
                     }}
-                    className={`p-3.5 rounded-xl border text-left cursor-pointer transition-all onyx-living-bulge ${
-                      active
-                        ? "bg-[var(--onyx-bg-elevated)] border-[var(--onyx-accent)] shadow-[var(--onyx-shadow-elevated)]"
-                        : "bg-[var(--onyx-bg-surface)] border-[var(--onyx-border)] hover:border-[var(--onyx-border-strong)] hover:bg-[var(--onyx-bg-hover)]"
-                    }`}
+                    className={`onyx-card !p-3.5 text-left cursor-pointer transition-all`}
                     style={
                       active
                         ? {
                             borderColor: "var(--onyx-game-accent, var(--onyx-accent))",
                             boxShadow:
-                              "0 2px 12px color-mix(in srgb, var(--onyx-game-accent, var(--onyx-accent)) 16%, transparent)",
+                              "inset 0 2px 6px rgba(0, 0, 0, 0.24), inset 0 -2px 12px color-mix(in srgb, var(--onyx-game-accent, var(--onyx-accent)) 26%, transparent), 0 0 18px color-mix(in srgb, var(--onyx-game-accent, var(--onyx-accent)) 18%, transparent)",
                           }
                         : undefined
                     }
@@ -1017,7 +1013,7 @@ export function TournamentsView({ organisationId, apiUrl, userRole, onSelectMatc
               <div className="space-y-4">
                 {/* Control Ribbon with Contextual Game Accent & Themed Watermark */}
                 <div
-                  className="p-5 rounded-2xl border border-[var(--onyx-border)] bg-[var(--onyx-bg-surface)] shadow-[var(--onyx-shadow-card)] flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-all relative overflow-hidden backdrop-blur-xl"
+                  className="onyx-card !p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-all relative overflow-hidden"
                   style={{
                     borderLeftWidth: "4px",
                     borderLeftColor: "var(--onyx-game-accent, var(--onyx-accent))",
@@ -1294,7 +1290,7 @@ export function TournamentsView({ organisationId, apiUrl, userRole, onSelectMatc
 
                 {/* Single Elimination Bracket or Round Fixtures */}
                 {activeTab === "bracket" && (
-                  <div className="p-5 rounded-2xl border border-[var(--onyx-border)] bg-[var(--onyx-bg-surface)] overflow-x-auto min-h-[420px] shadow-[var(--onyx-shadow-card)]">
+                  <div className="onyx-card !p-5 overflow-x-auto min-h-[420px]">
                     {bracketData && bracketData.bracket?.length > 0 ? (
                       <div className="flex gap-8 items-stretch py-2 min-w-max">
                         {bracketData.bracket.map((round) => (
@@ -1416,7 +1412,7 @@ export function TournamentsView({ organisationId, apiUrl, userRole, onSelectMatc
 
                 {/* Standings Table for Round Robin */}
                 {activeTab === "standings" && (
-                  <div className="p-4 rounded-2xl border border-[var(--onyx-border)] bg-[var(--onyx-bg-surface)] overflow-x-auto shadow-[var(--onyx-shadow-card)]">
+                  <div className="onyx-card !p-4 overflow-x-auto">
                     <table className="w-full text-left text-xs">
                       <thead>
                         <tr className="border-b border-[var(--onyx-border)] text-[10px] text-[var(--onyx-text-secondary)] uppercase tracking-wider font-mono">
@@ -1514,7 +1510,7 @@ export function TournamentsView({ organisationId, apiUrl, userRole, onSelectMatc
             {myRegistrations.map((reg) => (
               <div
                 key={reg.id}
-                className="p-5 rounded-2xl border border-[var(--onyx-border)] bg-[var(--onyx-bg-surface)] shadow-[var(--onyx-shadow-card)] backdrop-blur-[24px] space-y-3.5 flex flex-col justify-between onyx-floating-card onyx-living-bulge group relative overflow-hidden transition-all"
+                className="onyx-card !p-5 space-y-3.5 flex flex-col justify-between group relative overflow-hidden transition-all"
                 style={{
                   borderTopWidth: "3px",
                   borderTopColor: "var(--onyx-game-accent, var(--onyx-accent))",
