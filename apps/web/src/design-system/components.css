@@ -2014,20 +2014,21 @@ html, body {
   position: absolute;
   z-index: 100;
   background: linear-gradient(
-    165deg,
-    rgba(255, 255, 255, 0.10) 0%,
-    rgba(16, 25, 38, 0.36) 45%,
-    rgba(10, 16, 26, 0.28) 100%
+    180deg,
+    rgba(0, 0, 0, 0.24) 0%,
+    rgba(16, 25, 36, 0.36) 55%,
+    rgba(255, 255, 255, 0.08) 100%
   ) !important;
-  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+  border: 1px solid rgba(255, 255, 255, 0.20) !important;
   border-radius: 24px !important;
-  backdrop-filter: blur(36px) saturate(220%) brightness(1.06) !important;
-  -webkit-backdrop-filter: blur(36px) saturate(220%) brightness(1.06) !important;
-  box-shadow: 0 24px 60px -10px rgba(0, 0, 0, 0.58),
-              0 0 24px -4px color-mix(in srgb, var(--onyx-accent) 18%, transparent),
-              inset 0 1.5px 1px rgba(255, 255, 255, 0.32),
-              inset 0 -1px 0.5px rgba(255, 255, 255, 0.14),
-              inset 0 -2px 8px color-mix(in srgb, var(--onyx-accent) 10%, transparent) !important;
+  backdrop-filter: blur(28px) saturate(190%) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(190%) !important;
+  box-shadow:
+    0 24px 60px -12px rgba(0, 0, 0, 0.58),
+    inset 0 2px 6px rgba(0, 0, 0, 0.32),
+    inset 0 1px 1px rgba(0, 0, 0, 0.20),
+    inset 0 -1px 0.5px rgba(255, 255, 255, 0.18),
+    inset 0 -2px 10px color-mix(in srgb, var(--onyx-accent) 18%, transparent) !important;
   color: var(--onyx-text-primary);
   padding: 12px;
 }
