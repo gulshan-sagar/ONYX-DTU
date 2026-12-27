@@ -731,6 +731,7 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
       group: "ACCOUNT & PROFILE",
       items: [
         { id: "profile", label: "My Profile & Username", icon: User },
+        { id: "security", label: "Account and Security", icon: Shield },
         { id: "gaming_ids", label: "Gaming Accounts", icon: Gamepad2 },
       ],
     },
@@ -1203,18 +1204,6 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
                   </div>
                 </div>
 
-                {/* ACCOUNT SECURITY & PASSWORD RESET (Methods: Immediate + Gmail SMTP) */}
-                <PasswordResetSection
-                  userEmail={userAccount?.email}
-                  currentPassword={settingsCurrentPassword}
-                  setCurrentPassword={setSettingsCurrentPassword}
-                  newPassword={settingsNewPassword}
-                  setNewPassword={setSettingsNewPassword}
-                  confirmPassword={settingsConfirmPassword}
-                  setConfirmPassword={setSettingsConfirmPassword}
-                  onSuccess={(msg) => setMessage({ text: msg, type: "success" })}
-                />
-
                 <div className="flex justify-end">
                   <button
                     type="submit"
@@ -1226,6 +1215,52 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
                   </button>
                 </div>
               </form>
+            </div>
+          )}
+
+          {/* TAB: ACCOUNT AND SECURITY */}
+          {activeTab === "security" && (
+            <div className="space-y-6">
+              <div
+                className="p-5 sm:p-6 rounded-2xl border space-y-5"
+                style={{
+                  backgroundColor: "var(--onyx-card)",
+                  borderColor: "var(--onyx-border)",
+                }}
+              >
+                <div className="flex items-center gap-3 pb-4 border-b" style={{ borderColor: "var(--onyx-border)" }}>
+                  <div
+                    className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
+                    style={{
+                      backgroundColor: "var(--onyx-accent-bg)",
+                      color: "var(--onyx-accent)",
+                      border: "1px solid var(--onyx-border-accent)",
+                    }}
+                  >
+                    <Shield className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h2 className="text-base font-bold" style={{ color: "var(--onyx-text-primary)" }}>
+                      Account and Security
+                    </h2>
+                    <p className="text-xs mt-0.5" style={{ color: "var(--onyx-text-secondary)" }}>
+                      Manage your password and account recovery options.
+                    </p>
+                  </div>
+                </div>
+
+                {/* ACCOUNT SECURITY & PASSWORD RESET (Methods: Immediate + Gmail SMTP) */}
+                <PasswordResetSection
+                  userEmail={userAccount?.email}
+                  currentPassword={settingsCurrentPassword}
+                  setCurrentPassword={setSettingsCurrentPassword}
+                  newPassword={settingsNewPassword}
+                  setNewPassword={setSettingsNewPassword}
+                  confirmPassword={settingsConfirmPassword}
+                  setConfirmPassword={setSettingsConfirmPassword}
+                  onSuccess={(msg) => setMessage({ text: msg, type: "success" })}
+                />
+              </div>
             </div>
           )}
 
