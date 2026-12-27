@@ -57,6 +57,13 @@
       "when": 1798352000000,
       "tag": "0007_phase1b_de_gamertag_games",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798355000000,
+      "tag": "0008_phase2_persistence",
+      "breakpoints": true
     }
   ]
 }

@@ -369,6 +369,58 @@ export const notifications = pgTable("notifications", {
   index("notifications_created_idx").on(table.createdAt),
 ]);
 
+// ── Phase 2: AI Review Queue, Free Agents & Station Bookings ─────────
+
+export const matchResultSubmissions = pgTable("match_result_submissions", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  organisationId: uuid("organisation_id").notNull().references(() => organisations.id, { onDelete: "cascade" }),
+  tournamentId: uuid("tournament_id").references(() => tournaments.id, { onDelete: "set null" }),
+  matchId: uuid("match_id").references(() => matches.id, { onDelete: "set null" }),
+  submittedByUserId: text("submitted_by_user_id").notNull(),
+  game: tournamentGame("game").notNull(),
+  reportedScore: jsonb("reported_score").$type<Record<string, unknown>>().default({}).notNull(),
+  aiSummary: jsonb("ai_summary").$type<Record<string, unknown>>().default({}).notNull(),
+  notes: text("notes"),
+  status: varchar("status", { length: 16 }).default("pending").notNull(),
+  reviewedByUserId: text("reviewed_by_user_id"),
+  reviewNotes: text("review_notes"),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+}, (table) => [
+  index("mrs_org_status_idx").on(table.organisationId, table.status),
+]);
+
+export const freeAgentListings = pgTable("free_agent_listings", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  organisationId: uuid("organisation_id").notNull().references(() => organisations.id, { onDelete: "cascade" }),
+  userId: text("user_id").notNull(),
+  gamerTag: varchar("gamer_tag", { length: 40 }).notNull(),
+  game: tournamentGame("game").notNull(),
+  role: varchar("role", { length: 60 }),
+  rankLabel: varchar("rank_label", { length: 60 }),
+  bio: varchar("bio", { length: 280 }),
+  availability: varchar("availability", { length: 120 }),
+  status: varchar("status", { length: 16 }).default("active").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (table) => [
+  index("fal_org_game_idx").on(table.organisationId, table.game, table.status),
+]);
+
+export const stationBookings = pgTable("station_bookings", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  organisationId: uuid("organisation_id").notNull().references(() => organisations.id, { onDelete: "cascade" }),
+  stationId: uuid("station_id").notNull().references(() => gamingStations.id, { onDelete: "cascade" }),
+  bookedByUserId: text("booked_by_user_id").notNull(),
+  title: varchar("title", { length: 120 }).notNull(),
+  startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+  endsAt: timestamp("ends_at", { withTimezone: true }).notNull(),
+  status: varchar("status", { length: 16 }).default("confirmed").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (table) => [
+  index("sb_org_station_time_idx").on(table.organisationId, table.stationId, table.startsAt),
+  check("station_bookings_interval_check", sql`${table.endsAt} > ${table.startsAt}`),
+]);
+
 // ── Type exports ──────────────────────────────────────────────────────
 
 export type Organisation = typeof organisations.$inferSelect;
@@ -388,3 +440,6 @@ export type CheckIn = typeof checkIns.$inferSelect;
 export type Announcement = typeof announcements.$inferSelect;
 export type Notification = typeof notifications.$inferSelect;
 export type NewNotification = typeof notifications.$inferInsert;
+export type MatchResultSubmission = typeof matchResultSubmissions.$inferSelect;
+export type FreeAgentListing = typeof freeAgentListings.$inferSelect;
+export type StationBooking = typeof stationBookings.$inferSelect;

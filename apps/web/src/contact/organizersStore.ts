@@ -30,23 +30,7 @@ export function getStoredOrganizers(): OrganizerContact[] {
     if (!raw) return DEFAULT_ORGANIZERS;
     const parsed = JSON.parse(raw);
     if (Array.isArray(parsed) && parsed.length > 0) {
-      // Ensure President entry is always synchronized with Gulshan Sagar & onyxplatforms.gg@gmail.com
-      return parsed.map((item: OrganizerContact) => {
-        if (
-          item.name === "Gulshan Kumar" ||
-          item.email === "gulshan.president@dtu.ac.in" ||
-          item.designation.toLowerCase().includes("president")
-        ) {
-          return {
-            ...item,
-            name: "Gulshan Sagar",
-            phone: item.phone && item.phone !== "+91 98765 43210" ? item.phone : "+91 93196 97392",
-            email: "onyxplatforms.gg@gmail.com",
-            badge: item.badge || "PRESIDENT & OWNER",
-          };
-        }
-        return item;
-      });
+      return parsed;
     }
     return DEFAULT_ORGANIZERS;
   } catch (err) {

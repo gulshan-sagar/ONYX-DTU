@@ -371,6 +371,7 @@ export function TeamsView({
       {activeTab === "free-agents" && (
         <FreeAgentsView
           organisationId={organisationId}
+          apiUrl={apiUrl}
           currentUserId={currentUserId}
           onRecruit={(agent) => {
             setMessage({

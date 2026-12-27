@@ -837,6 +837,8 @@ export function OfflineOperationsView({
       {/* ──────────────── TAB 3: BLOCK 4 SCRIM & STATION BOOKING ──────────────── */}
       {activeTab === "bookings" && (
         <StationBookingTab
+          organisationId={organisationId}
+          apiUrl={apiUrl}
           currentUserName={currentUserName}
           userRole={userRole}
           userEmail={userEmail}

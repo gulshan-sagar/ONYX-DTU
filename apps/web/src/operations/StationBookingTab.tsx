@@ -59,12 +59,35 @@ const TIME_SLOTS = [
 const STORAGE_KEY = "onyx_station_scrim_bookings";
 
 interface StationBookingTabProps {
+  organisationId?: string;
+  apiUrl?: string;
   currentUserName?: string;
   userRole?: string;
   userEmail?: string;
 }
 
+function slotToIsoWindow(slot: string): { startsAt: string; endsAt: string } {
+  const m = slot.match(/(\d{2}):(\d{2})\s*-\s*(\d{2}):(\d{2})/);
+  const base = new Date();
+  base.setSeconds(0, 0);
+  if (!m) {
+    const start = new Date(base.getTime() + 60 * 60 * 1000);
+    return {
+      startsAt: start.toISOString(),
+      endsAt: new Date(start.getTime() + 45 * 60 * 1000).toISOString(),
+    };
+  }
+  const s = new Date(base);
+  s.setHours(Number(m[1]), Number(m[2]), 0, 0);
+  const e = new Date(base);
+  e.setHours(Number(m[3]), Number(m[4]), 0, 0);
+  if (e <= s) e.setDate(e.getDate() + 1);
+  return { startsAt: s.toISOString(), endsAt: e.toISOString() };
+}
+
 export function StationBookingTab({
+  organisationId = "",
+  apiUrl = "",
   currentUserName = "Player",
   userRole = "participant",
   userEmail,
@@ -86,15 +109,60 @@ export function StationBookingTab({
     return () => window.removeEventListener("onyx_arena_config_updated", handleUpdate);
   }, []);
 
-  // Player Bookings State
-  const [bookings, setBookings] = useState<StationBooking[]>(() => {
+  // Player Bookings State (synced to Postgres via /station-bookings)
+  const [bookings, setBookings] = useState<StationBooking[]>([]);
+  const [apiStationIds, setApiStationIds] = useState<Map<string, string>>(new Map());
+  const [bookingError, setBookingError] = useState<string | null>(null);
+
+  const loadBookingsFromApi = async () => {
+    if (!organisationId || !apiUrl) return;
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      return raw ? JSON.parse(raw) : [];
+      const [stationsRes, bookingsRes] = await Promise.all([
+        fetch(`${apiUrl}/api/organisations/${organisationId}/stations`, {
+          credentials: "include",
+        }),
+        fetch(`${apiUrl}/api/organisations/${organisationId}/station-bookings`, {
+          credentials: "include",
+        }),
+      ]);
+      if (stationsRes.ok) {
+        const sData = await stationsRes.json().catch(() => null);
+        const map = new Map<string, string>();
+        for (const s of sData?.stations || []) {
+          if (s.id && s.name) map.set(String(s.name).toLowerCase(), String(s.id));
+        }
+        setApiStationIds(map);
+      }
+      if (bookingsRes.ok) {
+        const bData = await bookingsRes.json().catch(() => null);
+        const mapped: StationBooking[] = (bData?.bookings || []).map((b: any, i: number) => {
+          const start = b.startsAt ? new Date(b.startsAt) : null;
+          const end = b.endsAt ? new Date(b.endsAt) : null;
+          const fmt = (d: Date) =>
+            d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false });
+          return {
+            id: b.id,
+            stationNumber: i + 1,
+            stationName: b.stationName || "Station",
+            stationType: "pc",
+            hardwareSpec: "DB-Verified Station",
+            playerName: b.title || currentUserName,
+            game: "scrim",
+            timeSlot: start && end ? `${fmt(start)} - ${fmt(end)} IST` : "Scheduled",
+            status: "CONFIRMED",
+            createdAt: start ? fmt(start) : "",
+          };
+        });
+        setBookings(mapped);
+      }
     } catch {
-      return [];
+      // Keep UI responsive without silent fake bookings
     }
-  });
+  };
+
+  useEffect(() => {
+    loadBookingsFromApi();
+  }, [organisationId, apiUrl]);
 
   const [bookingModalOpen, setBookingModalOpen] = useState(false);
   const [selectedStation, setSelectedStation] = useState<ArenaStationDevice | null>(null);
@@ -138,43 +206,67 @@ export function StationBookingTab({
     setBookingModalOpen(true);
   };
 
-  const handleSubmitBooking = (e: React.FormEvent) => {
+  const handleSubmitBooking = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedStation) return;
-    soundFX.playVictory();
+    setBookingError(null);
 
-    const newBooking: StationBooking = {
-      id: `bk-${Date.now()}`,
-      stationNumber: selectedStation.num,
-      stationName: selectedStation.name,
-      stationType: selectedStation.type,
-      hardwareSpec: selectedStation.spec,
-      playerName: currentUserName,
-      game: selectedGame,
-      timeSlot: selectedSlot,
-      status: "CONFIRMED",
-      createdAt: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-    };
+    const matchedStationId =
+      apiStationIds.get(selectedStation.name.toLowerCase()) ||
+      [...apiStationIds.values()][0];
 
-    setBookings((prev) => [newBooking, ...prev]);
-    setBookingModalOpen(false);
-    setBookingSuccess(`${selectedStation.name} successfully booked for ${selectedSlot}!`);
+    if (organisationId && apiUrl && matchedStationId) {
+      try {
+        const { startsAt, endsAt } = slotToIsoWindow(selectedSlot);
+        const res = await fetch(
+          `${apiUrl}/api/organisations/${organisationId}/station-bookings`,
+          {
+            method: "POST",
+            credentials: "include",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              stationId: matchedStationId,
+              title: `${currentUserName} · ${selectedGame.toUpperCase()}`,
+              startsAt,
+              endsAt,
+            }),
+          },
+        );
+        const data = await res.json().catch(() => null);
+        if (!res.ok) {
+          setBookingError(data?.error || `Booking failed (HTTP ${res.status})`);
+          return;
+        }
+        soundFX.playVictory();
+        setBookingModalOpen(false);
+        setBookingSuccess(`${selectedStation.name} booked and saved for ${selectedSlot}!`);
+        await loadBookingsFromApi();
+        setTimeout(() => setBookingSuccess(null), 5000);
+        return;
+      } catch (err) {
+        setBookingError(err instanceof Error ? err.message : "Booking failed");
+        return;
+      }
+    }
 
-    // In-app notification
-    addNotification({
-      type: "station_booking",
-      title: "LAN Station Reservation Confirmed",
-      message: `${selectedStation.name} (${selectedStation.spec}) reserved for ${currentUserName} at ${venueConfig.labBadge} (${selectedSlot}).`,
-      actionPage: "Gaming stations",
-      actionLabel: "View Schedule",
-    });
-
-    setTimeout(() => setBookingSuccess(null), 5000);
+    setBookingError("No live database station configured yet. Add a station in Gaming Stations first.");
   };
 
-  const handleCancelBooking = (id: string) => {
+  const handleCancelBooking = async (id: string) => {
     soundFX.playClick();
-    setBookings((prev) => prev.filter((b) => b.id !== id));
+    if (organisationId && apiUrl) {
+      try {
+        const res = await fetch(
+          `${apiUrl}/api/organisations/${organisationId}/station-bookings/${id}`,
+          { method: "DELETE", credentials: "include" },
+        );
+        if (res.ok) {
+          await loadBookingsFromApi();
+        }
+      } catch {
+        // Leave booking visible if cancel failed
+      }
+    }
   };
 
   // --- OWNER & ADMIN ACTIONS ---

@@ -666,67 +666,7 @@ export function LeaderboardView({ organisationId, apiUrl }: LeaderboardViewProps
         // use curated roster
       }
 
-      // Check current user's updated profile avatar and tag from storage
-      const currentAvatar = localStorage.getItem("onyx_current_avatar");
-      const customProfile = localStorage.getItem("onyx_user_profile");
-      if (currentAvatar || customProfile) {
-        let cpName = "";
-        let cpTag = "";
-        if (customProfile) {
-          try {
-            const cp = JSON.parse(customProfile);
-            cpName = cp.name || cp.displayName || "";
-            cpTag = cp.gamerTag || "";
-          } catch(e) {}
-        }
-        list = list.map((p) => {
-          const isUserMatch =
-            p.displayName.toLowerCase().includes("sagar") ||
-            (cpName && p.displayName.toLowerCase() === cpName.toLowerCase());
-          if (isUserMatch) {
-            return {
-              ...p,
-              avatarUrl: currentAvatar || p.avatarUrl,
-              gamerTag: cpTag || p.gamerTag,
-            };
-          }
-          return p;
-        });
-      }
-
-      // Check analyzer custom ratings matching this game
-      try {
-        const rawCustom = localStorage.getItem("onyx_leaderboard_custom_entries");
-        if (rawCustom) {
-          const customMap = JSON.parse(rawCustom);
-          Object.values(customMap).forEach((item: any) => {
-            if (game !== "all" && item.game && item.game !== game) return;
-            const existingIndex = list.findIndex(
-              (p) =>
-                p.displayName?.toLowerCase() === item.displayName?.toLowerCase() ||
-                (p.gamerTag && item.displayName && p.gamerTag.toLowerCase() === item.displayName.toLowerCase())
-            );
-            const resolvedCustomAvatar = item.avatarUrl || currentAvatar || null;
-            if (existingIndex >= 0) {
-              list[existingIndex] = {
-                ...list[existingIndex],
-                avatarUrl: list[existingIndex].avatarUrl || resolvedCustomAvatar,
-                rating: item.rating,
-                matchesPlayed: Math.max(list[existingIndex].matchesPlayed, item.matchesPlayed),
-                wins: Math.max(list[existingIndex].wins, item.wins),
-                winRate: Math.round(
-                  (Math.max(list[existingIndex].wins, item.wins) /
-                    Math.max(1, Math.max(list[existingIndex].matchesPlayed, item.matchesPlayed))) *
-                    100
-                ),
-              };
-            }
-          });
-        }
-      } catch (e) {
-        console.error("Failed to merge custom leaderboard ratings", e);
-      }
-
+      // Sort verified leaderboard entries by rating
       list.sort((a, b) => b.rating - a.rating);
       setLeaderboard(list);
       if (list.length >= 2) {
