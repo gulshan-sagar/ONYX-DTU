@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useRef } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useState, useRef } from "react";
 import {
   Building2,
   Check,
@@ -170,6 +170,60 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
   const [testingWebhook, setTestingWebhook] = useState(false);
   const [message, setMessage] = useState<{ text: string; type: "success" | "error" } | null>(null);
   const [sfxMuted, setSfxMuted] = useState(() => soundFX.isMuted());
+
+  const settingsNavRef = useRef<HTMLDivElement>(null);
+  const hasMeasuredSettingsPillRef = useRef(false);
+  const [settingsPillAnimate, setSettingsPillAnimate] = useState(false);
+  const [settingsPillRect, setSettingsPillRect] = useState<{
+    left: number;
+    top: number;
+    width: number;
+    height: number;
+    visible: boolean;
+  }>({ left: 0, top: 0, width: 0, height: 0, visible: false });
+
+  const measureSettingsActivePill = useCallback(() => {
+    const container = settingsNavRef.current;
+    if (!container) return;
+    const activeBtn = container.querySelector<HTMLButtonElement>('[data-settings-tab-active="true"]');
+    if (!activeBtn) {
+      setSettingsPillRect((prev) => (prev.visible ? { ...prev, visible: false } : prev));
+      return;
+    }
+    const cRect = container.getBoundingClientRect();
+    const bRect = activeBtn.getBoundingClientRect();
+    if (bRect.width === 0 || bRect.height === 0) return;
+
+    setSettingsPillRect({
+      left: bRect.left - cRect.left + container.scrollLeft,
+      top: bRect.top - cRect.top + container.scrollTop,
+      width: bRect.width,
+      height: bRect.height,
+      visible: true,
+    });
+
+    if (!hasMeasuredSettingsPillRef.current) {
+      hasMeasuredSettingsPillRef.current = true;
+      requestAnimationFrame(() => setSettingsPillAnimate(true));
+    }
+  }, []);
+
+  useLayoutEffect(() => {
+    measureSettingsActivePill();
+  }, [activeTab, loading, measureSettingsActivePill]);
+
+  useEffect(() => {
+    const container = settingsNavRef.current;
+    if (!container) return;
+    const onResize = () => measureSettingsActivePill();
+    window.addEventListener("resize", onResize);
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(onResize) : null;
+    ro?.observe(container);
+    return () => {
+      window.removeEventListener("resize", onResize);
+      ro?.disconnect();
+    };
+  }, [measureSettingsActivePill]);
 
   useEffect(() => {
     if (activeTab === "directorate" && !isOwner) {
@@ -858,17 +912,24 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
       <div className="grid grid-cols-1 md:grid-cols-[240px_1fr] lg:grid-cols-[260px_1fr] gap-6 items-start">
         {/* Left Navigation Card (Desktop Sidebar / Mobile Horizontal Scroller) */}
         <div
-          className="p-3 rounded-2xl border space-y-4 md:sticky md:top-20"
-          style={{
-            backgroundColor: "var(--onyx-card)",
-            borderColor: "var(--onyx-border)",
-            boxShadow: "var(--onyx-shadow-card)",
-          }}
+          ref={settingsNavRef}
+          className="onyx-settings-sidebar relative p-3 rounded-3xl space-y-4 md:sticky md:top-20"
         >
+          {/* Shared Sliding Recessed Liquid Glass Pill */}
+          <div
+            aria-hidden="true"
+            className={`onyx-nav-sliding-pill ${settingsPillAnimate ? "animate" : ""}`}
+            style={{
+              width: `${settingsPillRect.width}px`,
+              height: `${settingsPillRect.height}px`,
+              opacity: settingsPillRect.visible ? 1 : 0,
+              transform: `translate3d(${settingsPillRect.left}px, ${settingsPillRect.top}px, 0) scale(${settingsPillRect.visible ? 1 : 0.96})`,
+            }}
+          />
           {navSections.map((sec) => (
-            <div key={sec.group} className="space-y-1">
+            <div key={sec.group} className="relative z-[1] space-y-1">
               <span
-                className="text-[10px] font-mono uppercase font-bold tracking-wider px-2 block"
+                className="text-[10px] font-mono uppercase font-bold tracking-wider px-3 block"
                 style={{ color: "var(--onyx-text-muted)" }}
               >
                 {sec.group}
@@ -881,27 +942,23 @@ export function SettingsView({ organisationId, apiUrl, userRole = "participant",
                     <button
                       key={item.id}
                       type="button"
+                      data-settings-tab-active={isActive ? "true" : "false"}
                       onClick={() => {
                         soundFX.playClick();
                         setActiveTab(item.id);
                       }}
-                      className="flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold transition text-left whitespace-nowrap md:whitespace-normal w-full"
+                      className="relative z-[1] flex items-center justify-between gap-2.5 px-3.5 py-2 rounded-full text-xs font-semibold transition-colors text-left whitespace-nowrap md:whitespace-normal w-full border border-transparent bg-transparent hover:bg-white/[0.04]"
                       style={{
-                        backgroundColor: isActive
-                          ? item.highlight
-                            ? "rgba(245, 166, 35, 0.15)"
-                            : "var(--onyx-accent-bg)"
-                          : "transparent",
                         color: isActive
                           ? item.highlight
                             ? "var(--onyx-amber)"
                             : "var(--onyx-accent)"
                           : "var(--onyx-text-secondary)",
-                        border: isActive
+                        textShadow: isActive
                           ? item.highlight
-                            ? "1px solid rgba(245, 166, 35, 0.35)"
-                            : "1px solid var(--onyx-border-accent)"
-                          : "1px solid transparent",
+                            ? "0 1px 8px rgba(245, 166, 35, 0.28)"
+                            : "0 1px 8px color-mix(in srgb, var(--onyx-accent) 30%, transparent)"
+                          : "none",
                       }}
                     >
                       <div className="flex items-center gap-2.5">

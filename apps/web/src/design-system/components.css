@@ -504,6 +504,27 @@ html, body {
     inset 0 -2px 6px color-mix(in srgb, var(--onyx-accent) 12%, transparent);
 }
 
+/* Settings Sidebar Card (matches .onyx-sidebar frosted liquid glass) */
+.onyx-settings-sidebar {
+  background: linear-gradient(165deg, rgba(16, 25, 36, 0.52) 0%, rgba(10, 16, 24, 0.40) 100%);
+  backdrop-filter: blur(24px) saturate(190%);
+  -webkit-backdrop-filter: blur(24px) saturate(190%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow:
+    0 16px 40px -10px rgba(0, 0, 0, 0.52),
+    0 0 24px var(--theme-glow, rgba(255, 38, 63, 0.12)),
+    inset 0 1.5px 1.5px rgba(255, 255, 255, 0.20),
+    inset 0 -1.5px 2px rgba(0, 0, 0, 0.35);
+}
+[data-appearance="light"] .onyx-settings-sidebar {
+  background: linear-gradient(165deg, rgba(255, 255, 255, 0.78) 0%, rgba(244, 246, 251, 0.66) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.88);
+  box-shadow:
+    0 14px 34px -10px rgba(15, 23, 42, 0.14),
+    inset 0 1.5px 1.5px rgba(255, 255, 255, 0.95),
+    inset 0 -1px 1.5px rgba(15, 23, 42, 0.06);
+}
+
 /* Mobile Floating Bottom Bar (exact frosted liquid glass match to .onyx-sidebar) */
 .onyx-mobile-bottom-bar {
   background: linear-gradient(165deg, rgba(16, 25, 36, 0.52) 0%, rgba(10, 16, 24, 0.40) 100%);
@@ -817,14 +838,14 @@ html, body {
   gap: 8px;
 }
 
-/* --- Topbar Search (3D Frosted Glass with Contour Lighting) ------------ */
+/* --- Topbar Search (Recessed Liquid Glass Pill) ------------ */
 .onyx-topbar-search {
   display: flex;
   align-items: center;
   gap: 8px;
-  background: rgba(18, 28, 40, 0.70);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: var(--onyx-radius-full);
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.24) 0%, rgba(255, 255, 255, 0.03) 65%, rgba(255, 255, 255, 0.06) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 9999px;
   padding: 8px 18px;
   flex: 1 1 auto;
   width: auto;
@@ -833,39 +854,35 @@ html, body {
   color: var(--onyx-text-secondary);
   font-size: var(--onyx-text-xs);
   cursor: pointer;
-  backdrop-filter: blur(24px) saturate(190%);
-  -webkit-backdrop-filter: blur(24px) saturate(190%);
-  box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.45),
-              0 0 16px rgba(255, 255, 255, 0.04),
-              inset 0 1.5px 1px 0 rgba(255, 255, 255, 0.26),
-              inset 0 -1px 1.5px 0 rgba(0, 0, 0, 0.40);
+  backdrop-filter: blur(20px) saturate(185%);
+  -webkit-backdrop-filter: blur(20px) saturate(185%);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.34),
+              inset 0 1px 1px rgba(0, 0, 0, 0.22),
+              inset 0 -1px 0.5px rgba(255, 255, 255, 0.16);
   transition: all var(--onyx-duration-micro) var(--onyx-ease-default);
 }
 [data-appearance="light"] .onyx-topbar-search {
-  background: rgba(255, 255, 255, 0.76);
-  border-color: rgba(255, 255, 255, 0.90);
-  box-shadow: 0 4px 18px -2px rgba(130, 145, 175, 0.16),
-              0 0 16px rgba(255, 255, 255, 0.90),
-              inset 0 1.5px 1.5px 0 rgba(255, 255, 255, 1),
-              inset 0 -1px 2px 0 rgba(140, 155, 185, 0.22);
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.04) 0%, rgba(255, 255, 255, 0.58) 65%, rgba(255, 255, 255, 0.78) 100%);
+  border-color: rgba(255, 255, 255, 0.85);
+  box-shadow: inset 0 2px 5px rgba(15, 23, 42, 0.08),
+              inset 0 -1px 0.5px rgba(255, 255, 255, 0.90);
 }
-.onyx-topbar-search:hover {
-  background: rgba(24, 36, 50, 0.78);
-  border-color: rgba(255, 38, 63, 0.45);
-  box-shadow: 0 6px 24px -2px rgba(0, 0, 0, 0.50),
-              0 0 22px rgba(255, 38, 63, 0.22),
-              inset 0 1.5px 1px 0 rgba(255, 255, 255, 0.35),
-              inset 0 -1px 1px 0 rgba(0, 0, 0, 0.45);
+.onyx-topbar-search:hover,
+.onyx-topbar-search:focus-within {
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.18) 0%, rgba(255, 255, 255, 0.05) 65%, rgba(255, 255, 255, 0.09) 100%);
+  border-color: color-mix(in srgb, var(--onyx-accent) 42%, rgba(255, 255, 255, 0.26));
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.28),
+              inset 0 -1px 0.5px rgba(255, 255, 255, 0.22),
+              inset 0 -2px 8px color-mix(in srgb, var(--onyx-accent) 18%, transparent),
+              0 0 14px color-mix(in srgb, var(--onyx-accent) 18%, transparent);
   color: var(--onyx-text-primary);
-  transform: translateY(-1px);
 }
-[data-appearance="light"] .onyx-topbar-search:hover {
-  background: rgba(255, 255, 255, 0.88);
-  border-color: rgba(255, 38, 63, 0.45);
-  box-shadow: 0 6px 24px -2px rgba(130, 145, 175, 0.20),
-              0 0 22px rgba(255, 38, 63, 0.16),
-              inset 0 1.5px 1.5px 0 rgba(255, 255, 255, 1),
-              inset 0 -1px 2px 0 rgba(140, 155, 185, 0.22);
+[data-appearance="light"] .onyx-topbar-search:hover,
+[data-appearance="light"] .onyx-topbar-search:focus-within {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.82) 0%, rgba(255, 255, 255, 0.92) 100%);
+  border-color: color-mix(in srgb, var(--onyx-accent) 42%, rgba(255, 255, 255, 0.90));
+  box-shadow: inset 0 1.5px 4px rgba(15, 23, 42, 0.06),
+              inset 0 -2px 6px color-mix(in srgb, var(--onyx-accent) 12%, transparent);
 }
 .onyx-topbar-search kbd {
   margin-left: auto;
@@ -1023,39 +1040,37 @@ html, body {
   justify-content: center;
   gap: 8px;
   padding: 10px 20px;
-  border: 1px solid var(--onyx-border);
-  border-radius: var(--onyx-radius-full);
-  background: var(--onyx-bg-elevated);
-  backdrop-filter: blur(24px) saturate(190%);
-  -webkit-backdrop-filter: blur(24px) saturate(190%);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 9999px;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.16) 0%, rgba(255, 255, 255, 0.04) 60%, rgba(255, 255, 255, 0.08) 100%);
+  backdrop-filter: blur(14px) saturate(180%);
+  -webkit-backdrop-filter: blur(14px) saturate(180%);
   color: var(--onyx-text-primary);
   font-size: var(--onyx-text-xs);
   font-weight: 650;
   cursor: pointer;
-  transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1),
-              box-shadow 220ms cubic-bezier(0.16, 1, 0.3, 1),
-              border-color 220ms ease;
-  box-shadow: 0 6px 20px -2px rgba(0, 0, 0, 0.35),
-              0 0 16px rgba(255, 255, 255, 0.04),
-              inset 0 1.5px 1px rgba(255, 255, 255, 0.22),
-              inset 0 -1px 1.5px rgba(0, 0, 0, 0.35);
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 200ms ease,
+              border-color 200ms ease,
+              background 200ms ease;
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.28),
+              inset 0 -1px 0.5px rgba(255, 255, 255, 0.16);
 }
 [data-appearance="light"] .onyx-btn-secondary {
-  border-color: rgba(255, 255, 255, 0.90);
-  box-shadow: 0 6px 18px -2px rgba(120, 135, 165, 0.14),
-              0 0 16px rgba(255, 255, 255, 0.90),
-              inset 0 1.5px 1.5px rgba(255, 255, 255, 1),
-              inset 0 -1px 2px rgba(140, 155, 185, 0.20);
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.04) 0%, rgba(255, 255, 255, 0.58) 60%, rgba(255, 255, 255, 0.80) 100%);
+  border-color: rgba(255, 255, 255, 0.85);
+  box-shadow: inset 0 2px 4px rgba(15, 23, 42, 0.07),
+              inset 0 -1px 0.5px rgba(255, 255, 255, 0.90);
 }
 .onyx-btn-secondary:hover {
-  border-color: rgba(255, 38, 63, 0.40);
-  transform: translateY(-2px) scale(1.015);
-  box-shadow: 0 8px 24px -2px rgba(0, 0, 0, 0.45),
-              0 0 20px rgba(255, 38, 63, 0.20),
-              inset 0 1.5px 1px rgba(255, 255, 255, 0.30);
+  border-color: color-mix(in srgb, var(--onyx-accent) 42%, rgba(255, 255, 255, 0.28));
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.10) 0%, rgba(255, 255, 255, 0.06) 60%, rgba(255, 255, 255, 0.11) 100%);
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.22),
+              inset 0 -1px 0.5px rgba(255, 255, 255, 0.22),
+              inset 0 -2px 8px color-mix(in srgb, var(--onyx-accent) 20%, transparent);
 }
 .onyx-btn-secondary:active {
-  transform: scale(0.97) translateY(1px);
+  transform: scale(0.97);
 }
 
 .onyx-btn-ghost {
@@ -1063,8 +1078,8 @@ html, body {
   align-items: center;
   gap: 6px;
   padding: 6px 12px;
-  border: none;
-  border-radius: var(--onyx-radius-md);
+  border: 1px solid transparent;
+  border-radius: 9999px;
   background: transparent;
   color: var(--onyx-text-secondary);
   font-size: var(--onyx-text-xs);
@@ -1072,7 +1087,12 @@ html, body {
   cursor: pointer;
   transition: all var(--onyx-duration-micro) var(--onyx-ease-default);
 }
-.onyx-btn-ghost:hover { background: var(--onyx-bg-hover); color: var(--onyx-text-primary); }
+.onyx-btn-ghost:hover {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.12);
+  color: var(--onyx-text-primary);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
 
 /* --- Tactile Danger / Cancel Entry Action Button --- */
 .onyx-btn-danger {
@@ -1164,7 +1184,7 @@ html, body {
   transform: scale(0.96) translateY(1px);
 }
 
-/* --- Circular Tactile Frosted Glass Action Buttons (Living Flow Spatial UI) --- */
+/* --- Circular Recessed Liquid Glass Action Buttons --- */
 .onyx-icon-btn {
   display: inline-flex;
   align-items: center;
@@ -1175,39 +1195,36 @@ html, body {
   min-height: 36px;
   padding: 0;
   border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(255, 255, 255, 0.06);
-  backdrop-filter: blur(20px) saturate(190%);
-  -webkit-backdrop-filter: blur(20px) saturate(190%);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.16) 0%, rgba(255, 255, 255, 0.04) 60%, rgba(255, 255, 255, 0.08) 100%);
+  backdrop-filter: blur(14px) saturate(180%);
+  -webkit-backdrop-filter: blur(14px) saturate(180%);
   color: var(--onyx-text-secondary);
   cursor: pointer;
   flex-shrink: 0;
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.25),
-              0 0 12px rgba(255, 255, 255, 0.02),
-              inset 0 1px 1px rgba(255, 255, 255, 0.22),
-              inset 0 -1px 1px rgba(0, 0, 0, 0.35);
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.30),
+              inset 0 -1px 0.5px rgba(255, 255, 255, 0.16);
   transition: all var(--onyx-duration-micro) var(--onyx-ease-default);
 }
 .onyx-icon-btn:hover {
   color: var(--onyx-text-primary);
-  background: rgba(255, 255, 255, 0.12);
-  border-color: var(--theme-primary, rgba(255, 38, 63, 0.45));
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.40),
-              0 0 18px var(--theme-glow, rgba(255, 38, 63, 0.25)),
-              inset 0 1.5px 1px rgba(255, 255, 255, 0.35);
-  transform: translateY(-1px);
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.10) 0%, rgba(255, 255, 255, 0.07) 60%, rgba(255, 255, 255, 0.12) 100%);
+  border-color: color-mix(in srgb, var(--onyx-accent) 42%, rgba(255, 255, 255, 0.24));
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.22),
+              inset 0 -1px 0.5px rgba(255, 255, 255, 0.24),
+              inset 0 -2px 6px color-mix(in srgb, var(--onyx-accent) 20%, transparent);
 }
 .onyx-icon-btn:active {
   transform: scale(0.94);
-  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.40);
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.42);
 }
 .onyx-icon-btn.active {
-  color: #FFFFFF;
-  background: linear-gradient(135deg, rgba(255, 38, 63, 0.88) 0%, rgba(205, 20, 42, 0.88) 100%);
-  border-color: rgba(255, 140, 160, 0.50);
-  box-shadow: 0 4px 16px rgba(255, 38, 63, 0.45),
-              0 0 16px var(--theme-glow, rgba(255, 38, 63, 0.30)),
-              inset 0 1px 1px rgba(255, 255, 255, 0.40);
+  color: var(--onyx-accent);
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.14) 0%, rgba(255, 255, 255, 0.04) 60%, rgba(255, 255, 255, 0.09) 100%);
+  border-color: color-mix(in srgb, var(--onyx-accent) 45%, rgba(255, 255, 255, 0.22));
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.30),
+              inset 0 -1px 0.5px rgba(255, 255, 255, 0.20),
+              inset 0 -2px 8px color-mix(in srgb, var(--onyx-accent) 28%, transparent);
 }
 [data-appearance="light"] .onyx-icon-btn {
   border-color: rgba(255, 255, 255, 0.90);
@@ -1889,16 +1906,16 @@ html, body {
   max-height: min(90vh, 800px);
   overflow: auto;
   padding: 28px;
-  border: 1px solid rgba(255, 255, 255, 0.16) !important;
-  border-radius: var(--onyx-radius-2xl) !important;
-  background: linear-gradient(165deg, rgba(16, 25, 38, 0.52) 0%, rgba(10, 16, 25, 0.38) 100%) !important;
-  backdrop-filter: blur(24px) saturate(190%) !important;
-  -webkit-backdrop-filter: blur(24px) saturate(190%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  border-radius: 24px !important;
+  background: linear-gradient(165deg, rgba(16, 25, 36, 0.62) 0%, rgba(10, 16, 24, 0.50) 100%) !important;
+  backdrop-filter: blur(28px) saturate(190%) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(190%) !important;
   color: var(--onyx-text-primary);
-  box-shadow: 0 24px 64px -10px rgba(0, 0, 0, 0.70),
-              0 0 32px var(--theme-glow, rgba(255, 38, 63, 0.18)),
-              inset 0 1.5px 1.5px 0 rgba(255, 255, 255, 0.28),
-              inset 0 -1.5px 2px 0 rgba(0, 0, 0, 0.45) !important;
+  box-shadow: 0 28px 72px -12px rgba(0, 0, 0, 0.72),
+              0 0 28px var(--theme-glow, rgba(255, 38, 63, 0.14)),
+              inset 0 1.5px 1.5px 0 rgba(255, 255, 255, 0.22),
+              inset 0 -1.5px 2px 0 rgba(0, 0, 0, 0.40) !important;
 }
 [data-appearance="light"] .onyx-modal-panel,
 [data-appearance="light"] .onyx-modal {
@@ -1947,15 +1964,15 @@ html, body {
 .top-popover {
   position: absolute;
   z-index: 100;
-  background: linear-gradient(165deg, rgba(18, 26, 40, 0.90) 0%, rgba(12, 18, 28, 0.86) 100%) !important;
-  border: 1px solid rgba(255, 255, 255, 0.16) !important;
-  border-radius: 20px !important;
-  backdrop-filter: blur(24px) saturate(190%) !important;
-  -webkit-backdrop-filter: blur(24px) saturate(190%) !important;
-  box-shadow: 0 24px 60px -10px rgba(0, 0, 0, 0.75),
-              0 0 24px var(--theme-glow, rgba(255, 38, 63, 0.18)),
-              inset 0 1.5px 1.5px rgba(255, 255, 255, 0.28),
-              inset 0 -1.5px 2px rgba(0, 0, 0, 0.45) !important;
+  background: linear-gradient(165deg, rgba(16, 25, 36, 0.84) 0%, rgba(10, 16, 24, 0.78) 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  border-radius: 22px !important;
+  backdrop-filter: blur(28px) saturate(190%) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(190%) !important;
+  box-shadow: 0 24px 60px -10px rgba(0, 0, 0, 0.72),
+              0 0 24px var(--theme-glow, rgba(255, 38, 63, 0.14)),
+              inset 0 1.5px 1.5px rgba(255, 255, 255, 0.22),
+              inset 0 -1.5px 2px rgba(0, 0, 0, 0.40) !important;
   color: var(--onyx-text-primary);
   padding: 12px;
 }
@@ -1985,15 +2002,15 @@ html, body {
 /* --- Search Dropdown Dialog (Desktop & Mobile with 24px Contour Blur & Liquid Spatial Design) --- */
 .onyx-search-dialog-panel,
 .onyx-search-popover {
-  background: linear-gradient(165deg, rgba(18, 26, 40, 0.90) 0%, rgba(12, 18, 28, 0.86) 100%) !important;
-  backdrop-filter: blur(24px) saturate(190%) !important;
-  -webkit-backdrop-filter: blur(24px) saturate(190%) !important;
-  border: 1px solid rgba(255, 255, 255, 0.16) !important;
-  border-radius: 20px !important;
-  box-shadow: 0 24px 60px -10px rgba(0, 0, 0, 0.75),
-              0 0 24px var(--theme-glow, rgba(255, 38, 63, 0.18)),
-              inset 0 1.5px 1.5px rgba(255, 255, 255, 0.28),
-              inset 0 -1.5px 2px rgba(0, 0, 0, 0.45) !important;
+  background: linear-gradient(165deg, rgba(16, 25, 36, 0.84) 0%, rgba(10, 16, 24, 0.78) 100%) !important;
+  backdrop-filter: blur(28px) saturate(190%) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(190%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  border-radius: 22px !important;
+  box-shadow: 0 24px 60px -10px rgba(0, 0, 0, 0.72),
+              0 0 24px var(--theme-glow, rgba(255, 38, 63, 0.14)),
+              inset 0 1.5px 1.5px rgba(255, 255, 255, 0.22),
+              inset 0 -1.5px 2px rgba(0, 0, 0, 0.40) !important;
 }
 
 /* Centered Desktop Search Dialog Panel: Exactly Anchored Below Search Box */
