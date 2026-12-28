@@ -1,4 +1,5 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
+import { createPortal } from "react-dom";
 import {
   Download,
   Share2,
@@ -13,14 +14,23 @@ import { soundFX } from "../audio/soundFX";
 interface MatchCardModalProps {
   data: MatchAnalysisResult;
   playerName: string;
+  isVerified?: boolean;
   onClose: () => void;
 }
 
-export function MatchCardModal({ data, playerName: _playerName, onClose }: MatchCardModalProps) {
+export function MatchCardModal({ data, playerName: _playerName, isVerified = false, onClose }: MatchCardModalProps) {
   const [downloading, setDownloading] = useState(false);
   const [copied, setCopied] = useState(false);
   const cardRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [onClose]);
 
   const isVictor = data.isWinner;
   const ratingDeltaText = data.deltaRating >= 0 ? `+${data.deltaRating}` : `${data.deltaRating}`;
@@ -88,11 +98,15 @@ export function MatchCardModal({ data, playerName: _playerName, onClose }: Match
       // Header: ONYX DTU ARENA & VERIFIED BADGE
       ctx.fillStyle = "#F3F6F5";
       ctx.font = "bold 20px monospace";
-      ctx.fillText("ONYX DTU ESPORTS ARENA • ACADEMIC BLOCK 4", 60, 80);
+      ctx.fillText("ONYX DTU ESPORTS PLATFORM", 60, 80);
 
-      ctx.fillStyle = "#3DAA7D";
+      ctx.fillStyle = isVerified ? "#3DAA7D" : "#F5A623";
       ctx.font = "bold 15px sans-serif";
-      ctx.fillText("✓ OFFICIALLY VERIFIED MATCH PROOF", width - 420, 80);
+      ctx.fillText(
+        isVerified ? "✓ OFFICIALLY VERIFIED MATCH PROOF" : "AI PREVIEW · PENDING REFEREE",
+        width - 420,
+        80,
+      );
 
       // Game Discipline Banner
       ctx.fillStyle = "#78AAA4";
@@ -157,7 +171,7 @@ export function MatchCardModal({ data, playerName: _playerName, onClose }: Match
 
       ctx.fillStyle = "#3DAA7D";
       ctx.font = "bold 15px sans-serif";
-      ctx.fillText("CAMPUS LEADERBOARD ELO", 80, 455);
+      ctx.fillText(isVerified ? "CAMPUS LEADERBOARD ELO" : "ESTIMATED ELO IMPACT", 80, 455);
 
       ctx.fillStyle = "#3DAA7D";
       ctx.font = "900 40px monospace";
@@ -165,7 +179,7 @@ export function MatchCardModal({ data, playerName: _playerName, onClose }: Match
 
       ctx.fillStyle = "#F3F6F5";
       ctx.font = "bold 15px monospace";
-      ctx.fillText(`NEW RATING: ${data.newRating} PTS`, 80, 528);
+      ctx.fillText(`${isVerified ? "NEW RATING" : "PROJECTED"}: ${data.newRating} PTS`, 80, 528);
 
       // Telemetry Box
       ctx.fillStyle = "rgba(23, 35, 43, 0.85)";
@@ -190,8 +204,8 @@ export function MatchCardModal({ data, playerName: _playerName, onClose }: Match
       // Official Footer & Sign-Off
       ctx.fillStyle = "#7E9195";
       ctx.font = "13px monospace";
-      ctx.fillText("TOURNAMENT DIRECTORATE: GULSHAN SAGAR (PRESIDENT & LEAD ORGANIZER)", 60, 595);
-      ctx.fillText("ONYX PLATFORMS DTU • ONYXPLATFORMS.GG@GMAIL.COM • +91 93196 97392", 60, 618);
+      ctx.fillText("ONYX DTU ESPORTS PLATFORM", 60, 595);
+      ctx.fillText("DELHI TECHNOLOGICAL UNIVERSITY • MATCH PROOF CARD", 60, 618);
 
       // Download triggered
       const dataUrl = canvas.toDataURL("image/png");
@@ -212,31 +226,36 @@ export function MatchCardModal({ data, playerName: _playerName, onClose }: Match
 
   const handleShareWhatsApp = () => {
     soundFX.playClick();
-    const summary = `🏆 ONYX DTU Match Proof · ${data.gameTitle}\n${data.winnerName} ${data.playerScore} - ${data.opponentScore} ${data.opponentName}\nRating Impact: ${ratingDeltaText} ELO (New Rating: ${data.newRating})\nVerified by ONYX DTU Esports Arena (President Gulshan Sagar)\nPlay & compete: https://onyx.dtu.ac.in`;
+    const label = isVerified ? "Match Proof" : "AI Match Preview (Pending Review)";
+    const summary = `ONYX DTU ${label} · ${data.gameTitle}\n${data.winnerName} ${data.playerScore} - ${data.opponentScore} ${data.opponentName}\nEstimated Rating Impact: ${ratingDeltaText} ELO\nONYX DTU Esports Platform`;
     const url = `https://api.whatsapp.com/send?text=${encodeURIComponent(summary)}`;
     window.open(url, "_blank");
   };
 
   const handleCopySummary = () => {
     soundFX.playClick();
-    const summary = `🏆 ONYX DTU Match Proof · ${data.gameTitle}\n${data.winnerName} ${data.playerScore} - ${data.opponentScore} ${data.opponentName}\nStats: ${data.statsDetail}\nRating Impact: ${ratingDeltaText} ELO (New Rating: ${data.newRating})\nArena: Academic Block 4, DTU Esports Lab\nVerified by President Gulshan Sagar`;
+    const label = isVerified ? "Match Proof" : "AI Match Preview (Pending Review)";
+    const summary = `ONYX DTU ${label} · ${data.gameTitle}\n${data.winnerName} ${data.playerScore} - ${data.opponentScore} ${data.opponentName}\nStats: ${data.statsDetail}\nEstimated Rating Impact: ${ratingDeltaText} ELO\nONYX DTU Esports Platform`;
     navigator.clipboard.writeText(summary);
     setCopied(true);
     setTimeout(() => setCopied(false), 2500);
   };
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-[var(--onyx-blur-sm)] animate-in fade-in duration-200">
+  return createPortal(
+    <div
+      className="onyx-modal-backdrop fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-4 animate-in fade-in duration-200"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Match summary card preview"
+      onClick={onClose}
+    >
       {/* Hidden offscreen canvas for crisp 1200x675 export */}
       <canvas ref={canvasRef} className="hidden" />
 
-      <div className="relative w-full max-w-2xl rounded-3xl border border-white/15 p-6 shadow-2xl onyx-modal-panel space-y-5 overflow-hidden"
-        style={{
-          background: "linear-gradient(165deg, rgba(16, 25, 38, 0.52) 0%, rgba(10, 16, 25, 0.38) 100%)",
-          backdropFilter: "blur(24px) saturate(190%)",
-          WebkitBackdropFilter: "blur(24px) saturate(190%)",
-          boxShadow: "0 24px 64px -10px rgba(0, 0, 0, 0.70), 0 0 32px var(--theme-glow, rgba(255, 38, 63, 0.20)), inset 0 1.5px 1.5px rgba(255, 255, 255, 0.28), inset 0 -1.5px 2px rgba(0, 0, 0, 0.45)",
-        }}>
+      <div
+        className="relative w-full max-w-2xl max-h-[92dvh] overflow-y-auto rounded-3xl p-4 sm:p-6 shadow-2xl onyx-modal-panel space-y-5 onyx-tactile-scroll"
+        onClick={(e) => e.stopPropagation()}
+      >
         {/* Modal Top Bar */}
         <div className="flex items-center justify-between border-b border-[var(--onyx-border)] pb-3">
           <div className="flex items-center gap-2.5">
@@ -267,14 +286,20 @@ export function MatchCardModal({ data, playerName: _playerName, onClose }: Match
           <div className="flex items-center justify-between border-b border-[var(--onyx-border)] pb-2.5">
             <div>
               <span className="text-[10px] font-mono tracking-wider font-bold text-[var(--onyx-accent)] uppercase">
-                ONYX DTU ESPORTS ARENA • ACADEMIC BLOCK 4
+                ONYX DTU ESPORTS PLATFORM
               </span>
               <h4 className="text-lg font-black text-[var(--onyx-text-primary)] tracking-tight">
                 {data.gameTitle}
               </h4>
             </div>
-            <span className="px-2.5 py-1 rounded-full bg-[var(--onyx-success-bg)] border border-[var(--onyx-success-border)] text-[10px] font-mono font-bold text-[var(--onyx-success)]">
-              ✓ VERIFIED MATCH
+            <span
+              className={`px-2.5 py-1 rounded-full text-[10px] font-mono font-bold border ${
+                isVerified
+                  ? "bg-[var(--onyx-success-bg)] border-[var(--onyx-success-border)] text-[var(--onyx-success)]"
+                  : "bg-[var(--onyx-warning-bg)] border-[var(--onyx-warning-border)] text-[var(--onyx-warning)]"
+              }`}
+            >
+              {isVerified ? "✓ VERIFIED MATCH" : "AI PREVIEW · UNVERIFIED"}
             </span>
           </div>
 
@@ -313,13 +338,14 @@ export function MatchCardModal({ data, playerName: _playerName, onClose }: Match
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
             <div className="p-3.5 rounded-xl bg-[var(--onyx-success-bg)] border border-[var(--onyx-success-border)]">
               <span className="text-[10px] font-mono text-[var(--onyx-success)] font-bold uppercase block">
-                CAMPUS ELO CALIBRATION
+                {isVerified ? "CAMPUS ELO CALIBRATION" : "ESTIMATED ELO IMPACT"}
               </span>
               <strong className="text-xl font-mono text-[var(--onyx-success)] block mt-0.5">
                 {ratingDeltaText} ELO
               </strong>
               <div className="text-[11px] text-[var(--onyx-text-secondary)] mt-0.5 font-mono">
-                New Leaderboard Rating: <strong className="text-[var(--onyx-text-primary)]">{data.newRating}</strong>
+                {isVerified ? "New Leaderboard Rating:" : "Projected (Pending Review):"}{" "}
+                <strong className="text-[var(--onyx-text-primary)]">{data.newRating}</strong>
               </div>
             </div>
 
@@ -350,8 +376,8 @@ export function MatchCardModal({ data, playerName: _playerName, onClose }: Match
 
           {/* Directorate Sign-Off */}
           <div className="pt-2.5 border-t border-[var(--onyx-border)] flex items-center justify-between text-[10px] text-[var(--onyx-text-tertiary)] font-mono">
-            <span>DIRECTORATE: GULSHAN SAGAR (PRESIDENT)</span>
-            <span>ONYXPLATFORMS.GG@GMAIL.COM</span>
+            <span>ONYX DTU ESPORTS PLATFORM</span>
+            <span>MATCH PROOF CARD</span>
           </div>
         </div>
 
@@ -392,6 +418,7 @@ export function MatchCardModal({ data, playerName: _playerName, onClose }: Match
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

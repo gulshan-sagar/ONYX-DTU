@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import {
   Scan,
   Upload,
+  Camera,
   Sparkles,
   CheckCircle2,
   Trophy,
@@ -25,6 +26,7 @@ import {
   Mic,
 } from "lucide-react";
 import { soundFX } from "../audio/soundFX";
+import { CameraCaptureModal } from "./CameraCaptureModal";
 import { RefereeReviewQueuePanel } from "./RefereeReviewQueuePanel";
 import { canReviewDisputes } from "../auth/permissions";
 import { MatchCardModal } from "./MatchCardModal";
@@ -32,10 +34,10 @@ import { addNotification } from "../notifications/notificationsStore";
 import {
   analyzeMatchScreenshot,
   askPlatformAssistant,
+  buildSampleMatchAnalysis,
   getDisputes,
   saveDispute,
   resolveDisputeAsAdmin,
-  applyCustomRatingToLeaderboard,
   MatchAnalysisResult,
   DisputedMatchRecord,
   ChatMessage,
@@ -95,6 +97,7 @@ export function ScreenshotAnalyzerView({
   const [isScanning, setIsScanning] = useState(false);
   const [scanStep, setScanStep] = useState<string>("");
   const [analyzedData, setAnalyzedData] = useState<MatchAnalysisResult | null>(null);
+  const [isSamplePreview, setIsSamplePreview] = useState(false);
 
   // Shareable MVP Match Card State
   const [matchCardModalOpen, setMatchCardModalOpen] = useState(false);
@@ -102,8 +105,14 @@ export function ScreenshotAnalyzerView({
   // Shoutcaster Voice State
   const [isPlayingCaster, setIsPlayingCaster] = useState(false);
 
-  // Tournament Bracket Attachment State (Feature 2)
+  // Real Postgres Tournament Match Options (never fake placeholder fixture IDs)
   const [selectedTournamentFixture, setSelectedTournamentFixture] = useState<string>("none");
+  const [liveMatchOptions, setLiveMatchOptions] = useState<Array<{ id: string; tournamentId: string; label: string }>>([]);
+  const [playerStats, setPlayerStats] = useState<{ rating: number; matchesPlayed: number; wins: number }>({
+    rating: 1200,
+    matchesPlayed: 0,
+    wins: 0,
+  });
 
   // Confirmation & Sync States
   const [syncing, setSyncing] = useState(false);
@@ -132,17 +141,99 @@ export function ScreenshotAnalyzerView({
       id: "welcome-1",
       role: "model",
       content:
-        `Hello ${currentUserName}! I am your Gemma 4 AI Tournament Assistant. Ask me anything about the ONYX DTU platform, tournament rules, campus arena location, score uploading, or how your Elo rating is calibrated.`,
+        `Hello ${currentUserName}! I am your ONYX AI Assistant. Ask me anything about live events, tournaments, teams & invites, brackets, Elo ratings, QR check-in, camera capture, or platform settings.`,
       timestamp: "Just now",
     },
   ]);
   const [chatInput, setChatInput] = useState("");
   const [chatLoading, setChatLoading] = useState(false);
+  const [activeChatModel, setActiveChatModel] = useState<string>(GEMMA_MODEL);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
   const chatBottomRef = useRef<HTMLDivElement>(null);
+  const [cameraModalOpen, setCameraModalOpen] = useState(false);
+  const [capturedFileName, setCapturedFileName] = useState<string | null>(null);
 
   const isAdmin = canReviewDisputes(userRole);
+
+  // Load real player leaderboard stats + live tournament matches from Postgres
+  useEffect(() => {
+    if (!organisationId) return;
+    let cancelled = false;
+
+    const loadContext = async () => {
+      try {
+        const lbRes = await fetch(`${apiUrl}/api/organisations/${organisationId}/leaderboard?game=all`, {
+          credentials: "include",
+        });
+        if (lbRes.ok && !cancelled) {
+          const lbJson = await lbRes.json().catch(() => null);
+          const list = Array.isArray(lbJson?.leaderboard) ? lbJson.leaderboard : [];
+          const mine = list.find(
+            (r: any) =>
+              typeof r?.displayName === "string" &&
+              r.displayName.toLowerCase() === currentUserName.toLowerCase()
+          );
+          if (mine) {
+            setPlayerStats({
+              rating: Number(mine.rating) || 1200,
+              matchesPlayed: Number(mine.matchesPlayed) || 0,
+              wins: Number(mine.wins) || 0,
+            });
+          }
+        }
+      } catch {
+        // Non-blocking: default baseline Elo 1200, 0/0
+      }
+
+      try {
+        const tRes = await fetch(`${apiUrl}/api/organisations/${organisationId}/tournaments`, {
+          credentials: "include",
+        });
+        if (!tRes.ok || cancelled) return;
+        const tJson = await tRes.json().catch(() => null);
+        const list = Array.isArray(tJson?.tournaments) ? tJson.tournaments : [];
+        const active = list.filter((t: any) => ["ready", "in_progress"].includes(String(t?.status))).slice(0, 5);
+        const options: Array<{ id: string; tournamentId: string; label: string }> = [];
+        for (const t of active) {
+          const mRes = await fetch(`${apiUrl}/api/organisations/${organisationId}/tournaments/${t.id}/matches`, {
+            credentials: "include",
+          }).catch(() => null);
+          if (!mRes?.ok || cancelled) continue;
+          const mJson = await mRes.json().catch(() => null);
+          const matchList = Array.isArray(mJson?.matches) ? mJson.matches : [];
+          for (const m of matchList) {
+            if (["scheduled", "ready", "in_progress"].includes(String(m?.status)) && typeof m?.id === "string") {
+              options.push({
+                id: m.id,
+                tournamentId: String(t.id),
+                label: `${t.name} · Match #${m.matchNumber ?? "?"} (${m.status})`,
+              });
+            }
+          }
+        }
+        if (!cancelled) setLiveMatchOptions(options);
+      } catch {
+        if (!cancelled) setLiveMatchOptions([]);
+      }
+    };
+
+    void loadContext();
+    return () => {
+      cancelled = true;
+    };
+  }, [apiUrl, organisationId, currentUserName]);
+
+  // Close dispute modal on Escape
+  useEffect(() => {
+    if (!disputeModalOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setDisputeModalOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [disputeModalOpen]);
 
   // Listen for external dispute events
   useEffect(() => {
@@ -167,6 +258,9 @@ export function ScreenshotAnalyzerView({
     const selected = e.target.files?.[0];
     if (!selected) return;
     setFile(selected);
+    setCapturedFileName(null);
+    setIsSamplePreview(false);
+    setAnalyzedData(null);
     setError(null);
     setSyncResult(null);
     setCurrentDispute(null);
@@ -178,32 +272,50 @@ export function ScreenshotAnalyzerView({
       await triggerGemmaAnalysis(base64, selected.name, selectedGameHint);
     };
     reader.readAsDataURL(selected);
+    e.target.value = "";
   };
 
-  // Preset sample matches for instant testing
-  const handleLoadSample = async (sampleType: "valorant" | "tekken" | "fc26" | "bgmi") => {
-    soundFX.playClick();
-    setSelectedGameHint(sampleType);
+  // Handle direct in-app camera capture -> auto-analyze immediately with AI
+  const handleCameraCapture = async (dataUrl: string, fileName: string) => {
+    setCameraModalOpen(false);
+    setFile(null);
+    setCapturedFileName(fileName);
+    setIsSamplePreview(false);
+    setAnalyzedData(null);
     setError(null);
     setSyncResult(null);
     setCurrentDispute(null);
+    setImagePreview(dataUrl);
+    await triggerGemmaAnalysis(dataUrl, fileName, selectedGameHint);
+  };
+
+  // Preset sample previews (clearly labeled as NOT live AI — never submitted to Postgres)
+  const handleLoadSample = (sampleType: "valorant" | "tekken" | "fc26" | "bgmi") => {
+    soundFX.playClick();
+    setSelectedGameHint(sampleType);
+    setIsSamplePreview(true);
+    setError(null);
+    setSyncResult(null);
+    setCurrentDispute(null);
+    setFile(null);
+    setCapturedFileName(null);
 
     let previewSvg = "";
     if (sampleType === "valorant") {
-      previewSvg = `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="600" height="340" viewBox="0 0 600 340"><rect width="600" height="340" fill="%230f141c"/><rect x="20" y="20" width="560" height="300" rx="16" fill="%231a2333" stroke="%2378AAA4" stroke-width="2"/><text x="300" y="65" fill="%2378AAA4" font-family="sans-serif" font-size="22" font-weight="900" text-anchor="middle">VALORANT · VICTORY</text><text x="300" y="90" fill="%23B4C0C3" font-family="sans-serif" font-size="12" font-weight="bold" text-anchor="middle">ASCENT · COMPETITIVE SPIKE CUP</text><rect x="60" y="115" width="200" height="135" rx="12" fill="%23223049"/><text x="160" y="150" fill="%23ffffff" font-family="sans-serif" font-size="15" font-weight="bold" text-anchor="middle">${encodeURIComponent(currentUserName)} (Jett)</text><text x="160" y="200" fill="%233DAA7D" font-family="sans-serif" font-size="36" font-weight="900" text-anchor="middle">13</text><text x="160" y="235" fill="%233DAA7D" font-family="sans-serif" font-size="10" font-weight="bold" text-anchor="middle">MATCH MVP · 28/11/4 · 324 ACS</text><text x="300" y="185" fill="%23B4C0C3" font-family="sans-serif" font-size="20" font-weight="bold" text-anchor="middle">VS</text><rect x="340" y="115" width="200" height="135" rx="12" fill="%23223049"/><text x="440" y="150" fill="%23B4C0C3" font-family="sans-serif" font-size="15" font-weight="bold" text-anchor="middle">DTU_ViperSquad</text><text x="440" y="200" fill="%23D15B6B" font-family="sans-serif" font-size="36" font-weight="900" text-anchor="middle">9</text><text x="440" y="235" fill="%23D15B6B" font-family="sans-serif" font-size="10" font-weight="bold" text-anchor="middle">DEFEATED · 18/13/2</text><text x="300" y="285" fill="%2378AAA4" font-family="sans-serif" font-size="12" font-weight="bold" text-anchor="middle">CLUTCH ROUND 21 · 1V3 DEFUSE ON SITE B</text></svg>`;
+      previewSvg = `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="600" height="340" viewBox="0 0 600 340"><rect width="600" height="340" fill="%230f141c"/><rect x="20" y="20" width="560" height="300" rx="16" fill="%231a2333" stroke="%2378AAA4" stroke-width="2"/><text x="300" y="65" fill="%2378AAA4" font-family="sans-serif" font-size="22" font-weight="900" text-anchor="middle">VALORANT · SAMPLE PREVIEW</text><text x="300" y="90" fill="%23B4C0C3" font-family="sans-serif" font-size="12" font-weight="bold" text-anchor="middle">DEMO ONLY · NOT LIVE AI</text><rect x="60" y="115" width="200" height="135" rx="12" fill="%23223049"/><text x="160" y="150" fill="%23ffffff" font-family="sans-serif" font-size="15" font-weight="bold" text-anchor="middle">${encodeURIComponent(currentUserName)} (Jett)</text><text x="160" y="200" fill="%233DAA7D" font-family="sans-serif" font-size="36" font-weight="900" text-anchor="middle">13</text><text x="160" y="235" fill="%233DAA7D" font-family="sans-serif" font-size="10" font-weight="bold" text-anchor="middle">28/11/4 · 324 ACS</text><text x="300" y="185" fill="%23B4C0C3" font-family="sans-serif" font-size="20" font-weight="bold" text-anchor="middle">VS</text><rect x="340" y="115" width="200" height="135" rx="12" fill="%23223049"/><text x="440" y="150" fill="%23B4C0C3" font-family="sans-serif" font-size="15" font-weight="bold" text-anchor="middle">Sample Opponent</text><text x="440" y="200" fill="%23D15B6B" font-family="sans-serif" font-size="36" font-weight="900" text-anchor="middle">9</text><text x="440" y="235" fill="%23D15B6B" font-family="sans-serif" font-size="10" font-weight="bold" text-anchor="middle">DEFEATED</text></svg>`;
     } else if (sampleType === "bgmi") {
-      previewSvg = `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="600" height="340" viewBox="0 0 600 340"><rect width="600" height="340" fill="%2314110b"/><rect x="20" y="20" width="560" height="300" rx="16" fill="%23241e12" stroke="%23C6B690" stroke-width="2"/><text x="300" y="65" fill="%23C6B690" font-family="sans-serif" font-size="20" font-weight="900" text-anchor="middle">#1 / 25 WINNER WINNER CHICKEN DINNER</text><text x="300" y="90" fill="%23D4C7A3" font-family="sans-serif" font-size="12" font-weight="bold" text-anchor="middle">ERANGEL · CAMPUS SQUAD FINALS</text><rect x="60" y="115" width="200" height="135" rx="12" fill="%23382f1b"/><text x="160" y="150" fill="%23ffffff" font-family="sans-serif" font-size="15" font-weight="bold" text-anchor="middle">${encodeURIComponent(currentUserName)}</text><text x="160" y="195" fill="%233DAA7D" font-family="sans-serif" font-size="30" font-weight="900" text-anchor="middle">11 KILLS</text><text x="160" y="230" fill="%23C6B690" font-family="sans-serif" font-size="10" font-weight="bold" text-anchor="middle">2,420 DAMAGE · TERMINATOR</text><text x="300" y="185" fill="%23D4C7A3" font-family="sans-serif" font-size="18" font-weight="bold" text-anchor="middle">TOTAL</text><rect x="340" y="115" width="200" height="135" rx="12" fill="%23382f1b"/><text x="440" y="150" fill="%23B4C0C3" font-family="sans-serif" font-size="15" font-weight="bold" text-anchor="middle">Rival Squad #2</text><text x="440" y="195" fill="%23D15B6B" font-family="sans-serif" font-size="30" font-weight="900" text-anchor="middle">4 KILLS</text><text x="440" y="230" fill="%23B4C0C3" font-family="sans-serif" font-size="10" font-weight="bold" text-anchor="middle">ELIMINATED ZONE 6</text><text x="300" y="285" fill="%23C6B690" font-family="sans-serif" font-size="12" font-weight="bold" text-anchor="middle">OFFICIAL TOURNAMENT LOBBY PROOF</text></svg>`;
+      previewSvg = `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="600" height="340" viewBox="0 0 600 340"><rect width="600" height="340" fill="%2314110b"/><rect x="20" y="20" width="560" height="300" rx="16" fill="%23241e12" stroke="%23C6B690" stroke-width="2"/><text x="300" y="65" fill="%23C6B690" font-family="sans-serif" font-size="20" font-weight="900" text-anchor="middle">BGMI · SAMPLE PREVIEW</text><text x="300" y="90" fill="%23D4C7A3" font-family="sans-serif" font-size="12" font-weight="bold" text-anchor="middle">DEMO ONLY · NOT LIVE AI</text><rect x="60" y="115" width="200" height="135" rx="12" fill="%23382f1b"/><text x="160" y="150" fill="%23ffffff" font-family="sans-serif" font-size="15" font-weight="bold" text-anchor="middle">${encodeURIComponent(currentUserName)}</text><text x="160" y="195" fill="%233DAA7D" font-family="sans-serif" font-size="30" font-weight="900" text-anchor="middle">11 KILLS</text><text x="160" y="230" fill="%23C6B690" font-family="sans-serif" font-size="10" font-weight="bold" text-anchor="middle">2,420 DAMAGE</text><text x="300" y="185" fill="%23D4C7A3" font-family="sans-serif" font-size="18" font-weight="bold" text-anchor="middle">VS</text><rect x="340" y="115" width="200" height="135" rx="12" fill="%23382f1b"/><text x="440" y="150" fill="%23B4C0C3" font-family="sans-serif" font-size="15" font-weight="bold" text-anchor="middle">Sample Squad</text><text x="440" y="195" fill="%23D15B6B" font-family="sans-serif" font-size="30" font-weight="900" text-anchor="middle">4 KILLS</text></svg>`;
     } else if (sampleType === "tekken") {
-      previewSvg = `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="600" height="340" viewBox="0 0 600 340"><rect width="600" height="340" fill="%23110b10"/><rect x="20" y="20" width="560" height="300" rx="16" fill="%231f131a" stroke="%2378AAA4" stroke-width="2"/><text x="300" y="70" fill="%2378AAA4" font-family="sans-serif" font-size="22" font-weight="bold" text-anchor="middle">TEKKEN 7 · MATCH VICTORY</text><rect x="60" y="110" width="200" height="130" rx="10" fill="%232c1822"/><text x="160" y="150" fill="%23ffffff" font-family="sans-serif" font-size="16" font-weight="bold" text-anchor="middle">${encodeURIComponent(currentUserName)}</text><text x="160" y="200" fill="%233DAA7D" font-family="sans-serif" font-size="34" font-weight="900" text-anchor="middle">3</text><text x="300" y="180" fill="%2378AAA4" font-family="sans-serif" font-size="20" font-weight="bold" text-anchor="middle">VS</text><rect x="340" y="110" width="200" height="130" rx="10" fill="%232c1822"/><text x="440" y="150" fill="%23B4C0C3" font-family="sans-serif" font-size="16" font-weight="bold" text-anchor="middle">DTU_KazuyaMish</text><text x="440" y="200" fill="%23D15B6B" font-family="sans-serif" font-size="34" font-weight="900" text-anchor="middle">1</text><text x="300" y="280" fill="%23C6B690" font-family="sans-serif" font-size="13" font-weight="bold" text-anchor="middle">KO VICTORY · CONFIRMED ENDSCREEN</text></svg>`;
+      previewSvg = `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="600" height="340" viewBox="0 0 600 340"><rect width="600" height="340" fill="%23110b10"/><rect x="20" y="20" width="560" height="300" rx="16" fill="%231f131a" stroke="%2378AAA4" stroke-width="2"/><text x="300" y="65" fill="%2378AAA4" font-family="sans-serif" font-size="22" font-weight="bold" text-anchor="middle">TEKKEN 7 · SAMPLE PREVIEW</text><text x="300" y="90" fill="%23C6B690" font-family="sans-serif" font-size="12" font-weight="bold" text-anchor="middle">DEMO ONLY · NOT LIVE AI</text><rect x="60" y="115" width="200" height="130" rx="10" fill="%232c1822"/><text x="160" y="150" fill="%23ffffff" font-family="sans-serif" font-size="16" font-weight="bold" text-anchor="middle">${encodeURIComponent(currentUserName)}</text><text x="160" y="200" fill="%233DAA7D" font-family="sans-serif" font-size="34" font-weight="900" text-anchor="middle">3</text><text x="300" y="180" fill="%2378AAA4" font-family="sans-serif" font-size="20" font-weight="bold" text-anchor="middle">VS</text><rect x="340" y="115" width="200" height="130" rx="10" fill="%232c1822"/><text x="440" y="150" fill="%23B4C0C3" font-family="sans-serif" font-size="16" font-weight="bold" text-anchor="middle">Sample Opponent</text><text x="440" y="200" fill="%23D15B6B" font-family="sans-serif" font-size="34" font-weight="900" text-anchor="middle">1</text></svg>`;
     } else {
-      previewSvg = `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="600" height="340" viewBox="0 0 600 340"><rect width="600" height="340" fill="%230d1319"/><rect x="20" y="20" width="560" height="300" rx="16" fill="%2313202e" stroke="%235BA3D9" stroke-width="2"/><text x="300" y="70" fill="%235BA3D9" font-family="sans-serif" font-size="22" font-weight="bold" text-anchor="middle">EA SPORTS FC 26 · FULL TIME</text><rect x="60" y="110" width="200" height="130" rx="10" fill="%231a2c3f"/><text x="160" y="150" fill="%23ffffff" font-family="sans-serif" font-size="16" font-weight="bold" text-anchor="middle">${encodeURIComponent(currentUserName)}</text><text x="160" y="200" fill="%233DAA7D" font-family="sans-serif" font-size="34" font-weight="900" text-anchor="middle">4</text><text x="300" y="180" fill="%235BA3D9" font-family="sans-serif" font-size="20" font-weight="bold" text-anchor="middle">-</text><rect x="340" y="110" width="200" height="130" rx="10" fill="%231a2c3f"/><text x="440" y="150" fill="%23B4C0C3" font-family="sans-serif" font-size="16" font-weight="bold" text-anchor="middle">MechEng_Striker</text><text x="440" y="200" fill="%23D15B6B" font-family="sans-serif" font-size="34" font-weight="900" text-anchor="middle">2</text><text x="300" y="280" fill="%2378AAA4" font-family="sans-serif" font-size="13" font-weight="bold" text-anchor="middle">MATCH COMPLETED · OFFICIAL CAMPUS LOBBY</text></svg>`;
+      previewSvg = `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="600" height="340" viewBox="0 0 600 340"><rect width="600" height="340" fill="%230d1319"/><rect x="20" y="20" width="560" height="300" rx="16" fill="%2313202e" stroke="%235BA3D9" stroke-width="2"/><text x="300" y="65" fill="%235BA3D9" font-family="sans-serif" font-size="22" font-weight="bold" text-anchor="middle">EA SPORTS FC 26 · SAMPLE PREVIEW</text><text x="300" y="90" fill="%2378AAA4" font-family="sans-serif" font-size="12" font-weight="bold" text-anchor="middle">DEMO ONLY · NOT LIVE AI</text><rect x="60" y="115" width="200" height="130" rx="10" fill="%231a2c3f"/><text x="160" y="150" fill="%23ffffff" font-family="sans-serif" font-size="16" font-weight="bold" text-anchor="middle">${encodeURIComponent(currentUserName)}</text><text x="160" y="200" fill="%233DAA7D" font-family="sans-serif" font-size="34" font-weight="900" text-anchor="middle">4</text><text x="300" y="180" fill="%235BA3D9" font-family="sans-serif" font-size="20" font-weight="bold" text-anchor="middle">-</text><rect x="340" y="115" width="200" height="130" rx="10" fill="%231a2c3f"/><text x="440" y="150" fill="%23B4C0C3" font-family="sans-serif" font-size="16" font-weight="bold" text-anchor="middle">Sample Opponent</text><text x="440" y="200" fill="%23D15B6B" font-family="sans-serif" font-size="34" font-weight="900" text-anchor="middle">2</text></svg>`;
     }
 
     setImagePreview(previewSvg);
-    await triggerGemmaAnalysis(previewSvg, `${sampleType}_sample.png`, sampleType);
+    setAnalyzedData(buildSampleMatchAnalysis(sampleType, currentUserName, playerStats.rating));
   };
 
-  // Run multimodal analysis through Gemma 4
+  // Run multimodal analysis through the server automatic fallback chain
   const triggerGemmaAnalysis = async (
     imageSrc: string,
     fileName?: string,
@@ -211,26 +323,29 @@ export function ScreenshotAnalyzerView({
   ) => {
     soundFX.playScan();
     setIsScanning(true);
+    setIsSamplePreview(false);
+    setError(null);
     const effectiveHint = gameHint || selectedGameHint;
-    setScanStep(`Activating Gemma 4 (${GEMMA_MODEL}) Vision Engine...`);
+    setScanStep("Activating AI Vision fallback chain...");
 
     const t1 = setTimeout(() => {
-      setScanStep("Gemma 4: Scanning HUD scoreboard, kills, deaths, and combat telemetry...");
-    }, 600);
+      setScanStep("Scanning scoreboard HUD, players, and match scores...");
+    }, 900);
 
     const t2 = setTimeout(() => {
-      setScanStep("Gemma 4: Identifying match winner, skill highlights & computing Elo delta...");
-    }, 1300);
+      setScanStep("Validating extracted scoreline & computing preview Elo...");
+    }, 2000);
 
     try {
       const result = await analyzeMatchScreenshot(
         imageSrc,
         currentUserName,
-        1200,
-        10,
-        7,
+        playerStats.rating,
+        playerStats.matchesPlayed,
+        playerStats.wins,
         fileName || file?.name,
-        effectiveHint
+        effectiveHint,
+        organisationId
       );
       clearTimeout(t1);
       clearTimeout(t2);
@@ -241,7 +356,13 @@ export function ScreenshotAnalyzerView({
       clearTimeout(t1);
       clearTimeout(t2);
       setIsScanning(false);
-      setError(err instanceof Error ? err.message : "Failed to analyze match screenshot with Gemma 4.");
+      setScanStep("");
+      setAnalyzedData(null);
+      setError(
+        err instanceof Error
+          ? err.message
+          : "AI Vision is currently unavailable. Please try again later — no score was fabricated."
+      );
     }
   };
 
@@ -282,12 +403,14 @@ export function ScreenshotAnalyzerView({
     });
   };
 
-  // Participant Confirms and Updates Rating & Leaderboard
+  // Participant Confirms and submits claim for Referee Review (never mutates Elo directly)
   const handleConfirmAndUpdateRating = async () => {
-    if (!analyzedData) return;
+    if (!analyzedData || isSamplePreview) return;
     try {
       setSyncing(true);
       setError(null);
+
+      const selectedOpt = liveMatchOptions.find((opt) => opt.id === selectedTournamentFixture);
 
       // Queue submission for real referee verification (Trade-Off #1 resolved)
       const res = await fetch(`${apiUrl}/api/organisations/${organisationId}/analytics/match-submissions`, {
@@ -296,7 +419,8 @@ export function ScreenshotAnalyzerView({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           game: analyzedData.game,
-          matchId: selectedTournamentFixture !== "none" ? selectedTournamentFixture : undefined,
+          tournamentId: selectedOpt?.tournamentId,
+          matchId: selectedOpt?.id,
           reportedScore: {
             winnerName: analyzedData.winnerName,
             opponentName: analyzedData.opponentName,
@@ -307,6 +431,7 @@ export function ScreenshotAnalyzerView({
             gameTitle: analyzedData.gameTitle,
             suggestedDeltaRating: analyzedData.deltaRating,
             isWinner: analyzedData.isWinner,
+            modelUsed: analyzedData.rawModelUsed,
           },
           notes: "Submitted via AI Match Analyzer for referee review.",
         }),
@@ -333,10 +458,10 @@ export function ScreenshotAnalyzerView({
         actionLabel: "View Matches",
       });
       setSyncResult({
-        oldRating: analyzedData.newRating - analyzedData.deltaRating,
-        newRating: analyzedData.newRating - analyzedData.deltaRating,
+        oldRating: playerStats.rating,
+        newRating: playerStats.rating,
         deltaRating: 0,
-        totalWins: 0,
+        totalWins: playerStats.wins,
         matchId: data?.submission?.id || "pending-review",
       });
     } catch (err) {
@@ -423,20 +548,19 @@ export function ScreenshotAnalyzerView({
     if (resolved) {
       soundFX.playVictory();
       setAdminActionSuccess(
-        `Dispute #${dispute.id.slice(-4)} resolved! Winner officially certified as ${winner}. Leaderboard calibrated.`
+        `Local dispute note #${dispute.id.slice(-4)} updated (${winner}). Official Leaderboard Elo is only updated inside Matches after referee verification.`
       );
       if (currentDispute?.id === dispute.id) {
         setCurrentDispute(resolved);
         setAnalyzedData(resolved.initialData);
       }
-      setTimeout(() => setAdminActionSuccess(null), 4000);
+      setTimeout(() => setAdminActionSuccess(null), 5000);
     }
   };
 
-  // Ask Gemma Q&A Handler
-  const handleSendChat = async (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
-    const q = chatInput.trim();
+  // Shared live Q&A sender (shows user message immediately, surfaces honest errors on outages)
+  const sendChatMessage = async (rawQuestion: string) => {
+    const q = rawQuestion.trim();
     if (!q || chatLoading) return;
 
     soundFX.playClick();
@@ -447,19 +571,23 @@ export function ScreenshotAnalyzerView({
       timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
     };
 
-    setChatMessages((prev) => [...prev, userMsg]);
+    const historySnapshot = [...chatMessages, userMsg];
+    setChatMessages(historySnapshot);
     setChatInput("");
     setChatLoading(true);
 
     try {
-      const reply = await askPlatformAssistant(q, chatMessages);
-      const aiMsg: ChatMessage = {
-        id: `ai-${Date.now()}`,
-        role: "model",
-        content: reply,
-        timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-      };
-      setChatMessages((prev) => [...prev, aiMsg]);
+      const result = await askPlatformAssistant(q, chatMessages, organisationId);
+      if (result.modelUsed) setActiveChatModel(result.modelUsed);
+      setChatMessages((prev) => [
+        ...prev,
+        {
+          id: `ai-${Date.now()}`,
+          role: "model",
+          content: result.reply,
+          timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+        },
+      ]);
     } catch {
       setChatMessages((prev) => [
         ...prev,
@@ -467,8 +595,8 @@ export function ScreenshotAnalyzerView({
           id: `ai-${Date.now()}`,
           role: "model",
           content:
-            "I encountered a temporary connection issue. You can still upload scores, view tournaments, or contact President Gulshan Sagar at onyxplatforms.gg@gmail.com.",
-          timestamp: "Just now",
+            "AI Assistant is currently unavailable. Please retry in a moment, or check Help & Contact for official support.",
+          timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
         },
       ]);
     } finally {
@@ -476,27 +604,13 @@ export function ScreenshotAnalyzerView({
     }
   };
 
+  const handleSendChat = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    await sendChatMessage(chatInput);
+  };
+
   const handleChipClick = (question: string) => {
-    setChatInput(question);
-    setTimeout(() => {
-      askPlatformAssistant(question, chatMessages).then((reply) => {
-        setChatMessages((prev) => [
-          ...prev,
-          {
-            id: `user-${Date.now()}`,
-            role: "user",
-            content: question,
-            timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-          },
-          {
-            id: `ai-${Date.now()}`,
-            role: "model",
-            content: reply,
-            timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-          },
-        ]);
-      });
-    }, 50);
+    void sendChatMessage(question);
   };
 
   const pendingDisputes = allDisputes.filter((d) => d.status === "PENDING_ADMIN_REVIEW");
@@ -517,11 +631,11 @@ export function ScreenshotAnalyzerView({
           <div className="flex items-center gap-2 mb-2 flex-wrap">
             <span className="px-2.5 py-0.5 rounded-full bg-[var(--onyx-accent-bg)] border border-[rgba(255,38,63,0.3)] text-[10px] font-bold text-[var(--onyx-accent-text)] font-mono uppercase tracking-wider flex items-center gap-1.5 shadow-xs">
               <Zap className="w-3 h-3 text-[var(--onyx-accent)]" />
-              GEMMA 4 VISION ({GEMMA_MODEL})
+              {GEMMA_MODEL}
             </span>
             <span className="px-2.5 py-0.5 rounded-full bg-[var(--onyx-success-bg)] border border-[var(--onyx-success-border)] text-[10px] font-bold text-[var(--onyx-success)] font-mono uppercase tracking-wider flex items-center gap-1.5 shadow-xs">
               <CheckCircle2 className="w-3 h-3 text-[var(--onyx-success)]" />
-              LIVE LEADERBOARD CALIBRATION
+              REFEREE-VERIFIED ELO SYNC
             </span>
             {isAdmin && (
               <span className="px-2.5 py-0.5 rounded-full bg-[var(--onyx-highlight-bg)] border border-[rgba(245,166,35,0.3)] text-[10px] font-bold text-[var(--onyx-highlight)] font-mono uppercase tracking-wider flex items-center gap-1.5 shadow-xs">
@@ -537,7 +651,7 @@ export function ScreenshotAnalyzerView({
             AI Match Analyzer & Gemma Referee
           </h1>
           <p className="text-xs text-[var(--onyx-text-secondary)] mt-1.5 max-w-2xl leading-relaxed">
-            Upload any game screenshot (Valorant, CS2, BGMI, Tekken 7, FC 26, etc.). Gemma 4 multimodal vision extracts combat telemetry, verifies the victor, and calibrates your official Elo rating. Review stats and click <strong>"Confirm & Update Rating"</strong> to refresh the campus Leaderboard.
+            Capture or upload any match endscreen screenshot. Our automatic Gemini / Gemma fallback chain extracts scoreboard stats and queues your claim for referee review — Leaderboard Elo only changes when an official verifies that exact match.
           </p>
         </div>
 
@@ -555,20 +669,21 @@ export function ScreenshotAnalyzerView({
         </div>
       </div>
 
-      {/* Navigation Sub-Tabs: Analyzer, Ask Gemma, Dispute Desk */}
-      <div className="onyx-tabs flex gap-1 overflow-x-auto">
+      {/* Navigation Sub-Tabs: Analyzer, Ask AI, Dispute Desk (preserves .onyx-tabs sliding pill!) */}
+      <div className="onyx-tabs flex gap-1 overflow-x-auto max-w-full scrollbar-none">
         <button
           type="button"
           onClick={() => {
             soundFX.playClick();
             setActiveTab("analyzer");
           }}
-          className={`onyx-tab flex items-center gap-2 ${
+          className={`onyx-tab flex items-center gap-1.5 sm:gap-2 whitespace-nowrap shrink-0 ${
             activeTab === "analyzer" ? "active font-bold" : ""
           }`}
         >
-          <Scan className="w-4 h-4" />
-          <span>Screenshot Scanner & Rating Updater</span>
+          <Scan className="w-4 h-4 shrink-0" />
+          <span className="hidden sm:inline">Screenshot Scanner & Rating Updater</span>
+          <span className="sm:hidden">Scanner</span>
         </button>
 
         <button
@@ -577,12 +692,13 @@ export function ScreenshotAnalyzerView({
             soundFX.playClick();
             setActiveTab("chat");
           }}
-          className={`onyx-tab flex items-center gap-2 ${
+          className={`onyx-tab flex items-center gap-1.5 sm:gap-2 whitespace-nowrap shrink-0 ${
             activeTab === "chat" ? "active font-bold" : ""
           }`}
         >
-          <MessageSquare className="w-4 h-4" />
-          <span>Ask Gemma (Platform Q&A)</span>
+          <MessageSquare className="w-4 h-4 shrink-0" />
+          <span className="hidden sm:inline">Ask AI (Platform Q&A)</span>
+          <span className="sm:hidden">Ask AI</span>
         </button>
 
         <button
@@ -591,14 +707,15 @@ export function ScreenshotAnalyzerView({
             soundFX.playClick();
             setActiveTab("disputes");
           }}
-          className={`onyx-tab flex items-center gap-2 ${
+          className={`onyx-tab flex items-center gap-1.5 sm:gap-2 whitespace-nowrap shrink-0 ${
             activeTab === "disputes" ? "active font-bold" : ""
           }`}
         >
-          <ShieldCheck className="w-4 h-4 text-[var(--onyx-highlight)]" />
-          <span>Disputes & Admin Review</span>
+          <ShieldCheck className="w-4 h-4 text-[var(--onyx-highlight)] shrink-0" />
+          <span className="hidden sm:inline">Disputes & Admin Review</span>
+          <span className="sm:hidden">Disputes</span>
           {pendingDisputes.length > 0 && (
-            <span className="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-[var(--onyx-highlight)] text-[var(--onyx-text-inverse)] font-mono ml-1 shadow-xs">
+            <span className="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-[var(--onyx-highlight)] text-[var(--onyx-text-inverse)] font-mono ml-0.5 shadow-xs">
               {pendingDisputes.length}
             </span>
           )}
@@ -666,18 +783,18 @@ export function ScreenshotAnalyzerView({
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto">
                   <select
                     id="target-game-select"
                     value={selectedGameHint}
                     onChange={(e) => {
                       const newHint = e.target.value;
                       setSelectedGameHint(newHint);
-                      if (imagePreview) {
-                        triggerGemmaAnalysis(imagePreview, file?.name, newHint);
+                      if (imagePreview && !isSamplePreview) {
+                        void triggerGemmaAnalysis(imagePreview, file?.name || capturedFileName || undefined, newHint);
                       }
                     }}
-                    className="onyx-select !rounded-full !py-1.5 !px-3.5 text-xs font-semibold cursor-pointer"
+                    className="onyx-select !rounded-full !py-1.5 !px-3.5 text-xs font-semibold cursor-pointer min-w-0 flex-1 sm:flex-initial max-w-full"
                   >
                     <option value="auto">✨ Auto-Detect Game (AI Vision)</option>
                     <option value="fc26">⚽ EA Sports FC 26</option>
@@ -690,12 +807,25 @@ export function ScreenshotAnalyzerView({
                     <option value="f1_25">🏎️ F1 25</option>
                   </select>
 
-                  {imagePreview && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      soundFX.playClick();
+                      setCameraModalOpen(true);
+                    }}
+                    title="Capture scoreboard photo directly with your camera"
+                    className="onyx-btn-primary !rounded-full px-3 py-1.5 text-xs font-semibold flex items-center gap-1.5"
+                  >
+                    <Camera className="w-3.5 h-3.5" />
+                    <span className="hidden sm:inline">Camera</span>
+                  </button>
+
+                  {imagePreview && !isSamplePreview && (
                     <button
                       type="button"
-                      onClick={() => triggerGemmaAnalysis(imagePreview, file?.name, selectedGameHint)}
+                      onClick={() => triggerGemmaAnalysis(imagePreview, file?.name || capturedFileName || undefined, selectedGameHint)}
                       title="Re-analyze screenshot with current game selection"
-                      className="onyx-btn-secondary !rounded-full px-3 py-1.5 text-xs font-semibold flex items-center gap-1.5"
+                      className="onyx-btn-secondary !rounded-full px-3 py-1.5 text-xs font-semibold flex items-center gap-1.5 shrink-0"
                     >
                       <RefreshCw className={`w-3.5 h-3.5 ${isScanning ? "animate-spin text-[var(--onyx-accent)]" : ""}`} />
                       <span className="hidden sm:inline">Re-scan</span>
@@ -728,6 +858,14 @@ export function ScreenshotAnalyzerView({
                   accept="image/*"
                   className="hidden"
                 />
+                <input
+                  type="file"
+                  ref={cameraInputRef}
+                  onChange={handleFileUpload}
+                  accept="image/*"
+                  capture="environment"
+                  className="hidden"
+                />
 
                 {imagePreview ? (
                   <div className="relative w-full h-full flex items-center justify-center">
@@ -752,13 +890,25 @@ export function ScreenshotAnalyzerView({
 
                     {!isScanning && analyzedData && (
                       <div className="absolute top-3 left-3 flex flex-wrap gap-2 pointer-events-none">
-                        <span className="px-2.5 py-1 rounded-lg bg-[var(--onyx-bg-surface)]/90 border border-[var(--onyx-success-border)] text-[10px] text-[var(--onyx-success)] font-mono font-bold backdrop-blur-md shadow-sm flex items-center gap-1">
-                          <CheckCircle2 className="w-3 h-3" />
-                          GEMMA 4 VERIFIED
+                        <span
+                          className={`px-2.5 py-1 rounded-lg bg-[var(--onyx-bg-surface)]/90 border text-[10px] font-mono font-bold backdrop-blur-md shadow-sm flex items-center gap-1 ${
+                            isSamplePreview
+                              ? "border-[var(--onyx-warning-border)] text-[var(--onyx-warning)]"
+                              : "border-[var(--onyx-success-border)] text-[var(--onyx-success)]"
+                          }`}
+                        >
+                          {isSamplePreview ? (
+                            <AlertTriangle className="w-3 h-3" />
+                          ) : (
+                            <CheckCircle2 className="w-3 h-3" />
+                          )}
+                          {isSamplePreview ? "SAMPLE PREVIEW · NOT LIVE AI" : "AI READ COMPLETE"}
                         </span>
-                        <span className="px-2.5 py-1 rounded-lg bg-[var(--onyx-bg-surface)]/90 border border-[var(--onyx-border)] text-[10px] text-[var(--onyx-text-secondary)] font-mono font-bold backdrop-blur-md shadow-sm">
-                          {analyzedData.confidence}% ACCURACY
-                        </span>
+                        {!isSamplePreview && (
+                          <span className="px-2.5 py-1 rounded-lg bg-[var(--onyx-bg-surface)]/90 border border-[var(--onyx-border)] text-[10px] text-[var(--onyx-text-secondary)] font-mono font-bold backdrop-blur-md shadow-sm">
+                            {analyzedData.confidence}% CONF.
+                          </span>
+                        )}
                       </div>
                     )}
                   </div>
@@ -769,11 +919,36 @@ export function ScreenshotAnalyzerView({
                     </div>
                     <div>
                       <p className="text-xs font-semibold text-[var(--onyx-text-primary)]">
-                        Click or drag to upload your match scoreboard
+                        Capture a live photo or upload your match scoreboard
                       </p>
                       <p className="text-[11px] text-[var(--onyx-text-tertiary)] mt-0.5">
-                        Supports PNG, JPG, or WebP up to 20MB
+                        Supports camera capture, PNG, JPG, or WebP (max 5 MB, large photos auto-compressed)
                       </p>
+                    </div>
+                    <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          soundFX.playClick();
+                          setCameraModalOpen(true);
+                        }}
+                        className="onyx-btn-primary !px-4 !py-2 !text-xs flex items-center gap-2"
+                      >
+                        <Camera className="w-3.5 h-3.5" />
+                        Take Photo (Camera)
+                      </button>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          fileInputRef.current?.click();
+                        }}
+                        className="onyx-btn-secondary !px-4 !py-2 !text-xs flex items-center gap-2"
+                      >
+                        <Upload className="w-3.5 h-3.5" />
+                        Upload from Gallery
+                      </button>
                     </div>
                     <span
                       className="inline-block px-3 py-1 rounded-full border text-[10px] text-[var(--onyx-text-muted)] font-mono"
@@ -836,12 +1011,12 @@ export function ScreenshotAnalyzerView({
             {analyzedData && telemetry ? (
               <div className="onyx-card p-6 space-y-5 relative">
                 <div>
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
                     <span className="text-[10px] font-bold tracking-wider text-[var(--onyx-accent)] uppercase font-mono flex items-center gap-1.5">
-                      <Sparkles className="w-3.5 h-3.5 text-[var(--onyx-accent)]" />
-                      GEMMA 4 MULTIMODAL EXTRACTION
+                      <Sparkles className="w-3.5 h-3.5 text-[var(--onyx-accent)] shrink-0" />
+                      {isSamplePreview ? "SAMPLE PREVIEW · NOT LIVE AI" : "AI MULTIMODAL EXTRACTION"}
                     </span>
-                    <span className="text-[10px] text-[var(--onyx-text-tertiary)] font-mono">
+                    <span className="text-[10px] text-[var(--onyx-text-tertiary)] font-mono truncate max-w-full">
                       {analyzedData.rawModelUsed}
                     </span>
                   </div>
@@ -852,7 +1027,7 @@ export function ScreenshotAnalyzerView({
 
                 {/* Game Discipline Changer / Manual Override */}
                 <div
-                  className="flex items-center justify-between gap-2 p-3 rounded-2xl border"
+                  className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-2xl border"
                   style={{
                     background: "color-mix(in srgb, var(--onyx-text-primary) 4%, transparent)",
                     borderColor: "color-mix(in srgb, var(--onyx-text-primary) 10%, transparent)",
@@ -880,13 +1055,13 @@ export function ScreenshotAnalyzerView({
 
                 {/* Match Score Display */}
                 <div
-                  className="p-4 rounded-2xl border flex items-center justify-between"
+                  className="p-3.5 sm:p-4 rounded-2xl border flex items-center justify-between gap-2"
                   style={{
                     background: "color-mix(in srgb, var(--onyx-text-primary) 4%, transparent)",
                     borderColor: "color-mix(in srgb, var(--onyx-text-primary) 10%, transparent)",
                   }}
                 >
-                  <div className="text-center flex-1">
+                  <div className="text-center flex-1 min-w-0">
                     <span className="text-xs text-[var(--onyx-text-secondary)] font-medium block truncate max-w-[120px] mx-auto">
                       {analyzedData.winnerName}
                     </span>
@@ -898,11 +1073,11 @@ export function ScreenshotAnalyzerView({
                     </span>
                   </div>
 
-                  <div className="px-4 text-xs font-mono font-bold text-[var(--onyx-text-muted)]">
+                  <div className="px-2 sm:px-4 text-xs font-mono font-bold text-[var(--onyx-text-muted)] shrink-0">
                     VS
                   </div>
 
-                  <div className="text-center flex-1">
+                  <div className="text-center flex-1 min-w-0">
                     <span className="text-xs text-[var(--onyx-text-secondary)] font-medium block truncate max-w-[120px] mx-auto">
                       {analyzedData.opponentName}
                     </span>
@@ -934,13 +1109,13 @@ export function ScreenshotAnalyzerView({
 
                 {/* Spatial Telemetry Cards (Requirement 3: Distinct AI-Extracted vs Verified) */}
                 <div className="space-y-3">
-                  <div className="flex items-center justify-between text-[10px] font-mono uppercase tracking-wider">
+                  <div className="flex items-center justify-between gap-2 flex-wrap text-[10px] font-mono uppercase tracking-wider">
                     <span className="text-[var(--onyx-accent)] font-bold flex items-center gap-1">
                       <Zap className="w-3 h-3" />
                       AI-EXTRACTED COMBAT TELEMETRY
                     </span>
-                    <span className="text-[var(--onyx-success)] font-bold">
-                      VERIFIED RATING IMPACT
+                    <span className="text-[var(--onyx-warning)] font-bold">
+                      ESTIMATED PREVIEW
                     </span>
                   </div>
 
@@ -1055,18 +1230,18 @@ export function ScreenshotAnalyzerView({
                   <div className="flex justify-between items-center py-2 bg-[var(--onyx-accent-bg)]/30 px-3 rounded-xl border border-[rgba(255,38,63,0.2)]">
                     <div>
                       <span className="text-[10px] text-[var(--onyx-accent)] font-mono uppercase font-bold block">
-                        LEADERBOARD CALIBRATION
+                        ESTIMATED ELO PREVIEW
                       </span>
                       <span className="text-xs text-[var(--onyx-text-secondary)]">
-                        New Campus Elo Rating
+                        Projected (Not Applied Yet)
                       </span>
                     </div>
                     <div className="text-right">
                       <span className="text-[var(--onyx-success)] font-mono font-bold text-base block">
-                        +{analyzedData.deltaRating} ELO
+                        {analyzedData.deltaRating >= 0 ? `+${analyzedData.deltaRating}` : analyzedData.deltaRating} ELO
                       </span>
                       <span className="text-[10px] text-[var(--onyx-text-muted)] font-mono">
-                        {analyzedData.newRating} Total
+                        {analyzedData.newRating} est.
                       </span>
                     </div>
                   </div>
@@ -1091,18 +1266,22 @@ export function ScreenshotAnalyzerView({
                     onChange={(e) => setSelectedTournamentFixture(e.target.value)}
                     className="onyx-select w-full !rounded-xl text-xs cursor-pointer"
                   >
-                    <option value="none">Standalone Match (Personal & Campus Leaderboard)</option>
-                    <option value="dtu-fc26-qf1">⚽ FC26 Champions Cup - Quarter-Final 1</option>
-                    <option value="dtu-fc26-qf2">⚽ FC26 Champions Cup - Quarter-Final 2</option>
-                    <option value="dtu-val-sf1">🎯 Valorant Spike Cup - Semi-Final 1</option>
-                    <option value="dtu-cs2-sf2">💣 CS2 Premier - Semi-Final 2</option>
-                    <option value="dtu-bgmi-f1">🪂 BGMI Battle Royale - Grand Finals</option>
+                    <option value="none">Standalone Match (Not linked to a bracket match)</option>
+                    {liveMatchOptions.map((opt) => (
+                      <option key={opt.id} value={opt.id}>
+                        {opt.label}
+                      </option>
+                    ))}
                   </select>
-                  {selectedTournamentFixture !== "none" && (
-                    <span className="text-[10px] text-[var(--onyx-success)] block font-mono">
-                      ✓ Confirming score will advance the victor directly in the live Bracket tree!
+                  {liveMatchOptions.length === 0 ? (
+                    <span className="text-[10px] text-[var(--onyx-text-tertiary)] block font-mono">
+                      No active tournament matches found yet. Claim submits as standalone for referee review.
                     </span>
-                  )}
+                  ) : selectedTournamentFixture !== "none" ? (
+                    <span className="text-[10px] text-[var(--onyx-success)] block font-mono">
+                      ✓ Links this claim to the selected match UUID for referee verification.
+                    </span>
+                  ) : null}
                 </div>
 
                 {/* AI Esports Shoutcaster Commentary ("Gemma Caster" - Feature 3) */}
@@ -1173,20 +1352,14 @@ export function ScreenshotAnalyzerView({
                 {syncResult && (
                   <div className="p-4 rounded-xl bg-[var(--onyx-success-bg)] border border-[var(--onyx-success-border)] text-xs space-y-2 animate-in fade-in">
                     <div className="flex items-center gap-2 text-[var(--onyx-success)] font-bold">
-                      <CheckCircle2 className="w-4 h-4" />
-                      Rating Synchronized to Campus Leaderboard!
+                      <CheckCircle2 className="w-4 h-4 shrink-0" />
+                      Submitted for Referee Verification
                     </div>
-                    <div className="flex items-center justify-between text-[var(--onyx-text-primary)] pt-1">
-                      <span>New Elo Rating:</span>
-                      <strong className="text-base text-[var(--onyx-success)] font-mono">
-                        {syncResult.newRating}
-                        <span className="text-xs text-[var(--onyx-success)]/90 ml-1 font-semibold">
-                          (+{syncResult.deltaRating} ELO)
-                        </span>
-                      </strong>
-                    </div>
+                    <p className="text-[11px] text-[var(--onyx-text-secondary)] leading-relaxed">
+                      Your leaderboard Elo has <strong>not changed yet</strong>. Standings only update once a referee verifies this exact match result inside <strong>Matches</strong>.
+                    </p>
                     <div className="text-[11px] text-[var(--onyx-text-tertiary)]">
-                      Total Campus Wins: <strong className="text-[var(--onyx-text-primary)]">{syncResult.totalWins}</strong> · Cryptographic Match ID:{" "}
+                      Claim ID:{" "}
                       <code className="text-[var(--onyx-success)]">{syncResult.matchId.slice(0, 8)}</code>
                     </div>
                   </div>
@@ -1210,18 +1383,23 @@ export function ScreenshotAnalyzerView({
                           borderColor: "color-mix(in srgb, var(--onyx-text-primary) 10%, transparent)",
                         }}
                       >
-                        Please review the extracted match results. If the winner and combat stats are correct, click below to calibrate your official rating.
+                        Please review the extracted match results. Leaderboard Elo only updates once a referee verifies this exact match in <strong>Matches</strong>.
                       </div>
 
                       <button
                         onClick={handleConfirmAndUpdateRating}
-                        disabled={Boolean(syncing || (currentDispute && currentDispute.status === "PENDING_ADMIN_REVIEW"))}
+                        disabled={Boolean(syncing || isSamplePreview || (currentDispute && currentDispute.status === "PENDING_ADMIN_REVIEW"))}
                         className="onyx-btn-primary w-full py-3 px-4 text-xs font-semibold flex items-center justify-center gap-2 disabled:opacity-50"
                       >
                         {syncing ? (
                           <>
                             <RefreshCw className="w-4 h-4 animate-spin" />
                             Submitting for Referee Review...
+                          </>
+                        ) : isSamplePreview ? (
+                          <>
+                            <AlertTriangle className="w-4 h-4" />
+                            Sample Preview Only (Upload Real Photo to Submit)
                           </>
                         ) : (
                           <>
@@ -1246,14 +1424,20 @@ export function ScreenshotAnalyzerView({
                       className="onyx-btn-primary w-full py-3 px-4 text-xs font-semibold flex items-center justify-center gap-2"
                     >
                       <Trophy className="w-4 h-4" />
-                      View Updated Campus Leaderboard
+                      View Campus Leaderboard
                       <ArrowRight className="w-4 h-4" />
                     </button>
                   )}
                 </div>
               </div>
             ) : (
-              <div className="onyx-card p-8 border-dashed text-center flex flex-col items-center justify-center min-h-[380px] text-xs space-y-3 h-full">
+              <div className="onyx-card p-8 border-dashed text-center flex flex-col items-center justify-center min-h-[300px] sm:min-h-[380px] text-xs space-y-3 h-full">
+                {error && (
+                  <div className="w-full p-3.5 rounded-xl bg-[var(--onyx-error-bg)] border border-[var(--onyx-error-border)] text-xs text-[var(--onyx-error)] flex items-start gap-2 text-left">
+                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                    <span>{error}</span>
+                  </div>
+                )}
                 <div
                   className="w-14 h-14 rounded-2xl border flex items-center justify-center text-[var(--onyx-text-tertiary)]"
                   style={{
@@ -1265,10 +1449,12 @@ export function ScreenshotAnalyzerView({
                 </div>
                 <div>
                   <strong className="text-sm text-[var(--onyx-text-primary)] block mb-1">
-                    Awaiting Game Screenshot
+                    {error ? "AI Analysis Failed — No Fake Score Generated" : "Awaiting Game Screenshot"}
                   </strong>
                   <p className="max-w-xs mx-auto leading-relaxed text-[var(--onyx-text-secondary)]">
-                    Upload an endscreen screenshot on the left or select a sample match to preview Gemma 4 OCR analysis and rating progression.
+                    {error
+                      ? "Please retry with a clearer screenshot, wait a moment if rate-limited, or submit the official score inside Matches."
+                      : "Capture a live photo or upload an endscreen screenshot on the left to run AI vision analysis."}
                   </p>
                 </div>
               </div>
@@ -1286,19 +1472,19 @@ export function ScreenshotAnalyzerView({
                 <MessageSquare className="w-5 h-5" />
               </div>
               <div>
-                <strong className="text-xs text-[var(--onyx-text-primary)] block font-semibold flex items-center gap-2">
-                  Gemma 4 Platform Assistant
+                <strong className="text-xs text-[var(--onyx-text-primary)] font-semibold flex items-center gap-2 flex-wrap">
+                  ONYX AI Platform Assistant
                   <span className="text-[10px] text-[var(--onyx-success)] font-mono font-bold bg-[var(--onyx-success-bg)] px-2 py-0.5 rounded-full border border-[var(--onyx-success-border)]">
-                    ONLINE
+                    LIVE
                   </span>
                 </strong>
                 <p className="text-[11px] text-[var(--onyx-text-secondary)]">
-                  Ask any question about ONYX DTU tournaments, rules, rating system, or campus arena.
+                  Ask anything about live events, tournaments, teams, brackets, Elo, QR check-in, or settings.
                 </p>
               </div>
             </div>
-            <span className="text-[10px] text-[var(--onyx-text-tertiary)] font-mono">
-              Model: {GEMMA_MODEL}
+            <span className="text-[10px] text-[var(--onyx-text-tertiary)] font-mono hidden sm:inline shrink-0">
+              {activeChatModel}
             </span>
           </div>
 
@@ -1338,8 +1524,8 @@ export function ScreenshotAnalyzerView({
                 className={`flex gap-3 ${msg.role === "user" ? "justify-end" : "justify-start"}`}
               >
                 {msg.role === "model" && (
-                  <div className="w-8 h-8 rounded-lg bg-[var(--onyx-accent-bg)] border border-[rgba(255,38,63,0.3)] flex items-center justify-center text-[var(--onyx-accent)] shrink-0 text-xs font-bold font-mono">
-                    G4
+                  <div className="w-8 h-8 rounded-lg bg-[var(--onyx-accent-bg)] border border-[rgba(255,38,63,0.3)] flex items-center justify-center text-[var(--onyx-accent)] shrink-0 text-[10px] font-bold font-mono">
+                    AI
                   </div>
                 )}
                 <div
@@ -1374,7 +1560,7 @@ export function ScreenshotAnalyzerView({
                 <div className="w-8 h-8 rounded-lg bg-[var(--onyx-accent-bg)] border border-[rgba(255,38,63,0.3)] flex items-center justify-center text-[var(--onyx-accent)] shrink-0">
                   <RefreshCw className="w-3.5 h-3.5 animate-spin text-[var(--onyx-accent)]" />
                 </div>
-                <span>Gemma 4 is analyzing your query...</span>
+                <span>ONYX AI is thinking...</span>
               </div>
             )}
             <div ref={chatBottomRef} />
@@ -1386,7 +1572,7 @@ export function ScreenshotAnalyzerView({
               type="text"
               value={chatInput}
               onChange={(e) => setChatInput(e.target.value)}
-              placeholder="Ask Gemma about rules, brackets, Elo rating, or DTU esports..."
+              placeholder="Ask about events, rules, teams, Elo..."
               className="onyx-input flex-1 !rounded-full px-4 py-2.5 text-xs"
             />
             <button
@@ -1586,11 +1772,12 @@ export function ScreenshotAnalyzerView({
         </div>
       )}
 
-      {/* SHAREABLE MVP MATCH CARD MODAL */}
+      {/* SHAREABLE MATCH PREVIEW CARD MODAL */}
       {matchCardModalOpen && analyzedData && (
         <MatchCardModal
           data={analyzedData}
           playerName={currentUserName}
+          isVerified={false}
           onClose={() => setMatchCardModalOpen(false)}
         />
       )}
@@ -1599,13 +1786,17 @@ export function ScreenshotAnalyzerView({
       {disputeModalOpen && createPortal(
         <div
           className="onyx-modal-backdrop fixed inset-0 z-[100] flex items-center justify-center p-4 animate-in fade-in"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Report incorrect AI verdict"
+          onClick={() => setDisputeModalOpen(false)}
           style={{
             background: "rgba(5, 7, 12, 0.56)",
             backdropFilter: "blur(32px) saturate(160%)",
             WebkitBackdropFilter: "blur(32px) saturate(160%)",
           }}
         >
-          <div className="onyx-modal-panel rounded-3xl w-full max-w-md p-6 space-y-4">
+          <div className="onyx-modal-panel rounded-3xl w-full max-w-md p-6 space-y-4" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between pb-3 border-b border-[var(--onyx-border)]">
               <h3 className="text-sm font-bold text-[var(--onyx-text-primary)] flex items-center gap-2">
                 <AlertTriangle className="w-4 h-4 text-[var(--onyx-warning)]" />
@@ -1659,6 +1850,14 @@ export function ScreenshotAnalyzerView({
         </div>,
         document.body
       )}
+
+      {/* In-App Camera Capture Modal */}
+      <CameraCaptureModal
+        open={cameraModalOpen}
+        onClose={() => setCameraModalOpen(false)}
+        onCapture={handleCameraCapture}
+        onFallbackNativeCamera={() => cameraInputRef.current?.click()}
+      />
 
       {/* Real Postgres Referee Review Queue (Trade-Off #1) */}
       <RefereeReviewQueuePanel apiUrl={apiUrl} organisationId={organisationId} />

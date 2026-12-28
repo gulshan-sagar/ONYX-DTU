@@ -89,15 +89,15 @@ export function RefereeReviewQueuePanel({
   return (
     <div className="onyx-card mt-8 p-5 sm:p-6 space-y-4">
       <div className="flex items-center justify-between gap-3 flex-wrap">
-        <div>
+        <div className="min-w-0">
           <h3 className="text-sm font-bold text-[var(--onyx-text-primary)] flex items-center gap-2">
             <ShieldCheck className="w-4 h-4 text-[var(--onyx-accent)]" />
             {canReview ? "Referee Review Queue" : "My Submitted Match Claims"}
           </h3>
           <p className="text-[11px] text-[var(--onyx-text-secondary)] mt-0.5">
             {canReview
-              ? "Review screenshot-backed match claims persisted in Postgres before updating official results."
-              : "Track the verification status of your submitted match screenshots."}
+              ? "Review screenshot-backed match claims stored in Postgres. To update verified Elo and brackets, record the official score for that exact match inside the Matches module."
+              : "Track the verification status of your submitted match screenshots. Leaderboard Elo only updates once an official approves the match result."}
           </p>
         </div>
         <button

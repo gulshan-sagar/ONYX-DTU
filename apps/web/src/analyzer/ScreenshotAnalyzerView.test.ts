@@ -21,4 +21,15 @@ describe("ScreenshotAnalyzerView referee review queue submission (Trade-Off #1)"
     expect(returnIdx).toBeGreaterThan(notOkGuardIdx);
     expect(returnIdx).toBeLessThan(soundIdx);
   });
+
+  it("keeps platform system instructions server-side so user chat prompts never exceed the 4000-char limit", () => {
+    const serviceSrc = readFileSync(path.resolve(__dirname, "gemmaAiService.ts"), "utf-8");
+    expect(serviceSrc).not.toContain("ONYX_SYSTEM_INSTRUCTION");
+    expect(serviceSrc).not.toContain("fallbackHeuristicAnalysis");
+    expect(serviceSrc).not.toContain("applyCustomRatingToLeaderboard");
+    expect(serviceSrc).not.toContain("onyx_leaderboard_custom_entries");
+    expect(serviceSrc).not.toContain("generateOfflinePlatformAnswer");
+    expect(serviceSrc).not.toMatch(/Academic Block\s*4/i);
+    expect(serviceSrc).toContain("buildSampleMatchAnalysis");
+  });
 });

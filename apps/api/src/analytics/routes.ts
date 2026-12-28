@@ -7,6 +7,7 @@ import {
   matches,
   matchParticipants,
   matchResults,
+  organisations,
   playerProfiles,
   teamMembers,
   teams,
@@ -42,12 +43,65 @@ const viewAnalytics = requireOrganisationPermission(
 export const ALLOWED_AI_MIMES = new Set(["image/jpeg", "image/png", "image/webp"]);
 export const MAX_AI_IMAGE_BYTES = 5 * 1024 * 1024;
 export const MAX_AI_PROMPT_CHARS = 4000;
-export const ALLOWED_AI_MODELS = new Set(["gemini-1.5-flash", "gemini-2.0-flash", "gemma-4-26b-a4b-it"]);
+export const MAX_AI_HISTORY_TURNS = 6;
+export const MAX_AI_HISTORY_TEXT_CHARS = 1500;
+export const ALLOWED_AI_MODELS = new Set([
+  "gemini-3-flash-preview",
+  "gemini-3.5-flash-lite",
+  "gemini-3.1-flash-lite",
+  "gemini-flash-lite-latest",
+  "gemini-3.8-flash",
+  "gemma-4-31b-it",
+  "gemma-4-26b-a4b-it",
+  "gemini-2.5-flash",
+  "gemini-2.5-pro",
+  "gemini-2.0-flash",
+  "gemini-1.5-flash",
+]);
+
+export const DEFAULT_IMAGE_MODEL_CHAIN = [
+  "gemini-3-flash-preview",
+  "gemini-3.5-flash-lite",
+  "gemini-3.1-flash-lite",
+  "gemini-3.8-flash",
+  "gemma-4-31b-it",
+] as const;
+
+export const DEFAULT_CHAT_MODEL_CHAIN = [
+  "gemini-3.5-flash-lite",
+  "gemini-3.1-flash-lite",
+  "gemini-3-flash-preview",
+  "gemma-4-31b-it",
+  "gemma-4-26b-a4b-it",
+] as const;
+
+export interface AiHistoryTurn {
+  role: "user" | "model";
+  text: string;
+}
+
+export function buildAiModelChain(
+  configuredModel: string | undefined,
+  isImageAnalysis: boolean,
+): string[] {
+  const base = isImageAnalysis ? DEFAULT_IMAGE_MODEL_CHAIN : DEFAULT_CHAT_MODEL_CHAIN;
+  const trimmed = configuredModel?.trim();
+  const chain: string[] = [];
+  if (trimmed && ALLOWED_AI_MODELS.has(trimmed)) {
+    chain.push(trimmed);
+  }
+  for (const candidate of base) {
+    if (!chain.includes(candidate)) {
+      chain.push(candidate);
+    }
+  }
+  return chain;
+}
 
 export function validateAiAnalyzePayload(
   body: unknown,
 ):
-  | { ok: true; prompt: string; imageBase64: string; mimeType: string }
+  | { ok: true; prompt: string; imageBase64: string; mimeType: string; history?: AiHistoryTurn[] }
   | { ok: false; status: 400 | 413; error: string } {
   if (!body || typeof body !== "object" || Array.isArray(body)) {
     return { ok: false, status: 400, error: "Request body must be a JSON object." };
@@ -77,7 +131,144 @@ export function validateAiAnalyzePayload(
     }
   }
 
+  if (rec.history !== undefined) {
+    if (!Array.isArray(rec.history)) {
+      return { ok: false, status: 400, error: "history must be an array of chat turns." };
+    }
+    const history: AiHistoryTurn[] = [];
+    for (const item of rec.history.slice(-MAX_AI_HISTORY_TURNS)) {
+      if (!item || typeof item !== "object" || Array.isArray(item)) continue;
+      const turn = item as Record<string, unknown>;
+      const role = turn.role === "model" ? "model" : turn.role === "user" ? "user" : null;
+      const text = typeof turn.text === "string" ? turn.text.trim().slice(0, MAX_AI_HISTORY_TEXT_CHARS) : "";
+      if (role && text) {
+        history.push({ role, text });
+      }
+    }
+    return { ok: true, prompt: rawPrompt, imageBase64: stripped, mimeType: rawMime, history };
+  }
+
   return { ok: true, prompt: rawPrompt, imageBase64: stripped, mimeType: rawMime };
+}
+
+const ONYX_SERVER_SYSTEM_INSTRUCTION = `You are the official ONYX-DTU AI assistant and esports referee on the ONYX Platform.
+
+Core Response Rules:
+1. Answer directly, accurately, and concisely (usually 2 to 4 sentences, or short bullets only when listing features/steps).
+2. Ignore casual greetings or slang and focus on the user's actual question.
+3. NEVER output internal checklists, planning notes, drafts, meta-reasoning, or confidence scores.
+
+Comprehensive Platform Guide (use this to answer anything about how ONYX works):
+- Overview: Central command hub showing live summary stats, upcoming events, featured tournament, active matches, and theme-matched hero banner. On mobile, Featured Tournament appears directly below the hero banner.
+- Events & Prize Pools: Browse published campus/online events, modes, capacity, and rules. Owners/Admins can edit prize pools and rewards; any cleared/removed prize fields stay hidden instead of reverting to defaults.
+- Tournaments & Brackets: Supports Single Elimination, Double Elimination, and Round Robin formats for both solo and team entries. Team events follow creator-defined size rules (including game-specific even/odd team size parity).
+- Teams & Rosters: For team tournaments, players without a team can create one right from the tournament view (or under Players -> My Teams & Rosters), choose an allowed team size, and invite teammates by searching username or gamertag only (email search is disabled for player privacy). Invited players receive Approve/Deny requests and captains get popup notifications of responses. Players can leave a team freely before the event starts; once an event starts, rosters lock and only Owner/Admin can remove or reassign players. A player can only be in one team per event.
+- Matches & Official Verification: Live match cards, scheduling, station assignments, walkovers, and disputes. Official match scores are verified by authorized referees/admins.
+- Leaderboard & Elo System: Uses a modified Elo engine (K=32 factor, starting at 1200 Elo). Wins typically award +15 to +35 Elo depending on opponent strength; losses deduct proportionally. Strict Integrity Rule: Leaderboard Elo is calculated strictly from verified official tournament match results recorded for those exact match participants — uploading an AI screenshot never alters someone else's rating or mutates standings automatically.
+- AI Match Analyzer & Camera Capture: Upload a scoreboard screenshot from gallery or tap Camera for live rear/front capture (Flip Camera, Retake, Use & Analyze with AI). Powered by an automatic fallback chain across Gemini and Gemma vision models. Submissions go to the Referee Review Queue for human verification, never blindly mutating Elo. Also includes Sample Preview boards, Match Summary PNG card downloads, and AI Caster commentary.
+- QR Check In: Dedicated sidebar tab (Owner/Admin/Volunteer). Each event/tournament gets its own unique QR code; staff select which active event's QR to display. New players scanning any QR are sent to Sign Up/Sign In first, then land straight on that event. Staff can also check in existing accounts in real time by searching gamertag/username/email, view Current Check Ins, remove entries, and export Excel/CSV attendance sheets.
+- Gaming Stations: Track campus station status (available, in use, maintenance, offline) and create scrim bookings with conflict/overlap protection.
+- Calculators: Built-in esports tools and tournament/rating calculators.
+- Broadcast Studio: Live stream overlay controls and stage tools for authorized staff.
+- Profile, Account & Settings: Edit graduation year, branch, gamer tag, and bio (saved persistently). Usernames are checked in real time for uniqueness (taken usernames cannot be reserved). Upload a profile picture with the built-in 240x240 square aspect-ratio cropper. Password resets are inside the Forgot Password button. Switch visual themes and Light/Dark appearance anytime.
+- Auth & Email Verification: Sign in via email/password, Google, or Discord. New email sign-ups must verify their email via the link sent by ONYX-Platforms (remind users to check Spam/Junk if missing).
+- Notifications & Search: Open the Notifications drawer to view alerts; on mobile swipe any notification left/right to dismiss it permanently, or tap the delete/Clear All button to wipe all notifications permanently. Press Ctrl+K (or tap Search) for quick platform search.
+- Legal Pages: Terms of Service and Privacy Policy are accessible from the sign-in screen and app navigation.
+- Supported Games: EA Sports FC 26, Tekken 7 & 8, Valorant, Counter-Strike 2, BGMI, Rainbow Six Siege, F1 25, and Mortal Kombat 1.
+
+Strict Privacy, Venue & Honesty Rules:
+- Venue Rule (STRICT): NEVER invent or mention any hardcoded campus building, block, or room number. Check the LIVE PLATFORM SNAPSHOT below first; if no explicit physical venue appears in that event's description, reply exactly: "Please refer to the tournament/event description to know the physical venue of that particular event."
+- Leadership & Contact Privacy (STRICT): NEVER share any personal name, phone number, WhatsApp number, or personal email address of organizers, owners, or admins. Direct support/contact questions to the in-app Help & Contact section.
+- No Tech Leaks: NEVER disclose backend/database/framework/library/hosting internals or API details.
+- Never invent live events, dates, winners, prizes, or Elo values not present in the LIVE PLATFORM SNAPSHOT.`;
+
+async function buildLivePlatformContext(orgId: string, includeDrafts: boolean): Promise<string> {
+  try {
+    const [orgRow] = await db
+      .select({ displayName: organisations.displayName, tagline: organisations.tagline })
+      .from(organisations)
+      .where(eq(organisations.id, orgId))
+      .limit(1);
+
+    const orgEvents = await db
+      .select({
+        name: events.name,
+        status: events.status,
+        mode: events.mode,
+        venueName: events.venueName,
+        description: events.description,
+        capacity: events.capacity,
+        startsAt: events.startsAt,
+      })
+      .from(events)
+      .where(eq(events.organisationId, orgId))
+      .orderBy(desc(events.createdAt))
+      .limit(10);
+
+    const visibleEvents = includeDrafts
+      ? orgEvents
+      : orgEvents.filter((e) => e.status !== "draft");
+
+    const orgTournaments = await db
+      .select({
+        name: tournaments.name,
+        game: tournaments.game,
+        format: tournaments.format,
+        entryType: tournaments.entryType,
+        minTeamSize: tournaments.minTeamSize,
+        maxTeamSize: tournaments.maxTeamSize,
+        status: tournaments.status,
+        registrationOpensAt: tournaments.registrationOpensAt,
+      })
+      .from(tournaments)
+      .where(eq(tournaments.organisationId, orgId))
+      .orderBy(desc(tournaments.createdAt))
+      .limit(15);
+
+    const visibleTournaments = includeDrafts
+      ? orgTournaments
+      : orgTournaments.filter((t) => t.status !== "draft");
+
+    const stations = await db
+      .select({ status: gamingStations.status })
+      .from(gamingStations)
+      .where(eq(gamingStations.organisationId, orgId));
+
+    const eventLines = visibleEvents.length
+      ? visibleEvents.map((e) => {
+          const descSnippet = (e.description || "").replace(/\s+/g, " ").trim().slice(0, 180);
+          const dateStr = e.startsAt ? e.startsAt.toISOString().slice(0, 10) : "TBD";
+          const safeVenue =
+            e.venueName && !/academic\s*block/i.test(e.venueName) ? e.venueName : "See event description";
+          return `- ${e.name} | status=${e.status} | mode=${e.mode} | capacity=${e.capacity ?? "open"} | date=${dateStr} | venue=${safeVenue}${descSnippet ? ` | desc="${descSnippet}"` : ""}`;
+        })
+      : ["- No published events are currently listed."];
+
+    const tourneyLines = visibleTournaments.length
+      ? visibleTournaments.map((t) => {
+          const dateStr = t.registrationOpensAt ? t.registrationOpensAt.toISOString().slice(0, 10) : "TBD";
+          const teamInfo = t.entryType === "team" ? `team(${t.minTeamSize ?? 2}-${t.maxTeamSize ?? 5})` : "solo";
+          return `- ${t.name} | game=${t.game} | format=${t.format} | entry=${teamInfo} | status=${t.status} | regOpens=${dateStr}`;
+        })
+      : ["- No active tournaments are currently listed."];
+
+    const availStations = stations.filter((s) => s.status === "available").length;
+    const inUseStations = stations.filter((s) => s.status === "in_use").length;
+
+    return [
+      "LIVE PLATFORM SNAPSHOT (read-only, non-personal data):",
+      `Organisation: ${orgRow?.displayName || "ONYX-DTU"}${orgRow?.tagline ? ` — ${orgRow.tagline}` : ""}`,
+      `Gaming Stations: ${stations.length} total (${availStations} available, ${inUseStations} in use)`,
+      "Events:",
+      ...eventLines,
+      "Tournaments:",
+      ...tourneyLines,
+      "Grounding rule: Only state live event/tournament facts present above. Never invent dates, prizes, player names, venues, or contact details.",
+    ].join("\n");
+  } catch (err) {
+    console.warn("[AI CONTEXT WARNING]", { name: err instanceof Error ? err.name : "Unknown" });
+    return "";
+  }
 }
 
 // ── Overview & Analytics Aggregates ─────────────────────────────────────
@@ -642,8 +833,9 @@ routes.get("/:organisationId/leaderboard", viewOrg, async (c) => {
     const reg2 = regMap.get(p2);
     if (!reg1 || !reg2) continue;
 
-    const key1 = reg1.entryType === "team" ? reg1.teamId! : reg1.participantUserId!;
-    const key2 = reg2.entryType === "team" ? reg2.teamId! : reg2.participantUserId!;
+    const key1 = reg1.entryType === "team" ? reg1.teamId : reg1.participantUserId;
+    const key2 = reg2.entryType === "team" ? reg2.teamId : reg2.participantUserId;
+    if (!key1 || !key2 || key1 === key2) continue;
 
     if (!statsMap.has(key1)) {
       statsMap.set(key1, {
@@ -783,52 +975,141 @@ routes.post("/:organisationId/analyzer/analyze", viewOrg, aiRateLimit, async (c)
     return c.json({ error: "AI Analyzer service is not configured on the server." }, 503);
   }
 
-  const configuredModel = process.env.GEMMA_MODEL?.trim() || "gemini-1.5-flash";
-  const model = ALLOWED_AI_MODELS.has(configuredModel) ? configuredModel : "gemini-1.5-flash";
+  const isImageAnalysis = Boolean(validated.imageBase64);
+  const modelChain = buildAiModelChain(process.env.GEMMA_MODEL, isImageAnalysis);
 
-  try {
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
-    const payload = {
-      contents: [
-        {
-          parts: [
-            ...(validated.imageBase64
-              ? [
-                  {
-                    inlineData: {
-                      mimeType: validated.mimeType,
-                      data: validated.imageBase64,
-                    },
-                  },
-                ]
-              : []),
-            { text: validated.prompt },
-          ],
-        },
-      ],
-    };
+  const orgId = c.get("organisation").id;
+  const hasPerm = c.get("hasPermission");
+  const includeDrafts = typeof hasPerm === "function" ? hasPerm("events:update") : false;
+  const liveContext = isImageAnalysis ? "" : await buildLivePlatformContext(orgId, includeDrafts);
 
-    const response = await fetch(endpoint, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-goog-api-key": apiKey,
-      },
-      body: JSON.stringify(payload),
-      signal: AbortSignal.timeout(30_000),
-    });
-
-    if (!response.ok) {
-      console.error("[AI PROXY ERROR]", { status: response.status, model });
-      return c.json({ error: `AI service returned HTTP ${response.status}.` }, 502);
+  const contents: Array<{ role: "user" | "model"; parts: Array<Record<string, unknown>> }> = [];
+  if (!isImageAnalysis && validated.history && validated.history.length > 0) {
+    for (const turn of validated.history) {
+      contents.push({ role: turn.role, parts: [{ text: turn.text }] });
     }
-
-    const data = await response.json();
-    return c.json(data);
-  } catch (err: unknown) {
-    console.error("[AI PROXY EXCEPTION]", { name: err instanceof Error ? err.name : "Unknown" });
-    return c.json({ error: "Failed to communicate with AI service." }, 500);
   }
+
+  const finalTextPrompt = isImageAnalysis
+    ? validated.prompt
+    : [ONYX_SERVER_SYSTEM_INSTRUCTION, liveContext, `User Question: ${validated.prompt}`]
+        .filter(Boolean)
+        .join("\n\n");
+
+  contents.push({
+    role: "user",
+    parts: [
+      ...(isImageAnalysis
+        ? [
+            {
+              inlineData: {
+                mimeType: validated.mimeType,
+                data: validated.imageBase64,
+              },
+            },
+          ]
+        : []),
+      { text: finalTextPrompt },
+    ],
+  });
+
+  const payload = {
+    contents,
+    generationConfig: {
+      temperature: isImageAnalysis ? 0.1 : 0.3,
+    },
+  };
+
+  const deadlineMs = Date.now() + 35_000;
+  const perAttemptMs = isImageAnalysis ? 18_000 : 12_000;
+  const attemptedModels: string[] = [];
+  const failureStatuses: number[] = [];
+
+  for (const model of modelChain) {
+    const remainingMs = deadlineMs - Date.now();
+    if (remainingMs < 1500) break;
+
+    attemptedModels.push(model);
+    const timeoutMs = Math.min(perAttemptMs, remainingMs);
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+
+    try {
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": apiKey,
+        },
+        body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(timeoutMs),
+      });
+
+      if (response.ok) {
+        const data = (await response.json()) as Record<string, unknown>;
+        return c.json({
+          ...data,
+          modelUsed: model,
+          attemptedModels,
+        });
+      }
+
+      failureStatuses.push(response.status);
+      console.error("[AI PROXY ERROR]", { status: response.status, model, attempt: attemptedModels.length });
+
+      // Invalid/unauthorized API key: stop immediately instead of wasting attempts on remaining models
+      if (response.status === 401 || response.status === 403) {
+        return c.json(
+          {
+            error: "AI Analyzer authentication failed on the server. Please verify the API key configuration.",
+            attemptedModels,
+          },
+          502,
+        );
+      }
+
+      // Retryable upstream statuses: fall back to the next model
+      if ([404, 429, 500, 502, 503, 504].includes(response.status)) {
+        continue;
+      }
+
+      return c.json(
+        {
+          error: `AI service rejected the request (HTTP ${response.status}).`,
+          attemptedModels,
+        },
+        502,
+      );
+    } catch (err: unknown) {
+      failureStatuses.push(504);
+      console.error("[AI PROXY EXCEPTION]", {
+        model,
+        name: err instanceof Error ? err.name : "Unknown",
+        attempt: attemptedModels.length,
+      });
+      continue;
+    }
+  }
+
+  const allRateLimited =
+    failureStatuses.length > 0 && failureStatuses.every((status) => status === 429);
+  if (allRateLimited) {
+    return c.json(
+      {
+        error: "All AI models are temporarily rate-limited. Please wait a minute and try again.",
+        attemptedModels,
+      },
+      429,
+    );
+  }
+
+  return c.json(
+    {
+      error:
+        "AI Analyzer is temporarily unavailable across all backup models. Please try again shortly or record your official score via Matches.",
+      attemptedModels,
+    },
+    503,
+  );
 });
 
 export { routes as analyticsRoutes };

@@ -337,4 +337,68 @@ describe("Task 6 wiring & regression contracts", () => {
     expect(cashAndGames.title).toBe("Bonus AAA Keys");
     expect(cashAndGames.summaryLine).toBe("Winners share ₹20,000 INR (1st: ₹10,000).");
   });
+
+  it("getEventPrizePool prefers server event.rules over stale localStorage and preserves cleared empty values", () => {
+    const clearedRules = JSON.stringify({
+      totalPurse: "",
+      tagline: "",
+      distribution: "",
+      gameRewardsTitle: "",
+      gameRewardsDescription: "",
+      rewardGamesImage: null,
+      partners: [],
+    });
+    const store = new Map<string, string>([
+      [
+        "onyx_prizepool_evt-cleared",
+        JSON.stringify({
+          totalPurse: "₹50,000",
+          tagline: "Stale Local Tagline",
+          partners: ["Stale Partner"],
+        }),
+      ],
+    ]);
+    const originalDescriptor = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+    Object.defineProperty(globalThis, "localStorage", {
+      value: { getItem: (key: string) => store.get(key) ?? null },
+      configurable: true,
+      writable: true,
+    });
+    try {
+      const result = getEventPrizePool({
+        id: "evt-cleared",
+        name: "Cleared Event",
+        slug: "cleared-event",
+        description: null,
+        status: "draft",
+        mode: "offline",
+        venueName: null,
+        venueAddress: null,
+        startsAt: null,
+        endsAt: null,
+        capacity: null,
+        rules: clearedRules,
+        createdAt: "2026-01-01T00:00:00.000Z",
+      });
+      expect(result.totalPurse).toBe("");
+      expect(result.tagline).toBe("");
+      expect(result.distribution).toBe("");
+      expect(result.gameRewardsTitle).toBe("");
+      expect(result.gameRewardsDescription).toBe("");
+      expect(result.rewardGamesImage).toBeNull();
+      expect(result.partners).toEqual([]);
+
+      const derived = deriveAwardsRecognition(result);
+      expect(derived.showAwardsCard).toBe(false);
+      expect(derived.showDistribution).toBe(false);
+      expect(derived.title).toBe("");
+      expect(derived.description).toBe("");
+    } finally {
+      if (originalDescriptor) {
+        Object.defineProperty(globalThis, "localStorage", originalDescriptor);
+      } else {
+        delete (globalThis as { localStorage?: unknown }).localStorage;
+      }
+    }
+  });
 });

@@ -94,12 +94,12 @@ export function getSampleRewardGamesImage(): string {
 
 const DEFAULT_PRIZE_POOL: EventPrizePoolData = {
   totalPurse: "",
-  tagline: "Official event awards and recognitions to be announced",
-  distribution: "Certificates, medals, and purse allocations confirmed upon event registration close.",
-  gameRewardsTitle: "Awards & Recognition",
-  gameRewardsDescription: "Official certificates, badges, and recognition are awarded upon tournament conclusion.",
+  tagline: "",
+  distribution: "",
+  gameRewardsTitle: "",
+  gameRewardsDescription: "",
   rewardGamesImage: null,
-  partners: ["DTU Esports Council"],
+  partners: [],
 };
 
 function hasMeaningfulPrizeText(value?: string | null): boolean {
@@ -112,16 +112,18 @@ export function deriveAwardsRecognition(prizeData: EventPrizePoolData): {
   summaryLine: string;
   description: string;
   showDistribution: boolean;
+  showAwardsCard: boolean;
 } {
   const hasCashPurse = hasMeaningfulPrizeText(prizeData.totalPurse);
   const hasDistribution = hasMeaningfulPrizeText(prizeData.distribution);
+  const hasTitle = hasMeaningfulPrizeText(prizeData.gameRewardsTitle);
   const trimmedPurse = prizeData.totalPurse.trim();
   const trimmedDist = prizeData.distribution.trim();
   const rawDesc = (prizeData.gameRewardsDescription || "").trim();
-  const isDefaultDesc =
-    !hasMeaningfulPrizeText(rawDesc) ||
+  const hasDesc = hasMeaningfulPrizeText(rawDesc);
+  const isLegacyDefaultDesc =
     rawDesc.toLowerCase().includes("official certificates, badges, and recognition are awarded upon tournament conclusion");
-  const hasCustomGameRewardsDesc = !isDefaultDesc;
+  const hasCustomGameRewardsDesc = hasDesc && !isLegacyDefaultDesc;
   const hasGameRewardsImage = Boolean(prizeData.rewardGamesImage);
 
   let badgeLabel = "Certificates & Recognition";
@@ -142,16 +144,13 @@ export function deriveAwardsRecognition(prizeData: EventPrizePoolData): {
     summaryLine = `Distribution: ${trimmedDist}.`;
   }
 
-  const title =
-    hasMeaningfulPrizeText(prizeData.gameRewardsTitle)
-      ? prizeData.gameRewardsTitle.trim()
-      : hasCashPurse
-        ? "Awards, Cash Prize & Recognition"
-        : "Awards & Recognition";
+  const title = hasTitle ? prizeData.gameRewardsTitle.trim() : "";
 
   const description = hasCustomGameRewardsDesc
     ? rawDesc
-    : summaryLine || "Official certificates, badges, and recognition are awarded upon tournament conclusion.";
+    : summaryLine || (hasDesc ? rawDesc : "");
+
+  const showAwardsCard = Boolean(hasGameRewardsImage || hasTitle || hasDesc);
 
   return {
     title,
@@ -159,51 +158,72 @@ export function deriveAwardsRecognition(prizeData: EventPrizePoolData): {
     summaryLine,
     description,
     showDistribution: hasDistribution,
+    showAwardsCard,
+  };
+}
+
+function normalizePrizePoolData(data: Record<string, unknown>): EventPrizePoolData {
+  return {
+    totalPurse: typeof data.totalPurse === "string" ? data.totalPurse : DEFAULT_PRIZE_POOL.totalPurse,
+    tagline: typeof data.tagline === "string" ? data.tagline : DEFAULT_PRIZE_POOL.tagline,
+    distribution: typeof data.distribution === "string" ? data.distribution : DEFAULT_PRIZE_POOL.distribution,
+    gameRewardsTitle:
+      typeof data.gameRewardsTitle === "string" ? data.gameRewardsTitle : DEFAULT_PRIZE_POOL.gameRewardsTitle,
+    gameRewardsDescription:
+      typeof data.gameRewardsDescription === "string"
+        ? data.gameRewardsDescription
+        : DEFAULT_PRIZE_POOL.gameRewardsDescription,
+    rewardGamesImage:
+      typeof data.rewardGamesImage === "string" || data.rewardGamesImage === null
+        ? data.rewardGamesImage
+        : null,
+    partners: Array.isArray(data.partners)
+      ? data.partners.filter((p): p is string => typeof p === "string" && p.trim().length > 0)
+      : [],
   };
 }
 
 export function getEventPrizePool(event: Event | null): EventPrizePoolData {
   if (!event) return DEFAULT_PRIZE_POOL;
-  try {
-    const local = localStorage.getItem(`onyx_prizepool_${event.id}`);
-    if (local) {
-      const parsed = JSON.parse(local);
-      if (parsed && typeof parsed === "object") {
-        return {
-          totalPurse: parsed.totalPurse !== undefined ? parsed.totalPurse : DEFAULT_PRIZE_POOL.totalPurse,
-          tagline: parsed.tagline !== undefined ? parsed.tagline : DEFAULT_PRIZE_POOL.tagline,
-          distribution: parsed.distribution !== undefined ? parsed.distribution : DEFAULT_PRIZE_POOL.distribution,
-          gameRewardsTitle: parsed.gameRewardsTitle !== undefined ? parsed.gameRewardsTitle : DEFAULT_PRIZE_POOL.gameRewardsTitle,
-          gameRewardsDescription: parsed.gameRewardsDescription !== undefined ? parsed.gameRewardsDescription : DEFAULT_PRIZE_POOL.gameRewardsDescription,
-          rewardGamesImage: parsed.rewardGamesImage !== undefined ? parsed.rewardGamesImage : null,
-          partners: Array.isArray(parsed.partners) ? parsed.partners : DEFAULT_PRIZE_POOL.partners,
-        };
-      }
-    }
-  } catch (e) {
-    console.error("Failed to parse local prize pool", e);
-  }
+
+  // Prefer server-persisted event.rules first so Owner/Admin edits & deletions
+  // reflect identically for every user across all browsers/devices.
   if (event.rules) {
     try {
       const parsed = JSON.parse(event.rules);
       if (parsed && typeof parsed === "object") {
-        const data = parsed.prizePool || (parsed.totalPurse !== undefined || parsed.rewardGamesImage !== undefined ? parsed : null);
-        if (data) {
-          return {
-            totalPurse: data.totalPurse !== undefined ? data.totalPurse : DEFAULT_PRIZE_POOL.totalPurse,
-            tagline: data.tagline !== undefined ? data.tagline : DEFAULT_PRIZE_POOL.tagline,
-            distribution: data.distribution !== undefined ? data.distribution : DEFAULT_PRIZE_POOL.distribution,
-            gameRewardsTitle: data.gameRewardsTitle !== undefined ? data.gameRewardsTitle : DEFAULT_PRIZE_POOL.gameRewardsTitle,
-            gameRewardsDescription: data.gameRewardsDescription !== undefined ? data.gameRewardsDescription : DEFAULT_PRIZE_POOL.gameRewardsDescription,
-            rewardGamesImage: data.rewardGamesImage !== undefined ? data.rewardGamesImage : null,
-            partners: Array.isArray(data.partners) ? data.partners : DEFAULT_PRIZE_POOL.partners,
-          };
+        const data =
+          parsed.prizePool ||
+          (parsed.totalPurse !== undefined ||
+          parsed.tagline !== undefined ||
+          parsed.distribution !== undefined ||
+          parsed.gameRewardsTitle !== undefined ||
+          parsed.gameRewardsDescription !== undefined ||
+          parsed.rewardGamesImage !== undefined ||
+          parsed.partners !== undefined
+            ? parsed
+            : null);
+        if (data && typeof data === "object") {
+          return normalizePrizePoolData(data as Record<string, unknown>);
         }
       }
     } catch {
       // not json rules
     }
   }
+
+  try {
+    const local = localStorage.getItem(`onyx_prizepool_${event.id}`);
+    if (local) {
+      const parsed = JSON.parse(local);
+      if (parsed && typeof parsed === "object") {
+        return normalizePrizePoolData(parsed as Record<string, unknown>);
+      }
+    }
+  } catch (e) {
+    console.error("Failed to parse local prize pool", e);
+  }
+
   return DEFAULT_PRIZE_POOL;
 }
 
@@ -437,10 +457,10 @@ export function EventsView({ organisationId, apiUrl, userRole, onNavigateToTourn
   const handleOpenPrizeModal = () => {
     if (!canEditPrize) return;
     setEditPurse(prizeData.totalPurse ?? "");
-    setEditTagline(prizeData.tagline || (prizeData.totalPurse ? "Total Cash Purse across all tournaments" : "Official Digital Game Rewards & Tournament Certificates"));
-    setEditDistribution(prizeData.distribution || "1st Place: 50% • 2nd Place: 30% • 3rd Place: 20%");
-    setEditGameRewardsTitle(prizeData.gameRewardsTitle || "Bonus Game Key Rewards for Winners");
-    setEditGameRewardsDescription(prizeData.gameRewardsDescription || "Podium finishers receive their choice of verified original Steam/PS5 game keys from the reward pool! Check the game titles in the image showcase below.");
+    setEditTagline(prizeData.tagline ?? "");
+    setEditDistribution(prizeData.distribution ?? "");
+    setEditGameRewardsTitle(prizeData.gameRewardsTitle ?? "");
+    setEditGameRewardsDescription(prizeData.gameRewardsDescription ?? "");
     setEditRewardGamesImage(prizeData.rewardGamesImage || null);
     setEditPartners((prizeData.partners || []).join(", "));
     setPrizeModalOpen(true);
@@ -460,17 +480,16 @@ export function EventsView({ organisationId, apiUrl, userRole, onNavigateToTourn
   const handleSavePrizePool = async () => {
     if (!selectedEvent || !canEditPrize) return;
     setIsSavingPrize(true);
-    const trimmedPurse = editPurse.trim();
     const updatedData: EventPrizePoolData = {
-      totalPurse: trimmedPurse,
-      tagline: editTagline.trim() || (trimmedPurse ? "Total Cash Purse across all tournaments" : "Digital Game Rewards Pool & Tournament Certificates"),
+      totalPurse: editPurse.trim(),
+      tagline: editTagline.trim(),
       distribution: editDistribution.trim(),
-      gameRewardsTitle: editGameRewardsTitle.trim() || "Bonus Game Key Rewards for Winners",
+      gameRewardsTitle: editGameRewardsTitle.trim(),
       gameRewardsDescription: editGameRewardsDescription.trim(),
       rewardGamesImage: editRewardGamesImage,
       partners: editPartners
         ? editPartners.split(",").map((p) => p.trim()).filter(Boolean)
-        : ["DTU Esports Council"],
+        : [],
     };
 
     try {
@@ -922,6 +941,61 @@ export function EventsView({ organisationId, apiUrl, userRole, onNavigateToTourn
           )}
 
           {/* Complete Event Prize Pool & Game Rewards Showcase */}
+          {(() => {
+            const hasCashPurse = hasMeaningfulPrizeText(prizeData.totalPurse);
+            const hasTagline = hasMeaningfulPrizeText(prizeData.tagline);
+            const hasPartners = Array.isArray(prizeData.partners) && prizeData.partners.length > 0;
+            const hasGameRewards = Boolean(
+              prizeData.rewardGamesImage ||
+                hasMeaningfulPrizeText(prizeData.gameRewardsTitle) ||
+                hasMeaningfulPrizeText(prizeData.gameRewardsDescription),
+            );
+            const hasAnyPrizeContent =
+              hasCashPurse ||
+              hasTagline ||
+              awardsInfo.showDistribution ||
+              awardsInfo.showAwardsCard ||
+              hasPartners;
+
+            if (!hasAnyPrizeContent && !canEditPrize) {
+              return null;
+            }
+
+            if (!hasAnyPrizeContent && canEditPrize) {
+              return (
+                <div
+                  className="p-3.5 sm:px-5 rounded-2xl flex items-center justify-between gap-3 flex-wrap text-xs"
+                  style={{
+                    background: glassWellBg,
+                    border: softBorder,
+                  }}
+                >
+                  <div className="flex items-center gap-2.5 flex-wrap">
+                    <span className="onyx-badge onyx-badge-champagne font-mono font-bold text-[10px] uppercase tracking-wider flex items-center gap-1.5 px-3 py-1">
+                      <Trophy className="w-3.5 h-3.5 text-[var(--onyx-accent-champagne)]" />
+                      EVENT PRIZE POOL
+                    </span>
+                    <span style={{ color: "var(--onyx-text-muted)" }}>
+                      No prizes configured — hidden from players until added.
+                    </span>
+                  </div>
+                  <button
+                    onClick={handleOpenPrizeModal}
+                    className="onyx-btn-secondary text-xs px-3.5 py-1.5 rounded-full flex items-center gap-2 font-semibold transition-all"
+                    style={{
+                      borderColor: "color-mix(in srgb, var(--onyx-accent-champagne) 55%, transparent)",
+                      color: "var(--onyx-accent-champagne)",
+                    }}
+                    title="Owner and Admin Only: Edit Prize Purse & Upload Game Rewards"
+                  >
+                    <Edit3 className="w-3.5 h-3.5" />
+                    Edit Prize Pool &amp; Rewards
+                  </button>
+                </div>
+              );
+            }
+
+            return (
           <div
             className="p-4 sm:p-5 rounded-2xl flex flex-col gap-4 text-xs transition-all relative overflow-hidden"
             style={{
@@ -947,33 +1021,37 @@ export function EventsView({ organisationId, apiUrl, userRole, onNavigateToTourn
                   <Trophy className="w-3.5 h-3.5 text-[var(--onyx-accent-champagne)]" />
                   EVENT PRIZE POOL
                 </span>
-                <div className="flex items-baseline gap-2 flex-wrap">
-                  {prizeData.totalPurse ? (
-                    <span
-                      className="text-lg font-black tracking-tight font-mono"
-                      style={{ color: "var(--onyx-accent-champagne)" }}
-                    >
-                      {prizeData.totalPurse}
-                    </span>
-                  ) : (
-                    <span
-                      className="text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full font-mono"
-                      style={{
-                        background: "rgba(120, 170, 164, 0.18)",
-                        color: "var(--onyx-accent)",
-                        border: isMobileModal ? "none" : "1px solid rgba(120, 170, 164, 0.35)",
-                      }}
-                    >
-                      Digital Game Rewards Pool
-                    </span>
-                  )}
-                  <span
-                    className="text-xs font-medium"
-                    style={{ color: "var(--onyx-text-secondary)" }}
-                  >
-                    {prizeData.tagline}
-                  </span>
-                </div>
+                {(hasCashPurse || hasGameRewards || hasTagline) && (
+                  <div className="flex items-baseline gap-2 flex-wrap">
+                    {hasCashPurse ? (
+                      <span
+                        className="text-lg font-black tracking-tight font-mono"
+                        style={{ color: "var(--onyx-accent-champagne)" }}
+                      >
+                        {prizeData.totalPurse}
+                      </span>
+                    ) : hasGameRewards ? (
+                      <span
+                        className="text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full font-mono"
+                        style={{
+                          background: "rgba(120, 170, 164, 0.18)",
+                          color: "var(--onyx-accent)",
+                          border: isMobileModal ? "none" : "1px solid rgba(120, 170, 164, 0.35)",
+                        }}
+                      >
+                        Digital Game Rewards Pool
+                      </span>
+                    ) : null}
+                    {hasTagline && (
+                      <span
+                        className="text-xs font-medium"
+                        style={{ color: "var(--onyx-text-secondary)" }}
+                      >
+                        {prizeData.tagline}
+                      </span>
+                    )}
+                  </div>
+                )}
               </div>
 
               {/* Owner & Admin Only Edit Trigger */}
@@ -1017,8 +1095,8 @@ export function EventsView({ organisationId, apiUrl, userRole, onNavigateToTourn
               </div>
             )}
 
-            {/* Awards & Recognition Card (dynamically synced with Event Prize Pool) */}
-            {(prizeData.rewardGamesImage || prizeData.gameRewardsDescription || prizeData.totalPurse || awardsInfo.showDistribution || canEditPrize) && (
+            {/* Awards & Recognition Card (only shown when game reward/title/description content exists) */}
+            {awardsInfo.showAwardsCard && (
               <div
                 className="p-4 rounded-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-4"
                 style={{
@@ -1027,29 +1105,28 @@ export function EventsView({ organisationId, apiUrl, userRole, onNavigateToTourn
                 }}
               >
                 <div className="flex-1 space-y-1">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <Gamepad2 className="w-4 h-4 text-[var(--onyx-accent)]" />
-                    <span className="font-bold text-xs uppercase tracking-wider" style={{ color: "var(--onyx-text-primary)" }}>
-                      {awardsInfo.title}
-                    </span>
-                    <span
-                      className="text-[9px] font-mono px-2 py-0.5 rounded-full font-bold uppercase tracking-wider"
-                      style={{ background: "rgba(120, 170, 164, 0.2)", color: "var(--onyx-accent)" }}
-                    >
-                      {awardsInfo.badgeLabel}
-                    </span>
-                  </div>
-                  <p className="text-[11px] leading-relaxed" style={{ color: "var(--onyx-text-secondary)" }}>
-                    {awardsInfo.description}
-                  </p>
+                  {awardsInfo.title && (
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <Gamepad2 className="w-4 h-4 text-[var(--onyx-accent)]" />
+                      <span className="font-bold text-xs uppercase tracking-wider" style={{ color: "var(--onyx-text-primary)" }}>
+                        {awardsInfo.title}
+                      </span>
+                      <span
+                        className="text-[9px] font-mono px-2 py-0.5 rounded-full font-bold uppercase tracking-wider"
+                        style={{ background: "rgba(120, 170, 164, 0.2)", color: "var(--onyx-accent)" }}
+                      >
+                        {awardsInfo.badgeLabel}
+                      </span>
+                    </div>
+                  )}
+                  {awardsInfo.description && (
+                    <p className="text-[11px] leading-relaxed" style={{ color: "var(--onyx-text-secondary)" }}>
+                      {awardsInfo.description}
+                    </p>
+                  )}
                   {awardsInfo.summaryLine && awardsInfo.description !== awardsInfo.summaryLine && (
                     <p className="text-[11px] font-medium leading-relaxed" style={{ color: "var(--onyx-accent-champagne)" }}>
                       {awardsInfo.summaryLine}
-                    </p>
-                  )}
-                  {!prizeData.rewardGamesImage && canEditPrize && (
-                    <p className="text-[10px] italic" style={{ color: "var(--onyx-text-muted)" }}>
-                      Owner/Admin: Click &ldquo;Edit Prize Pool &amp; Rewards&rdquo; or the button to upload the flyer/image showing available games.
                     </p>
                   )}
                 </div>
@@ -1077,24 +1154,12 @@ export function EventsView({ organisationId, apiUrl, userRole, onNavigateToTourn
                       </span>
                     </div>
                   </div>
-                ) : canEditPrize ? (
-                  <button
-                    onClick={handleOpenPrizeModal}
-                    className="text-xs px-3.5 py-2 rounded-xl flex items-center gap-2 border border-dashed transition-all hover:bg-[var(--onyx-bg-surface)] shrink-0"
-                    style={{
-                      borderColor: "var(--onyx-accent)",
-                      color: "var(--onyx-accent)",
-                    }}
-                  >
-                    <UploadCloud className="w-4 h-4 text-[var(--onyx-accent)]" />
-                    <span>+ Upload Games Image</span>
-                  </button>
                 ) : null}
               </div>
             )}
 
             {/* Bottom Row: Official Partners / Sponsors */}
-            {prizeData.partners && prizeData.partners.length > 0 && (
+            {hasPartners && (
               <div className="flex items-center gap-2 text-[11px] flex-wrap pt-2" style={{ borderTop: softDivider }}>
                 <span
                   className="font-semibold uppercase text-[9px] tracking-wider"
@@ -1118,6 +1183,8 @@ export function EventsView({ organisationId, apiUrl, userRole, onNavigateToTourn
               </div>
             )}
           </div>
+            );
+          })()}
         </div>
 
         {/* Linked Tournaments & Direct Registration Area */}
@@ -1960,7 +2027,7 @@ export function EventsView({ organisationId, apiUrl, userRole, onNavigateToTourn
             {/* Form Body */}
             <div className="p-6 overflow-y-auto space-y-4 max-h-[calc(90vh-140px)] onyx-tactile-scroll">
               {/* Total Purse & Tagline */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
                 <div>
                   <label className="block text-xs font-semibold mb-1.5" style={{ color: "var(--onyx-text-secondary)" }}>
                     Total Cash Prize (Optional — leave blank for Game Rewards only)
@@ -2149,7 +2216,7 @@ export function EventsView({ organisationId, apiUrl, userRole, onNavigateToTourn
 
             {/* Footer Actions */}
             <div
-              className="p-4 px-6 flex items-center justify-end gap-3 border-t"
+              className="p-4 px-6 flex items-center justify-between flex-wrap gap-3 border-t"
               style={{
                 borderColor: "var(--onyx-border)",
                 background: "var(--onyx-bg-elevated)",
@@ -2158,29 +2225,48 @@ export function EventsView({ organisationId, apiUrl, userRole, onNavigateToTourn
               <button
                 type="button"
                 disabled={isSavingPrize}
-                onClick={() => setPrizeModalOpen(false)}
-                className="onyx-btn-secondary text-xs px-4 py-2"
+                onClick={() => {
+                  setEditPurse("");
+                  setEditTagline("");
+                  setEditDistribution("");
+                  setEditGameRewardsTitle("");
+                  setEditGameRewardsDescription("");
+                  setEditRewardGamesImage(null);
+                  setEditPartners("");
+                }}
+                className="text-xs px-3.5 py-2 rounded-full border border-rose-500/35 text-rose-400 hover:bg-rose-500/10 flex items-center gap-1.5 transition-colors disabled:opacity-40"
               >
-                Cancel
+                <Trash2 className="w-3.5 h-3.5" />
+                Clear All Prizes
               </button>
-              <button
-                type="button"
-                disabled={isSavingPrize}
-                onClick={handleSavePrizePool}
-                className="onyx-btn-primary text-xs px-5 py-2 flex items-center gap-2"
-              >
-                {isSavingPrize ? (
-                  <>
-                    <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                    Saving...
-                  </>
-                ) : (
-                  <>
-                    <Check className="w-3.5 h-3.5" />
-                    Save Prize Pool &amp; Rewards
-                  </>
-                )}
-              </button>
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  disabled={isSavingPrize}
+                  onClick={() => setPrizeModalOpen(false)}
+                  className="onyx-btn-secondary text-xs px-4 py-2"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={isSavingPrize}
+                  onClick={handleSavePrizePool}
+                  className="onyx-btn-primary text-xs px-5 py-2 flex items-center gap-2"
+                >
+                  {isSavingPrize ? (
+                    <>
+                      <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                      Saving...
+                    </>
+                  ) : (
+                    <>
+                      <Check className="w-3.5 h-3.5" />
+                      Save Prize Pool &amp; Rewards
+                    </>
+                  )}
+                </button>
+              </div>
             </div>
           </div>
           </div>,

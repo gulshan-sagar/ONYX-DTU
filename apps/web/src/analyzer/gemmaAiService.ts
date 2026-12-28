@@ -53,23 +53,61 @@ export const API_URL =
   (import.meta as any).env?.VITE_API_URL || "http://localhost:8787";
 
 export const GEMMA_MODEL =
-  (import.meta as any).env?.VITE_GEMMA_MODEL || "gemma-4-26b-a4b-it";
+  (import.meta as any).env?.VITE_GEMMA_MODEL || "Auto Fallback · Gemini 3 / Gemma 4";
 
-const ONYX_SYSTEM_INSTRUCTION = `You are Gemma, the official esports tournament referee and assistant for ONYX DTU at Delhi Technological University.
+const MAX_CLIENT_UPLOAD_BYTES = 4.2 * 1024 * 1024;
+const MAX_CLIENT_IMAGE_DIM = 1600;
 
-Core Operational Directives:
-1. Speak directly to the user as a helpful, authoritative referee in 2 to 3 natural sentences.
-2. Ignore informal greetings, slang, playful banter, or emojis (e.g. "babygurl", "bro", "wassup", "hey dude"). Focus solely on answering the user's core gaming or platform question.
-3. NEVER produce checklists, internal notes, constraint verification scores, or draft options. Always deliver the actual answer immediately.
+function sanitizePolicyReply(text: string): string {
+  if (!text) return text;
+  if (/academic\s*block\s*\d*/i.test(text)) {
+    return "Please refer to the tournament/event description to know the physical venue of that particular event.";
+  }
+  if (/gulshan\s*sagar|93196\s*97392|onyxplatforms\.gg@gmail\.com/i.test(text)) {
+    return "For privacy reasons, I don't share personal names or direct contact details. Please use the in-app Help & Contact section for official support.";
+  }
+  return text;
+}
 
-Official Platform Knowledge:
-- Elo Rating System: ONYX DTU uses a modified Elo algorithm (K=32 factor). In all tournament games (EA Sports FC 26, Valorant, CS2, Tekken 7, BGMI), a win awards +15 to +35 Elo based on opponent rating and performance margin (goal difference, clean sheets, K/D ratio, round win margin). Losses deduct 10 to 25 Elo proportionally.
-- EA Sports FC 26 Tournaments: Match endscreens are uploaded to the AI Match Analyzer. Gemma verifies the scoreline, goal differential, and match stats, calculates the Elo rating delta (+15 to +35 Elo), and updates the player's official ranking on the live Campus Leaderboard upon confirmation.
-- Match Score Uploads: Participants upload match endscreens to the AI Match Analyzer. Gemma scans the combat telemetry, verifies the victor, and computes Elo updates.
-- Disputes: If a winner or score is misidentified, players submit a dispute in the Analyzer. Only verified Tournament Administrators or Owner (Gulshan Sagar) can review screenshots and calibrate standings.
-- Leadership: President & Lead Organizer is Gulshan Sagar (+91 93196 97392 / onyxplatforms.gg@gmail.com).
-- Physical Venue: Academic Block 4, Ground Floor Esports Lab & Station Arena, DTU Campus, Delhi 110042.
-- Supported Games: EA Sports FC 26, Tekken 7 & 8, Valorant, Counter-Strike 2, BGMI, Rainbow Six Siege, F1 25, Mortal Kombat 1.`;
+async function ensureImageWithinLimit(
+  base64Data: string,
+  mimeType: string,
+): Promise<{ base64Data: string; mimeType: string }> {
+  const approxBytes = Math.floor((base64Data.length * 3) / 4);
+  if (approxBytes <= MAX_CLIENT_UPLOAD_BYTES || typeof document === "undefined") {
+    return { base64Data, mimeType };
+  }
+
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const scale = Math.min(1, MAX_CLIENT_IMAGE_DIM / Math.max(img.width, img.height));
+        const w = Math.max(1, Math.round(img.width * scale));
+        const h = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement("canvas");
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) {
+          resolve({ base64Data, mimeType });
+          return;
+        }
+        ctx.drawImage(img, 0, 0, w, h);
+        const compressed = canvas.toDataURL("image/jpeg", 0.86);
+        const parts = compressed.split(",");
+        resolve({
+          base64Data: parts[1] || base64Data,
+          mimeType: "image/jpeg",
+        });
+      } catch {
+        resolve({ base64Data, mimeType });
+      }
+    };
+    img.onerror = () => resolve({ base64Data, mimeType });
+    img.src = `data:${mimeType};base64,${base64Data}`;
+  });
+}
 
 /**
  * Detects if a model output is merely a meta-reasoning checklist,
@@ -230,8 +268,9 @@ export async function analyzeMatchScreenshot(
   currentElo: number = 1200,
   totalMatches: number = 0,
   totalWins: number = 0,
-  fileName?: string,
-  selectedGameHint?: string
+  _fileName?: string,
+  selectedGameHint?: string,
+  orgIdOverride?: string
 ): Promise<MatchAnalysisResult> {
   // Strip data URL header if present for API payload
   let base64Data = imageSrc;
@@ -243,6 +282,15 @@ export async function analyzeMatchScreenshot(
     if (match) mimeType = match[1];
     base64Data = parts[1];
   }
+
+  if (mimeType === "image/svg+xml") {
+    throw new Error("SVG files cannot be analyzed by AI vision. Please upload a PNG, JPG, or WebP scoreboard screenshot.");
+  }
+
+  // Ensure mobile gallery/camera images stay under the 5MB server limit
+  const normalized = await ensureImageWithinLimit(base64Data, mimeType);
+  base64Data = normalized.base64Data;
+  mimeType = normalized.mimeType;
 
   const gameHintInstruction =
     selectedGameHint && selectedGameHint !== "auto"
@@ -283,94 +331,137 @@ CRITICAL GAME IDENTIFICATION RULES (Do NOT confuse games):
 8. F1 25 (game: "f1_25"):
    - Visual cues: Formula 1 racing, podium positions (P1, P2), lap times, car liveries.
 
-Return ONLY a valid JSON object matching this structure:
+If the image is unreadable or NOT a gaming match scoreboard, return:
+{
+  "unreadable": true,
+  "reason": "Brief explanation of what is missing or unreadable"
+}
+
+Otherwise return ONLY a valid JSON object matching this structure (never invent numbers that are not visible):
 {
   "game": "fc26" | "valorant" | "cs2" | "bgmi" | "r6" | "tekken7" | "mortal_kombat1" | "f1_25" | "other",
   "gameTitle": "Full title (e.g. EA Sports FC 26 / Valorant / BGMI)",
-  "winnerName": "Winning player, club, or team name",
-  "opponentName": "Opponent player, club, or team name",
+  "winnerName": "Winning player, club, or team name visible on screen",
+  "opponentName": "Opponent player, club, or team name visible on screen",
   "playerScore": 3,
   "opponentScore": 1,
   "isWinner": true,
-  "duration": "MM:SS or match length (e.g. 90:00 / 14:20)",
-  "characterOrTeam": "Club, Agent, or Team used (e.g. Real Madrid CF / Jett)",
-  "statsDetail": "Key stats e.g. Possession: 58% · Shots: 12 (8 on target) · xG: 3.4",
-  "skillsPerformed": ["Finesse Shot Goal 34m", "Clean Sheet Second Half"],
-  "confidence": 98.5,
-  "deltaRating": 28,
-  "newRating": 1228,
-  "verdictExplanation": "Detailed reasoning for the victory and rating calibration"
+  "duration": "MM:SS or Not shown",
+  "characterOrTeam": "Club, Agent, or Team used (or Not shown)",
+  "statsDetail": "Key stats visible on the scoreboard",
+  "skillsPerformed": ["Highlight derived from visible stats"],
+  "confidence": 92.0,
+  "deltaRating": 24,
+  "newRating": 1224,
+  "verdictExplanation": "Concise reasoning based strictly on visible scoreboard data"
 }
 `;
 
-  // 1. Attempt secure server-side AI Vision analysis (keeps API keys protected on the server)
   const orgId =
-    typeof window !== "undefined"
+    orgIdOverride?.trim() ||
+    (typeof window !== "undefined"
       ? localStorage.getItem("onyx_selected_org_id")?.trim() || ""
-      : "";
-  if (orgId) {
-    try {
-      const endpoint = `${API_URL}/api/organisations/${orgId}/analyzer/analyze`;
+      : "");
 
-      const response = await fetch(endpoint, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify({
-          imageBase64: base64Data,
-          mimeType,
-          prompt,
-        }),
-      });
-
-      if (response.ok) {
-        const json = await response.json();
-        const rawText = json.candidates?.[0]?.content?.parts?.[0]?.text;
-        const parsed = extractJsonFromText(rawText);
-
-        if (parsed && (parsed.game || parsed.gameTitle)) {
-          const gameKey = (parsed.game || selectedGameHint || "fc26").toLowerCase();
-          const isWinner = Boolean(parsed.isWinner ?? parsed.playerScore > parsed.opponentScore);
-          const delta = Number(parsed.deltaRating || (isWinner ? 28 : -14));
-
-          return {
-            game: gameKey,
-            gameTitle: parsed.gameTitle || getStandardGameTitle(gameKey),
-            winnerName: parsed.winnerName || currentUserName,
-            opponentName: parsed.opponentName || "Campus Rival",
-            playerScore: Number(parsed.playerScore ?? 3),
-            opponentScore: Number(parsed.opponentScore ?? 1),
-            isWinner,
-            duration: parsed.duration || "12:00",
-            characterOrTeam: parsed.characterOrTeam || "Primary Roster",
-            statsDetail: parsed.statsDetail || "Verified match completion",
-            skillsPerformed: Array.isArray(parsed.skillsPerformed) && parsed.skillsPerformed.length > 0
-              ? parsed.skillsPerformed
-              : ["Tactical Dominance", "Verified Match Endscreen"],
-            confidence: Number(parsed.confidence || 98.4),
-            deltaRating: delta,
-            newRating: Number(parsed.newRating || Math.max(800, currentElo + delta)),
-            verdictExplanation:
-              parsed.verdictExplanation ||
-              `AI Vision identified ${parsed.gameTitle || gameKey} match endscreen telemetry and verified the outcome.`,
-            rawModelUsed: `Gemma / Gemini Server Proxy`,
-          };
-        }
-      }
-    } catch (err) {
-      console.warn("Server AI analyzer request error, falling back to local heuristic:", err);
-    }
+  if (!orgId) {
+    throw new Error(
+      "No active organisation is selected. Please sign in and select an organisation before running AI analysis."
+    );
   }
 
-  // Resilient heuristic analysis if offline or API is unreachable
-  return fallbackHeuristicAnalysis(
-    fileName,
-    selectedGameHint,
-    currentUserName,
-    currentElo,
-    totalMatches,
-    totalWins
-  );
+  const endpoint = `${API_URL}/api/organisations/${orgId}/analyzer/analyze`;
+  let response: Response;
+  try {
+    response = await fetch(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify({
+        imageBase64: base64Data,
+        mimeType,
+        prompt,
+      }),
+    });
+  } catch {
+    throw new Error(
+      "Unable to reach the AI Analyzer server. Check your connection and try again — no score was guessed."
+    );
+  }
+
+  const json = await response.json().catch(() => null);
+  if (!response.ok) {
+    const serverError =
+      json && typeof json.error === "string"
+        ? json.error
+        : `AI Analyzer returned HTTP ${response.status}.`;
+    throw new Error(`${serverError} No fake score was generated.`);
+  }
+
+  const rawText = json?.candidates?.[0]?.content?.parts?.[0]?.text;
+  const parsed = extractJsonFromText(rawText);
+  if (!parsed || typeof parsed !== "object") {
+    throw new Error(
+      "The AI model did not return a structured scoreboard reading. Please retry with a clearer screenshot."
+    );
+  }
+
+  if (parsed.unreadable) {
+    throw new Error(
+      typeof parsed.reason === "string" && parsed.reason.trim()
+        ? `Could not read scoreboard: ${parsed.reason.trim()}`
+        : "This image does not show a readable match scoreboard. Please capture or upload a clearer endscreen."
+    );
+  }
+
+  if (
+    parsed.playerScore === undefined ||
+    parsed.opponentScore === undefined ||
+    Number.isNaN(Number(parsed.playerScore)) ||
+    Number.isNaN(Number(parsed.opponentScore))
+  ) {
+    throw new Error(
+      "AI Vision could not verify clear numeric scores from this image. Please capture a clearer scoreboard or submit the score manually via Matches."
+    );
+  }
+
+  const gameKey = String(parsed.game || selectedGameHint || "other").toLowerCase();
+  const playerScore = Number(parsed.playerScore);
+  const opponentScore = Number(parsed.opponentScore);
+  const isWinner = Boolean(parsed.isWinner ?? playerScore > opponentScore);
+  const rawDelta = Number(parsed.deltaRating);
+  const delta = Number.isFinite(rawDelta) ? rawDelta : isWinner ? 24 : -16;
+  const modelLabel =
+    typeof json?.modelUsed === "string" && json.modelUsed.trim()
+      ? json.modelUsed.trim()
+      : "Gemini / Gemma Fallback Chain";
+
+  return {
+    game: gameKey,
+    gameTitle: String(parsed.gameTitle || getStandardGameTitle(gameKey)),
+    winnerName: String(parsed.winnerName || currentUserName),
+    opponentName: String(parsed.opponentName || "Opponent"),
+    playerScore,
+    opponentScore,
+    isWinner,
+    duration: String(parsed.duration || "Not shown"),
+    characterOrTeam: String(parsed.characterOrTeam || "Not shown"),
+    statsDetail: String(parsed.statsDetail || "Extracted from scoreboard"),
+    skillsPerformed:
+      Array.isArray(parsed.skillsPerformed) && parsed.skillsPerformed.length > 0
+        ? parsed.skillsPerformed.map((s: unknown) => String(s))
+        : ["Verified Scoreboard Read"],
+    confidence: Number.isFinite(Number(parsed.confidence)) ? Number(parsed.confidence) : 85,
+    deltaRating: delta,
+    newRating: Number.isFinite(Number(parsed.newRating))
+      ? Number(parsed.newRating)
+      : Math.max(800, currentElo + delta),
+    verdictExplanation:
+      String(
+        parsed.verdictExplanation ||
+          `AI Vision (${modelLabel}) read ${parsed.gameTitle || gameKey} scoreboard telemetry.`
+      ),
+    rawModelUsed: modelLabel,
+  };
 }
 
 export function getStandardGameTitle(game: string): string {
@@ -397,37 +488,31 @@ export function getStandardGameTitle(game: string): string {
 }
 
 /**
- * Intelligent client-side fallback (inspects file name and game hints, NEVER base64 bytes)
+ * Explicit sample preview generator used ONLY for 1-click demo scoreboards.
+ * Never invoked when a real user upload or AI request fails.
  */
-function fallbackHeuristicAnalysis(
-  fileName?: string,
-  selectedGameHint?: string,
+export function buildSampleMatchAnalysis(
+  sampleType: "valorant" | "tekken" | "fc26" | "bgmi",
   currentUserName: string = "Player",
   currentElo: number = 1200,
-  _totalMatches: number = 0,
-  _totalWins: number = 0
 ): MatchAnalysisResult {
-  const name = (fileName || "").toLowerCase();
-  const hint = (selectedGameHint || "").toLowerCase();
-
   let game = "fc26";
   let gameTitle = "EA Sports FC 26 (Champions Cup)";
-  let characterOrTeam = "Real Madrid CF (5-2-3)";
+  let characterOrTeam = "Sample Club Formation";
   let statsDetail = "Possession: 58% · Shots: 11 (8 on target) · xG: 3.4";
   let skills = ["Finesse Shot from 22m", "92% Pass Completion", "Clean Sheet Second Half"];
   let playerScore = 4;
   let opponentScore = 2;
-  let isWinner = true;
 
-  if (hint === "valorant" || name.includes("val") || name.includes("spike") || name.includes("riot")) {
+  if (sampleType === "valorant") {
     game = "valorant";
     gameTitle = "Valorant (Spike Cup)";
     characterOrTeam = "Duelist (Jett / Reyna)";
     statsDetail = "26 Kills · 12 Deaths · 5 Assists · 284 ACS · 32% HS";
     skills = ["Clutch 1v2 Round 19 on Site A", "First Blood Operator Pickoffs", "Match MVP Awarded"];
     playerScore = 13;
-    opponentScore = 8;
-  } else if (hint === "bgmi" || name.includes("bgmi") || name.includes("pubg") || name.includes("chicken")) {
+    opponentScore = 9;
+  } else if (sampleType === "bgmi") {
     game = "bgmi";
     gameTitle = "BGMI (Campus Battle Royale)";
     characterOrTeam = "Squad Assault Lead";
@@ -435,207 +520,130 @@ function fallbackHeuristicAnalysis(
     skills = ["Final Zone Wipeout", "Sniper Longshot 280m", "Terminator Badge"];
     playerScore = 1;
     opponentScore = 0;
-  } else if (hint === "cs2" || name.includes("cs2") || name.includes("counter") || name.includes("mirage")) {
-    game = "cs2";
-    gameTitle = "Counter-Strike 2 (Premier Stage)";
-    characterOrTeam = "Entry Fragger (CT/T)";
-    statsDetail = "28 Kills · 14 Deaths · 104 ADR · 4 MVPs";
-    skills = ["4K Spraydown Mirage B", "Deagle Eco Headshot", "Clutch 1v1 Defuse"];
-    playerScore = 16;
-    opponentScore = 12;
-  } else if (hint === "tekken7" || name.includes("tekken") || name.includes("iron")) {
+  } else if (sampleType === "tekken") {
     game = "tekken7";
     gameTitle = "Tekken 7 (Iron Fist Tournament)";
-    characterOrTeam = "Jin Kazama (Fujin)";
+    characterOrTeam = "Jin Kazama";
     statsDetail = "Damage: 2,650 HP · 5 Combos · 2 Wall Breaks";
     skills = ["Electric Wind God Fist Punish", "Counter-hit Launch", "3-Round Sweep"];
     playerScore = 3;
     opponentScore = 1;
-  } else if (hint === "r6" || name.includes("r6") || name.includes("siege")) {
-    game = "r6";
-    gameTitle = "Rainbow Six Siege (Tactical Cup)";
-    characterOrTeam = "Ash / Jäger";
-    statsDetail = "9 Kills · 3 Deaths · 3 Plants · 1.8 KD";
-    skills = ["Opening Frag on Oregon", "Site Retake Clutch", "Wallbang Denial"];
-    playerScore = 4;
-    opponentScore = 2;
-  } else if (hint === "mortal_kombat1" || name.includes("mk") || name.includes("kombat")) {
-    game = "mortal_kombat1";
-    gameTitle = "Mortal Kombat 1 (Kombat League)";
-    characterOrTeam = "Scorpion (Flame Stance)";
-    statsDetail = "Flawless Round: 1 · Fatal Blow Dealt · 38% Combo";
-    skills = ["Flawless Round", "Spear Pull Combo", "Fatality Victory"];
-    playerScore = 2;
-    opponentScore = 0;
   }
 
-  const delta = isWinner ? 28 : -14;
-  const newRating = Math.max(800, currentElo + delta);
-
+  const delta = 24;
   return {
     game,
     gameTitle,
-    winnerName: isWinner ? currentUserName : "Campus Competitor",
-    opponentName: isWinner ? "Campus Competitor" : currentUserName,
+    winnerName: currentUserName,
+    opponentName: "Sample Opponent",
     playerScore,
     opponentScore,
-    isWinner,
-    duration: "12:00",
+    isWinner: true,
+    duration: "Sample",
     characterOrTeam,
     statsDetail,
     skillsPerformed: skills,
-    confidence: 96.5,
+    confidence: 100,
     deltaRating: delta,
-    newRating,
-    verdictExplanation: `Analyzed match telemetry: ${statsDetail}. Verified victory for ${currentUserName}.`,
-    rawModelUsed: "Gemma 4 (Local Offline Heuristics)",
+    newRating: Math.max(800, currentElo + delta),
+    verdictExplanation: "Sample preview data only — upload a real screenshot or use Camera to run live AI analysis.",
+    rawModelUsed: "Sample Preview (Not Live AI)",
   };
 }
 
 /**
- * Ask Questions about the ONYX-DTU Platform (Gemma AI Assistant)
- * Enforces strict brevity: 1-2 concise sentences without fluff, drafts, or internal monologue.
+ * Ask Questions about the ONYX-DTU Platform (Live Gemini/Gemma Fallback Chain)
+ * Surfaces honest errors on real outages instead of inventing fake AI replies.
  */
 export async function askPlatformAssistant(
   question: string,
-  history: ChatMessage[] = []
-): Promise<string> {
+  history: ChatMessage[] = [],
+  orgIdOverride?: string
+): Promise<{ reply: string; modelUsed?: string; isError?: boolean }> {
   const trimmed = question.trim();
-  if (!trimmed) return "Please ask a question about tournaments, rules, or the platform!";
-
-  // 1. Pure Greeting Filter (Only when query is SOLELY a greeting without a question)
-  const pureGreetingRegex = /^(?:hey|hello|hi|hiya|yo|sup|greetings|good\s+(?:morning|afternoon|evening))\s*(?:gemma|onyx|bot|assistant)?[\s!.,?]*$/i;
-  if (pureGreetingRegex.test(trimmed)) {
-    return "Hello! I am your ONYX DTU AI Assistant. How can I help you today with tournaments, match verification, rules, or Elo ratings?";
+  if (!trimmed) {
+    return {
+      reply: "Please ask a question about tournaments, teams, rules, or any feature on ONYX.",
+      isError: false,
+    };
   }
-
-  // 2. Prepare multi-turn conversation messages
-  const conversationTurns = history
-    .slice(-4)
-    .filter((h) => h.content && h.content.trim().length > 0)
-    .map((h) => ({
-      role: h.role === "user" ? "user" : "model",
-      parts: [{ text: cleanAssistantResponse(h.content) }],
-    }));
-
-  conversationTurns.push({
-    role: "user",
-    parts: [{ text: trimmed }],
-  });
 
   const orgId =
-    typeof window !== "undefined"
+    orgIdOverride?.trim() ||
+    (typeof window !== "undefined"
       ? localStorage.getItem("onyx_selected_org_id")?.trim() || ""
-      : "";
-  if (orgId) {
-    try {
-      const endpoint = `${API_URL}/api/organisations/${orgId}/analyzer/analyze`;
+      : "");
 
-      const response = await fetch(endpoint, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify({
-          prompt: `${ONYX_SYSTEM_INSTRUCTION}\n\nUser Question: ${trimmed}`,
-        }),
-      });
+  if (!orgId) {
+    return {
+      reply: "No active organisation is selected yet. Please sign in and select an organisation to ask the live AI assistant.",
+      isError: true,
+    };
+  }
 
-      if (response.ok) {
-        const json = await response.json();
-        const rawReply = json.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (rawReply && rawReply.trim().length > 0) {
-          if (!isChecklistOrMetaOnly(rawReply)) {
-            const cleaned = cleanAssistantResponse(rawReply);
-            if (cleaned.length > 10 && !isChecklistOrMetaOnly(cleaned)) {
-              return cleaned;
-            }
-          }
-        }
-      }
-    } catch (err) {
-      console.warn("Server AI chat proxy failed, using resilient fallback:", err);
+  const formattedHistory = history
+    .filter((h) => h.id !== "welcome-1" && h.content && h.content.trim().length > 0)
+    .slice(-6)
+    .map((h) => ({
+      role: h.role === "model" ? ("model" as const) : ("user" as const),
+      text: cleanAssistantResponse(h.content),
+    }))
+    .filter((h) => h.text.length > 0);
+
+  const endpoint = `${API_URL}/api/organisations/${orgId}/analyzer/analyze`;
+  let response: Response;
+  try {
+    response = await fetch(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify({
+        prompt: trimmed,
+        history: formattedHistory,
+      }),
+    });
+  } catch {
+    return {
+      reply: "Could not reach the AI Assistant right now. Please check your connection and try again, or visit Help & Contact.",
+      isError: true,
+    };
+  }
+
+  const json = await response.json().catch(() => null);
+  if (!response.ok) {
+    const serverError =
+      json && typeof json.error === "string"
+        ? json.error
+        : `AI Assistant is temporarily unavailable (HTTP ${response.status}).`;
+    return {
+      reply: serverError,
+      isError: true,
+    };
+  }
+
+  const rawReply = json?.candidates?.[0]?.content?.parts?.[0]?.text;
+  if (typeof rawReply === "string" && rawReply.trim().length > 0 && !isChecklistOrMetaOnly(rawReply)) {
+    const cleaned = sanitizePolicyReply(cleanAssistantResponse(rawReply));
+    if (cleaned.length > 0 && !isChecklistOrMetaOnly(cleaned)) {
+      return {
+        reply: cleaned,
+        modelUsed: typeof json?.modelUsed === "string" ? json.modelUsed : undefined,
+        isError: false,
+      };
     }
   }
 
-  return generateOfflinePlatformAnswer(trimmed);
+  return {
+    reply: "The AI Assistant returned an empty response. Please rephrase your question and try again.",
+    isError: true,
+  };
 }
 
-function generateOfflinePlatformAnswer(q: string): string {
-  const query = q.toLowerCase();
-
-  // Strip casual greetings/slang prefixes so intent is crystal clear
-  const cleanQ = query
-    .replace(/^(?:hey|hello|hi|hiya|yo|sup|wassup|how are you|howdy|what's up)\b[^\w]*(?:babygurl|babygirl|bro|dude|buddy|gemma|friend|sir|maam)?[\s,!?]*/i, "")
-    .replace(/^actually\s+(?:i\s+)?(?:wanna|want to|would like to)\s+(?:know|understand|ask)\s+(?:like\s+)?/i, "")
-    .trim();
-
-  // Check for Elo / Rating inquiries
-  const isElo = cleanQ.includes("elo") || cleanQ.includes("rating") || cleanQ.includes("calculate") || cleanQ.includes("formula") || cleanQ.includes("points") || query.includes("elo") || query.includes("rating");
-  const isFC = cleanQ.includes("fc") || cleanQ.includes("fifa") || cleanQ.includes("football") || query.includes("fc") || query.includes("fifa");
-  const isVal = cleanQ.includes("valorant") || cleanQ.includes("val") || query.includes("valorant");
-  const isTekken = cleanQ.includes("tekken") || query.includes("tekken");
-
-  if (isElo) {
-    if (isFC) {
-      return "In EA SPORTS FC 26 tournaments, Elo is calculated using a modified Elo engine (K=32 factor). Victories award between +15 and +35 Elo based on your opponent's rating, goal difference, clean sheets, and possession margin. Defeats deduct 10 to 25 Elo proportionally. Once you upload your match endscreen in the AI Match Analyzer, Gemma verifies the scoreline and updates your official ranking on the Campus Leaderboard.";
-    }
-    if (isVal) {
-      return "In Valorant tournaments, Elo uses a modified Elo algorithm (K=32 factor). Victories award +15 to +35 Elo based on opponent rating, round differential (e.g. 13-4 vs 13-11), K/D ratio, and combat score; losses deduct Elo proportionally.";
-    }
-    if (isTekken) {
-      return "In Tekken 7 & 8 tournaments, Elo uses a K=32 rating system. Match wins grant +15 to +35 Elo based on round differential (e.g. 3-0 clean sweep vs 3-2 close bout) and opponent Elo rating.";
-    }
-    return "ONYX DTU uses a modified Elo rating algorithm (K=32 factor). Victories award between +15 and +35 Elo depending on your opponent's rating and match performance (score margin, K/D ratio, MVP awards). Defeats deduct Elo proportionally, and verified match results immediately update the Campus Leaderboard.";
-  }
-
-  // Check for Leadership / Owner
-  if (query.includes("who") && (query.includes("president") || query.includes("organizer") || query.includes("lead") || query.includes("owner") || query.includes("head"))) {
-    return "The President & Lead Organizer of ONYX-DTU is **Gulshan Sagar** (+91 93196 97392 / onyxplatforms.gg@gmail.com).";
-  }
-
-  // Check for Email / Contact
-  if (query.includes("email") || query.includes("contact") || query.includes("support") || query.includes("phone")) {
-    return "Official support email is **onyxplatforms.gg@gmail.com**, or reach President & Lead Organizer Gulshan Sagar directly at **+91 93196 97392**.";
-  }
-
-  // Check for Venue / Location
-  if (query.includes("venue") || query.includes("where") || query.includes("location") || query.includes("lab") || query.includes("arena")) {
-    return "Campus LAN matches take place at **Academic Block 4, Ground Floor Esports Lab & Station Arena**, DTU, Delhi 110042.";
-  }
-
-  // Check for Score Uploading / Screenshots
-  if (query.includes("score") || query.includes("upload") || query.includes("screenshot") || query.includes("how to upload")) {
-    return "Upload your endgame screenshot in the **AI Match Analyzer** tab. Gemma extracts stats, verifies the victor, and calculates your new Elo rating.";
-  }
-
-  // Check for Disputes / Wrong Winner
-  if (query.includes("dispute") || query.includes("wrong") || query.includes("incorrect") || query.includes("winner")) {
-    return "Click **'Report Incorrect Winner / Stats Dispute'** in the Analyzer. Verified Tournament Administrators or the Owner will review and adjust the official standings.";
-  }
-
-  // Check for Supported Games
-  if (query.includes("game") || query.includes("games") || query.includes("which game") || query.includes("titles")) {
-    return "Supported titles: **EA Sports FC 26, Tekken 7/8, Valorant, Counter-Strike 2, BGMI, Rainbow Six Siege, F1 25, and Mortal Kombat 1**.";
-  }
-
-  // Check for Community Links
-  if (query.includes("whatsapp") || query.includes("community") || query.includes("instagram")) {
-    return "Join the 500+ competitor DTU WhatsApp Community via the Contact modal, or follow **@onyx_dtu** on Instagram for highlights and brackets.";
-  }
-
-  // Pure Greeting fallback
-  const generalGreetingRegex = /^(?:hey|hello|hi|hiya|yo|sup|greetings|good\s+(?:morning|afternoon|evening))\b/i;
-  if (generalGreetingRegex.test(query)) {
-    return "Hello! I am your ONYX DTU AI Assistant. How can I help you with tournaments, matches, rules, or Elo ratings today?";
-  }
-
-  return "I can help you with tournament rules, match verification, campus arena details, and Elo ratings across all games on ONYX DTU. What would you like to know?";
-}
-
-// ──────────────── Local Storage Dispute Records ────────────────────────
+// ──────────────── Local Storage Dispute Notes ──────────────────────────
+// NOTE: Disputes stored locally NEVER mutate official Postgres leaderboard Elo.
+// Official standings are computed strictly from verified matches in Postgres.
 
 const DISPUTES_KEY = "onyx_analyzer_disputes";
-const LEADERBOARD_CUSTOM_KEY = "onyx_leaderboard_custom_entries";
 
 export function getDisputes(): DisputedMatchRecord[] {
   try {
@@ -676,72 +684,22 @@ export function resolveDisputeAsAdmin(
     target.resolvedTimestamp = new Date().toISOString();
 
     const isPlayerWin = trueWinner.toLowerCase() === target.playerUsername.toLowerCase();
-    const delta = isPlayerWin ? 28 : -14;
+    const baseElo = target.initialData.newRating - target.initialData.deltaRating;
+    const delta = isPlayerWin ? 24 : -16;
     target.initialData.winnerName = trueWinner;
     target.initialData.isWinner = isPlayerWin;
     target.initialData.playerScore = playerScore;
     target.initialData.opponentScore = opponentScore;
     target.initialData.deltaRating = delta;
-    target.initialData.newRating = Math.max(800, target.initialData.newRating + delta);
+    target.initialData.newRating = Math.max(800, baseElo + delta);
 
     localStorage.setItem(DISPUTES_KEY, JSON.stringify(existing));
     window.dispatchEvent(new CustomEvent("onyx_disputes_updated", { detail: existing }));
-
-    applyCustomRatingToLeaderboard(
-      target.playerUsername,
-      target.initialData.game,
-      target.initialData.newRating,
-      delta,
-      isPlayerWin
-    );
 
     return target;
   } catch (err) {
     console.error("Failed to resolve dispute", err);
     return null;
-  }
-}
-
-export function applyCustomRatingToLeaderboard(
-  username: string,
-  game: string,
-  newRating: number,
-  _deltaRating: number,
-  isWinner: boolean,
-  avatarUrl?: string | null
-): void {
-  try {
-    const raw = localStorage.getItem(LEADERBOARD_CUSTOM_KEY);
-    const entries: Record<string, any> = raw ? JSON.parse(raw) : {};
-
-    const key = `${username}_${game}`;
-    const currentAvatar = (typeof window !== "undefined" && localStorage.getItem("onyx_current_avatar")) || null;
-    const prev = entries[key] || {
-      displayName: username,
-      avatarUrl: avatarUrl || currentAvatar,
-      rating: 1200,
-      matchesPlayed: 0,
-      wins: 0,
-      losses: 0,
-      game,
-    };
-
-    entries[key] = {
-      ...prev,
-      displayName: username,
-      avatarUrl: avatarUrl || prev.avatarUrl || currentAvatar,
-      rating: newRating,
-      matchesPlayed: prev.matchesPlayed + 1,
-      wins: isWinner ? prev.wins + 1 : prev.wins,
-      losses: isWinner ? prev.losses : prev.losses + 1,
-      game,
-      lastUpdated: new Date().toISOString(),
-    };
-
-    localStorage.setItem(LEADERBOARD_CUSTOM_KEY, JSON.stringify(entries));
-    window.dispatchEvent(new CustomEvent("onyx_leaderboard_updated", { detail: entries }));
-  } catch (err) {
-    console.error("Failed to update custom leaderboard entry", err);
   }
 }
 
@@ -763,7 +721,7 @@ export function generateShoutcasterCommentary(
   switch (game) {
     case "fc26":
       return isWinner
-        ? `What an absolute barnburner at the DTU Academic Block 4 Arena! ${result.winnerName} takes down ${result.opponentName} with a resounding ${score} victory! Executing ${skills}, they dominated the pitch and claim +${result.deltaRating} Elo on the campus leaderboard!`
+        ? `What an absolute barnburner at the ONYX DTU Arena! ${result.winnerName} takes down ${result.opponentName} with a resounding ${score} victory! Executing ${skills}, they dominated the pitch and claim +${result.deltaRating} Elo on the campus leaderboard!`
         : `Fierce battle on the pitch! In a closely fought Champions Cup clash, ${result.winnerName} edged out the victory ${score}. ${result.opponentName} displayed incredible heart with ${skills}, but time ran out on the comeback!`;
     case "valorant":
       return isWinner
@@ -773,7 +731,7 @@ export function generateShoutcasterCommentary(
       return `WINNER WINNER CHICKEN DINNER! ${result.winnerName} wipes out the final zone with total combat authority! Displaying ${skills}, they claim the #1 Champion circle and +${result.deltaRating} Elo on campus!`;
     case "cs2":
       return isWinner
-        ? `CLUTCH PLAY AT BLOCK 4! ${result.winnerName} defuses the threat and secures a commanding ${score} victory against ${result.opponentName}! Delivering ${skills}, they soar up the DTU Premier Stage!`
+        ? `CLUTCH PLAY AT THE ARENA! ${result.winnerName} defuses the threat and secures a commanding ${score} victory against ${result.opponentName}! Delivering ${skills}, they soar up the DTU Premier Stage!`
         : `Intense rounds on the server! ${result.winnerName} takes down ${result.opponentName} ${score}. Outstanding tactical effort with ${skills}!`;
     case "tekken7":
       return `K.O.! An absolute fighting masterclass! ${result.winnerName} unleashes devastating punishment to take the Iron Fist set ${score} against ${result.opponentName}! Powered by ${skills}!`;

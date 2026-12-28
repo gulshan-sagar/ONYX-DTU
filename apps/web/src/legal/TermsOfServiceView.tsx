@@ -3,7 +3,7 @@ import {
   ShieldCheck,
   Scale,
   Users,
-  Radio,
+  UserCheck,
   Trophy,
   AlertTriangle,
   Gamepad2,
@@ -12,7 +12,7 @@ import {
   FileText,
   CheckCircle2,
   Mail,
-  Phone,
+  MessageCircle,
 } from "lucide-react";
 
 interface TermsOfServiceViewProps {
@@ -26,439 +26,330 @@ export function TermsOfServiceView({
 }: TermsOfServiceViewProps) {
   const sections = [
     { id: "acceptance", title: "1. Acceptance & Eligibility", icon: Scale },
-    { id: "accounts", title: "2. Player Accounts & Credentials", icon: Users },
-    { id: "discord-auth", title: "3. Discord Authentication & Bot Services", icon: Radio },
-    { id: "registrations", title: "4. Tournament Registrations & Rosters", icon: Trophy },
-    { id: "fair-play", title: "5. Fair Play, Anti-Cheat & Conduct", icon: ShieldCheck },
-    { id: "lan-stations", title: "6. LAN Arena & Gaming Stations", icon: Gamepad2 },
-    { id: "disputes", title: "7. Referee Authority & Disputes", icon: AlertTriangle },
-    { id: "account-deletion", title: "8. Account Deletion & Termination", icon: Trash2 },
-    { id: "intellectual-property", title: "9. IP & Game Trademarks", icon: FileText },
-    { id: "liability", title: "10. Disclaimers & Limitation of Liability", icon: HelpCircle },
-    { id: "governing-law", title: "11. Governing Law & Directorate Contacts", icon: Mail },
+    { id: "accounts", title: "2. Player Accounts", icon: Users },
+    { id: "connected-signin", title: "3. Connected Sign-In", icon: UserCheck },
+    { id: "registrations", title: "4. Tournaments & Rosters", icon: Trophy },
+    { id: "fair-play", title: "5. Fair Play & Conduct", icon: ShieldCheck },
+    { id: "arena-equipment", title: "6. Campus Arena & Equipment", icon: Gamepad2 },
+    { id: "disputes", title: "7. Match Verification & Disputes", icon: AlertTriangle },
+    { id: "account-deletion", title: "8. Account Deletion", icon: Trash2 },
+    { id: "intellectual-property", title: "9. Intellectual Property", icon: FileText },
+    { id: "liability", title: "10. Disclaimers & Liability", icon: HelpCircle },
+    { id: "governing-law", title: "11. Governing Law & Contact", icon: Mail },
   ];
 
   const handleNavigate = (target: "terms" | "privacy" | "app") => {
     if (target === "privacy") {
       if (onNavigateToPrivacy) onNavigateToPrivacy();
-      else {
-        window.location.hash = "#privacy-policy";
-      }
+      else window.location.hash = "#privacy-policy";
     } else if (target === "app") {
       if (onNavigateToApp) onNavigateToApp();
-      else {
-        window.location.hash = "#overview";
-      }
+      else window.location.hash = "#overview";
     }
   };
 
   return (
     <LegalLayout
       currentPage="terms"
-      title="Terms of Service & Tournament Agreement"
-      subtitle="These Terms of Service govern your access to and use of the ONYX DTU Esports Operations Platform, Discord authentication, campus LAN facilities, and competitive tournament registrations."
-      lastUpdated="November 2026"
-      version="2.4.0"
+      title="Terms of Service"
+      subtitle="The rules and conditions for using the ONYX DTU platform, participating in tournaments, and accessing campus gaming events."
+      lastUpdated="December 2026"
       onNavigate={handleNavigate}
       sections={sections}
     >
-      <div className="space-y-12 leading-relaxed text-sm text-[var(--onyx-text-secondary)]">
-        {/* Intro Highlight Box */}
-        <div className="p-5 rounded-2xl border border-[#FF263F]/30 bg-[#FF263F]/5 backdrop-blur-sm">
+      <div className="space-y-9 sm:space-y-10 leading-relaxed text-sm text-[var(--onyx-text-secondary)]">
+        {/* Intro Callout */}
+        <div className="onyx-legal-callout-accent p-4 sm:p-5">
           <div className="flex items-start gap-3">
-            <ShieldCheck className="w-5 h-5 text-[#FF263F] shrink-0 mt-0.5" />
+            <ShieldCheck className="w-5 h-5 text-[var(--onyx-accent)] shrink-0 mt-0.5" />
             <div className="space-y-1">
-              <h4 className="text-sm font-bold text-[var(--onyx-text-primary)] uppercase tracking-wider font-mono">
-                Official DTU Esports Directorate Charter
+              <h4 className="text-xs font-bold text-[var(--onyx-text-primary)] uppercase tracking-wider">
+                Agreement to Terms
               </h4>
-              <p className="text-xs text-[var(--onyx-text-secondary)] leading-relaxed">
-                By creating an account, authenticating via Discord OAuth2, entering tournament brackets, or booking gaming stations at Delhi Technological University (DTU), you enter into a legally binding agreement with the ONYX Esports Directorate. If you do not agree to these terms, do not access or use the platform.
+              <p className="text-xs sm:text-[13px] text-[var(--onyx-text-secondary)] leading-relaxed">
+                By creating an account, registering for events, or using the ONYX DTU platform, you agree to follow these Terms of Service. If you do not agree, please do not use the platform.
               </p>
             </div>
           </div>
         </div>
 
         {/* Section 1 */}
-        <section id="acceptance" className="space-y-4 pt-2">
-          <div className="flex items-center gap-2 text-xs font-mono font-bold uppercase text-[#FF263F] tracking-widest">
-            <span>SECTION 01</span>
-          </div>
-          <h2 className="text-2xl font-black text-[var(--onyx-text-primary)] tracking-tight">
-            1. Acceptance of Terms & Eligibility
+        <section id="acceptance" className="onyx-legal-section space-y-3">
+          <span className="text-[11px] font-bold uppercase tracking-widest text-[var(--onyx-accent)]">
+            Section 01
+          </span>
+          <h2 className="text-xl sm:text-2xl font-black text-[var(--onyx-text-primary)] tracking-tight">
+            1. Acceptance &amp; Eligibility
           </h2>
-          <p>
-            The ONYX Platform (referred to as <strong>"ONYX"</strong>, <strong>"we"</strong>, <strong>"us"</strong>, or the <strong>"Platform"</strong>) is the official collegiate esports operations and tournament management suite developed for and operated by the <strong>Esports Directorate of Delhi Technological University (DTU)</strong>, Shahbad Daulatpur, Bawana Road, Delhi, India.
+          <p className="text-xs sm:text-sm">
+            The ONYX platform (<strong>&ldquo;ONYX&rdquo;</strong>, <strong>&ldquo;we&rdquo;</strong>, or <strong>&ldquo;us&rdquo;</strong>) is operated for esports events and community competitions associated with <strong>Delhi Technological University (DTU)</strong>, New Delhi, India.
           </p>
-          <div className="space-y-2">
-            <h3 className="text-base font-bold text-[var(--onyx-text-primary)]">1.1 Eligibility Criteria</h3>
-            <ul className="list-disc pl-5 space-y-1.5 text-xs text-[var(--onyx-text-secondary)]">
-              <li>
-                <strong>Minimum Age:</strong> You must be at least 13 years old (or the legal age of digital consent in your jurisdiction) to register an account or link Discord authentication.
-              </li>
-              <li>
-                <strong>Campus & Collegiate Standing:</strong> Participation in DTU-exclusive events requires verified collegiate status (valid DTU student roll number or institutional email). Open invitational brackets may accept guest collegiate competitors subject to specific tournament bylaws.
-              </li>
-              <li>
-                <strong>Sanction Status:</strong> Any individual currently banned or under disciplinary suspension by DTU Administration, the ONYX Directorate, publisher anti-cheat systems (e.g. Riot Vanguard, Valve VAC), or professional esports governing bodies is strictly disqualified from competing.
-              </li>
-            </ul>
-          </div>
+          <ul className="list-disc pl-5 space-y-1.5 text-xs sm:text-[13px]">
+            <li>
+              <strong className="text-[var(--onyx-text-primary)]">Minimum Age:</strong> You must be at least 13 years old (or the legal age of digital consent in your location) to create an account.
+            </li>
+            <li>
+              <strong className="text-[var(--onyx-text-primary)]">Event Eligibility:</strong> Campus-exclusive tournaments require valid student eligibility as specified in the event rules. Open events may welcome guest participants subject to published guidelines.
+            </li>
+            <li>
+              <strong className="text-[var(--onyx-text-primary)]">Good Standing:</strong> Players currently suspended or banned by event organizers, DTU authorities, or game publishers for cheating or misconduct are not eligible to compete.
+            </li>
+          </ul>
         </section>
 
         {/* Section 2 */}
-        <section id="accounts" className="space-y-4 pt-2 border-t border-[var(--onyx-border)]">
-          <div className="flex items-center gap-2 text-xs font-mono font-bold uppercase text-[#FF263F] tracking-widest">
-            <span>SECTION 02</span>
-          </div>
-          <h2 className="text-2xl font-black text-[var(--onyx-text-primary)] tracking-tight">
-            2. Player Accounts, Identities & Credentials
+        <section id="accounts" className="onyx-legal-section space-y-3 pt-6 border-t border-[var(--onyx-border)]">
+          <span className="text-[11px] font-bold uppercase tracking-widest text-[var(--onyx-accent)]">
+            Section 02
+          </span>
+          <h2 className="text-xl sm:text-2xl font-black text-[var(--onyx-text-primary)] tracking-tight">
+            2. Player Accounts
           </h2>
-          <p>
-            To register for tournaments, book LAN gaming stations, track Elo, and access competitive stats, you must maintain an active ONYX player account.
+          <p className="text-xs sm:text-sm">
+            An ONYX account is required to join events, manage teams, track match history, and participate in rankings.
           </p>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 my-4">
-            <div className="p-4 rounded-xl border border-[var(--onyx-border)] bg-[var(--onyx-glass-surface)] space-y-2">
-              <div className="text-xs font-bold text-[var(--onyx-text-primary)] uppercase font-mono flex items-center gap-1.5">
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
-                <span>Single Account Rule</span>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-1">
+            <div className="onyx-legal-well p-4 space-y-1.5">
+              <div className="text-xs font-bold text-[var(--onyx-text-primary)] flex items-center gap-1.5">
+                <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
+                <span>One Account Per Player</span>
               </div>
-              <p className="text-xs text-[var(--onyx-text-muted)] leading-relaxed">
-                Each competitor is strictly permitted <strong>one</strong> ONYX account. Registering duplicate or "smurf" accounts to bypass brackets or elo brackets results in immediate disqualification and a 1-year collegiate ban.
+              <p className="text-xs text-[var(--onyx-text-secondary)] leading-relaxed">
+                Each participant may hold only one account. Duplicate or &ldquo;smurf&rdquo; accounts used to bypass brackets or rankings may be removed and banned from events.
               </p>
             </div>
-
-            <div className="p-4 rounded-xl border border-[var(--onyx-border)] bg-[var(--onyx-glass-surface)] space-y-2">
-              <div className="text-xs font-bold text-[var(--onyx-text-primary)] uppercase font-mono flex items-center gap-1.5">
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
-                <span>Gamer Tags & Handles</span>
+            <div className="onyx-legal-well p-4 space-y-1.5">
+              <div className="text-xs font-bold text-[var(--onyx-text-primary)] flex items-center gap-1.5">
+                <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
+                <span>Respectful Identities</span>
               </div>
-              <p className="text-xs text-[var(--onyx-text-muted)] leading-relaxed">
-                Your display name and linked gaming handles (Riot ID, Steam ID, Discord Tag, PSN ID, Xbox Gamertag) must remain respectful, non-offensive, and free of hate speech, vulgarity, or impersonation.
+              <p className="text-xs text-[var(--onyx-text-secondary)] leading-relaxed">
+                Display names, usernames, profile images, and linked game tags must be respectful and free from offensive content, hate speech, or impersonation.
               </p>
             </div>
           </div>
-          <p className="text-xs">
-            You are exclusively responsible for safeguarding your login credentials (passwords, email access, session cookies). You agree to immediately notify the Directorate of any suspected unauthorized access via <code className="px-1.5 py-0.5 rounded bg-[var(--onyx-bg-elevated)] border border-[var(--onyx-border-subtle)] text-[var(--onyx-text-primary)] font-mono">onyxplatforms.gg@gmail.com</code>.
+          <p className="text-xs sm:text-[13px]">
+            You are responsible for keeping your sign-in credentials secure and for activity under your account. Notify us promptly at{" "}
+            <a href="mailto:onyxplatforms.gg@gmail.com" className="text-[var(--onyx-accent)] hover:underline font-medium">
+              onyxplatforms.gg@gmail.com
+            </a>{" "}
+            if you suspect unauthorized access.
           </p>
         </section>
 
         {/* Section 3 */}
-        <section id="discord-auth" className="space-y-4 pt-2 border-t border-[var(--onyx-border)]">
-          <div className="flex items-center gap-2 text-xs font-mono font-bold uppercase text-[#5865F2] tracking-widest">
-            <span>SECTION 03 · DISCORD OAUTH2 & BOT POLICIES</span>
-          </div>
-          <h2 className="text-2xl font-black text-[var(--onyx-text-primary)] tracking-tight flex items-center gap-3">
-            <span>3. Discord Authentication & Automation Services</span>
-            <span className="text-xs px-2.5 py-0.5 rounded-full bg-[#5865F2]/20 border border-[#5865F2]/40 text-[#5865F2] font-mono font-bold uppercase">
-              Discord Verified
-            </span>
+        <section id="connected-signin" className="onyx-legal-section space-y-3 pt-6 border-t border-[var(--onyx-border)]">
+          <span className="text-[11px] font-bold uppercase tracking-widest text-[var(--onyx-accent)]">
+            Section 03
+          </span>
+          <h2 className="text-xl sm:text-2xl font-black text-[var(--onyx-text-primary)] tracking-tight">
+            3. Connected Sign-In Accounts
           </h2>
-          <p>
-            ONYX integrates with Discord APIs via official OAuth2 protocols and webhook event dispatchers to provide single-sign-on (SSO), verify gaming identities, and dispatch automated tournament announcements.
+          <p className="text-xs sm:text-sm">
+            If you choose to sign in using a third-party provider such as <strong>Google</strong> or <strong>Discord</strong>, we only request basic account details (such as your name or username, profile picture, and verified email address) to create and verify your player profile.
           </p>
-
-          <div className="p-5 rounded-xl border border-[#5865F2]/30 bg-[#5865F2]/10 space-y-3">
-            <h3 className="text-sm font-bold text-[var(--onyx-text-primary)] flex items-center gap-2">
-              <Radio className="w-4 h-4 text-[#5865F2]" />
-              <span>OAuth2 Scopes Requested & Permitted Use</span>
-            </h3>
-            <p className="text-xs text-[var(--onyx-text-secondary)]">
-              When authenticating with Discord, ONYX requests only the minimum necessary OAuth2 scopes:
-            </p>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-              <div className="p-3 rounded-lg bg-[var(--onyx-bg-surface)] border border-[var(--onyx-border)] space-y-1">
-                <span className="font-mono font-bold text-[#5865F2]">1. identify</span>
-                <p className="text-[11px] text-[var(--onyx-text-muted)]">
-                  Accesses your unique Discord Snowflake ID, Discord username, display nickname, and avatar hash to build your competitive player card and verify you on campus voice/text channels.
-                </p>
-              </div>
-              <div className="p-3 rounded-lg bg-[var(--onyx-bg-surface)] border border-[var(--onyx-border)] space-y-1">
-                <span className="font-mono font-bold text-[#5865F2]">2. email</span>
-                <p className="text-[11px] text-[var(--onyx-text-muted)]">
-                  Accesses your Discord-verified email address solely to match existing accounts, prevent duplicate registrations, and send critical tournament match schedules.
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            <h3 className="text-base font-bold text-[var(--onyx-text-primary)]">3.2 What ONYX Never Accesses</h3>
-            <ul className="list-disc pl-5 space-y-1.5 text-xs text-[var(--onyx-text-secondary)]">
-              <li>We <strong>NEVER</strong> request or store your Discord account password.</li>
-              <li>We <strong>NEVER</strong> access your private direct messages (DMs), group messages, or voice audio streams.</li>
-              <li>We <strong>NEVER</strong> modify your Discord profile, join unauthorized guilds on your behalf, or charge payment methods linked to Discord Nitro.</li>
-              <li>OAuth2 access tokens and refresh tokens are securely encrypted in our database using industry-grade cryptography (<code className="px-1 py-0.5 rounded bg-[var(--onyx-bg-elevated)] border border-[var(--onyx-border-subtle)] text-[var(--onyx-text-primary)] font-mono">encryptOAuthTokens: true</code>).</li>
-            </ul>
-          </div>
-
-          <div className="space-y-2">
-            <h3 className="text-base font-bold text-[var(--onyx-text-primary)]">3.3 Discord Webhooks & Bot Match Alerts</h3>
-            <p className="text-xs">
-              Tournament organizers configure Discord Webhooks to automatically push match lobby codes, bracket seedings, check-in alerts, and podium results into dedicated campus Discord servers. You agree not to abuse, spam, reverse-engineer, or tamper with ONYX webhook payloads.
-            </p>
-          </div>
-
-          <div className="space-y-2">
-            <h3 className="text-base font-bold text-[var(--onyx-text-primary)]">3.4 Revoking Discord Authorization</h3>
-            <p className="text-xs">
-              You retain total control over your Discord connection. You may revoke ONYX's access at any moment through your Discord client: navigate to <strong>User Settings → Authorized Apps → ONYX DTU → Deauthorize</strong>.
-            </p>
-          </div>
+          <ul className="list-disc pl-5 space-y-1.5 text-xs sm:text-[13px]">
+            <li>We never ask for your third-party password and never read your private messages, contacts, or unrelated account content.</li>
+            <li>You can revoke ONYX&apos;s access at any time directly from your Google or Discord account settings.</li>
+          </ul>
         </section>
 
         {/* Section 4 */}
-        <section id="registrations" className="space-y-4 pt-2 border-t border-[var(--onyx-border)]">
-          <div className="flex items-center gap-2 text-xs font-mono font-bold uppercase text-[#FF263F] tracking-widest">
-            <span>SECTION 04</span>
-          </div>
-          <h2 className="text-2xl font-black text-[var(--onyx-text-primary)] tracking-tight">
-            4. Tournament Registrations, Rosters & Check-ins
+        <section id="registrations" className="onyx-legal-section space-y-3 pt-6 border-t border-[var(--onyx-border)]">
+          <span className="text-[11px] font-bold uppercase tracking-widest text-[var(--onyx-accent)]">
+            Section 04
+          </span>
+          <h2 className="text-xl sm:text-2xl font-black text-[var(--onyx-text-primary)] tracking-tight">
+            4. Tournament Registrations &amp; Rosters
           </h2>
-          <p>
-            ONYX provides automated bracket generation (Single Elimination, Double Elimination, Swiss System, Round Robin) for official collegiate titles including Valorant, Counter-Strike 2, BGMI, EA Sports FC / FIFA, Rocket League, and fighting games.
-          </p>
-          <div className="space-y-3 text-xs">
-            <div className="p-3.5 rounded-xl border border-[var(--onyx-border)] bg-[var(--onyx-glass-surface)] space-y-1">
-              <span className="font-bold text-[var(--onyx-text-primary)]">4.1 Team Captain Responsibilities:</span>
-              <p className="text-[var(--onyx-text-muted)]">
-                The designated team captain is legally responsible for verifying that every team member satisfies eligibility rules, linking accurate in-game IDs, and submitting roster changes prior to the <strong>Roster Lock Deadline</strong>.
+          <div className="space-y-3 text-xs sm:text-[13px]">
+            <div className="onyx-legal-well p-4 space-y-1">
+              <strong className="text-[var(--onyx-text-primary)]">4.1 Team Captains</strong>
+              <p className="text-[var(--onyx-text-secondary)]">
+                Team captains are responsible for ensuring all roster members meet event eligibility rules and confirming lineups before registration closes or the event begins.
               </p>
             </div>
-            <div className="p-3.5 rounded-xl border border-[var(--onyx-border)] bg-[var(--onyx-glass-surface)] space-y-1">
-              <span className="font-bold text-[var(--onyx-text-primary)]">4.2 Check-in Deadlines & No-Shows:</span>
-              <p className="text-[var(--onyx-text-muted)]">
-                Teams and solo free agents must complete digital check-in on the ONYX platform 15 to 45 minutes prior to scheduled match time (per event guidelines). Failure to check in by the countdown deadline results in an automatic match forfeit (loss) and potential bracket restructuring.
+            <div className="onyx-legal-well p-4 space-y-1">
+              <strong className="text-[var(--onyx-text-primary)]">4.2 Check-In &amp; Punctuality</strong>
+              <p className="text-[var(--onyx-text-secondary)]">
+                Participants and teams must complete check-in and join matches within the deadlines announced for each event. Late arrivals or no-shows may result in a forfeit.
               </p>
             </div>
-            <div className="p-3.5 rounded-xl border border-[var(--onyx-border)] bg-[var(--onyx-glass-surface)] space-y-1">
-              <span className="font-bold text-[var(--onyx-text-primary)]">4.3 Substitute Players (Ringers):</span>
-              <p className="text-[var(--onyx-text-muted)]">
-                Substitutes must be pre-registered on the official team roster before tournament bracket generation. Utilizing unregistered "ringers" or external players during a live match results in instantaneous team disqualification and forfeit of all podium rewards.
+            <div className="onyx-legal-well p-4 space-y-1">
+              <strong className="text-[var(--onyx-text-primary)]">4.3 Substitutes</strong>
+              <p className="text-[var(--onyx-text-secondary)]">
+                Only pre-registered team members may compete. Using unregistered substitutes (&ldquo;ringers&rdquo;) during a match may lead to immediate disqualification and forfeiture of rewards.
               </p>
             </div>
           </div>
         </section>
 
         {/* Section 5 */}
-        <section id="fair-play" className="space-y-4 pt-2 border-t border-[var(--onyx-border)]">
-          <div className="flex items-center gap-2 text-xs font-mono font-bold uppercase text-[#FF263F] tracking-widest">
-            <span>SECTION 05</span>
-          </div>
-          <h2 className="text-2xl font-black text-[var(--onyx-text-primary)] tracking-tight">
-            5. Competitive Integrity, Fair Play & Anti-Cheat
+        <section id="fair-play" className="onyx-legal-section space-y-3 pt-6 border-t border-[var(--onyx-border)]">
+          <span className="text-[11px] font-bold uppercase tracking-widest text-[var(--onyx-accent)]">
+            Section 05
+          </span>
+          <h2 className="text-xl sm:text-2xl font-black text-[var(--onyx-text-primary)] tracking-tight">
+            5. Fair Play &amp; Code of Conduct
           </h2>
-          <p>
-            The ONYX Directorate maintains a zero-tolerance policy regarding conduct that impairs the integrity or spirit of competition.
+          <p className="text-xs sm:text-sm">
+            We maintain a zero-tolerance stance against behavior that harms competitive fairness or participant safety.
           </p>
-          <div className="p-4 rounded-xl border border-rose-500/30 bg-rose-950/20 space-y-3">
-            <div className="flex items-center gap-2 text-xs font-bold text-rose-400 uppercase font-mono">
-              <AlertTriangle className="w-4 h-4 text-rose-500" />
-              <span>Strictly Prohibited Infractions</span>
+          <div className="onyx-legal-callout-danger p-4 sm:p-5 space-y-2.5">
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-rose-600 dark:text-rose-400" style={{ color: "var(--onyx-error, #e11d48)" }}>
+              <AlertTriangle className="w-4 h-4 shrink-0" />
+              <span>Prohibited Conduct</span>
             </div>
-            <ul className="list-disc pl-5 space-y-1.5 text-xs text-[var(--onyx-text-secondary)]">
-              <li><strong>Cheat Software & Hardware:</strong> Use of aimbots, wallhacks, triggerbots, ESP, recoil scripts, unauthorized macros, or third-party memory hooks.</li>
-              <li><strong>Exploiting & Glitching:</strong> Intentionally reproducing game bugs, map glitches, or unintended physics to gain an illicit competitive advantage.</li>
-              <li><strong>Smurfing & Account Sharing:</strong> Playing under another student's account or allowing an unregistered higher-ranked player to compete on your behalf.</li>
-              <li><strong>Match Fixing & Bribery:</strong> Intentionally throwing matches, colluding with opposing teams to manipulate bracket seedings, or betting on tournament outcomes.</li>
-              <li><strong>Toxicity & Harassment:</strong> Hate speech, racial/gender/caste slurs, personal threats, doxxing, or unsportsmanlike conduct in chat, Discord, or LAN stages.</li>
-              <li><strong>Stream Sniping & Ghosting:</strong> Watching official broadcast streams or receiving outside information regarding opponent positions during active rounds.</li>
+            <ul className="list-disc pl-5 space-y-1.5 text-xs sm:text-[13px] text-[var(--onyx-text-secondary)]">
+              <li><strong className="text-[var(--onyx-text-primary)]">Cheating:</strong> Using unauthorized software, hacks, scripts, macros, or third-party tools that grant an unfair advantage.</li>
+              <li><strong className="text-[var(--onyx-text-primary)]">Exploits:</strong> Intentionally abusing game bugs or glitches during official matches.</li>
+              <li><strong className="text-[var(--onyx-text-primary)]">Account Sharing &amp; Smurfing:</strong> Playing under someone else&apos;s identity or allowing another player to compete for you.</li>
+              <li><strong className="text-[var(--onyx-text-primary)]">Match Fixing:</strong> Intentionally losing, colluding to alter standings, or wagering on event outcomes.</li>
+              <li><strong className="text-[var(--onyx-text-primary)]">Harassment:</strong> Abusive language, discrimination, threats, doxxing, or unsportsmanlike behavior online or in person.</li>
+              <li><strong className="text-[var(--onyx-text-primary)]">Stream Sniping:</strong> Watching live broadcasts or receiving outside help during an active match.</li>
             </ul>
           </div>
         </section>
 
         {/* Section 6 */}
-        <section id="lan-stations" className="space-y-4 pt-2 border-t border-[var(--onyx-border)]">
-          <div className="flex items-center gap-2 text-xs font-mono font-bold uppercase text-[#FF263F] tracking-widest">
-            <span>SECTION 06</span>
-          </div>
-          <h2 className="text-2xl font-black text-[var(--onyx-text-primary)] tracking-tight">
-            6. DTU Gaming Arena & LAN Station Guidelines
+        <section id="arena-equipment" className="onyx-legal-section space-y-3 pt-6 border-t border-[var(--onyx-border)]">
+          <span className="text-[11px] font-bold uppercase tracking-widest text-[var(--onyx-accent)]">
+            Section 06
+          </span>
+          <h2 className="text-xl sm:text-2xl font-black text-[var(--onyx-text-primary)] tracking-tight">
+            6. Campus Arena &amp; Equipment Guidelines
           </h2>
-          <p>
-            When utilizing on-campus gaming stations, esports labs, or LAN arena setups at Delhi Technological University:
-          </p>
-          <ul className="list-disc pl-5 space-y-1.5 text-xs text-[var(--onyx-text-secondary)]">
-            <li>
-              <strong>Hardware Respect:</strong> You must treat all DTU gaming rigs, high-refresh displays, mechanical keyboards, gaming mice, and audio gear with utmost care. Intentional physical damage ("rage quitting" or striking equipment) incurs immediate replacement liability and institutional disciplinary action.
-            </li>
-            <li>
-              <strong>Peripherals Policy:</strong> Players may connect personal mice, keyboards, and headsets only after inspection and approval by the station referee. Installing unverified USB drives or executables on arena rigs is strictly forbidden.
-            </li>
-            <li>
-              <strong>Booking Fairness:</strong> Gaming station reservations made via the ONYX Station Booking module are limited to official practice blocks and scheduled tournament matches. Unattended stations may be released after a 10-minute grace period.
-            </li>
+          <ul className="list-disc pl-5 space-y-1.5 text-xs sm:text-[13px]">
+            <li><strong className="text-[var(--onyx-text-primary)]">Care of Equipment:</strong> Treat all venue computers, displays, controllers, and accessories with care. Intentional damage may result in replacement liability and disciplinary action.</li>
+            <li><strong className="text-[var(--onyx-text-primary)]">Personal Peripherals:</strong> Personal gear may be used only with organizer approval. Installing unapproved files or software on venue equipment is prohibited.</li>
+            <li><strong className="text-[var(--onyx-text-primary)]">Fair Reservations:</strong> Reserved stations are for scheduled play and approved practice. Unattended reservations may be reassigned after a short grace period.</li>
           </ul>
         </section>
 
         {/* Section 7 */}
-        <section id="disputes" className="space-y-4 pt-2 border-t border-[var(--onyx-border)]">
-          <div className="flex items-center gap-2 text-xs font-mono font-bold uppercase text-[#FF263F] tracking-widest">
-            <span>SECTION 07</span>
-          </div>
-          <h2 className="text-2xl font-black text-[var(--onyx-text-primary)] tracking-tight">
-            7. Referee Authority, Match Verification & Disputes
+        <section id="disputes" className="onyx-legal-section space-y-3 pt-6 border-t border-[var(--onyx-border)]">
+          <span className="text-[11px] font-bold uppercase tracking-widest text-[var(--onyx-accent)]">
+            Section 07
+          </span>
+          <h2 className="text-xl sm:text-2xl font-black text-[var(--onyx-text-primary)] tracking-tight">
+            7. Match Verification &amp; Disputes
           </h2>
-          <p>
-            ONYX tournament referees and tournament directors oversee every official match.
-          </p>
-          <div className="space-y-2 text-xs">
-            <p>
-              <strong>7.1 AI Match Analyzer & Proof of Victory:</strong> Players must upload unmodified end-of-game victory screenshots or match result screens. The ONYX AI Match Analyzer processes screenshots to extract kill-death ratios, scores, and match duration. Submitting forged, cropped, or doctored screenshots results in forfeiture.
-            </p>
-            <p>
-              <strong>7.2 Dispute Time Limit:</strong> Match outcome disputes must be lodged within <strong>15 minutes</strong> of round conclusion by submitting a formal protest to the designated match referee or via the official ONYX Discord helpdesk channel.
-            </p>
-            <p>
-              <strong>7.3 Finality of Decisions:</strong> Rulings delivered by the Chief Tournament Referee or ONYX Lead Directorate (Gulshan Sagar) are definitive, final, and non-appealable once recorded into the tournament bracket database.
-            </p>
-          </div>
+          <ul className="list-disc pl-5 space-y-1.5 text-xs sm:text-[13px]">
+            <li><strong className="text-[var(--onyx-text-primary)]">Genuine Match Proof:</strong> When submitting screenshots or score evidence, uploads must be genuine and unedited. Submitting altered or fabricated results leads to disqualification.</li>
+            <li><strong className="text-[var(--onyx-text-primary)]">Dispute Window:</strong> Match disputes should be raised promptly — within <strong>15 minutes</strong> of the match ending — with an assigned match referee or event organizer.</li>
+            <li><strong className="text-[var(--onyx-text-primary)]">Final Decisions:</strong> Decisions made by the tournament referee or event leadership after reviewing evidence are final.</li>
+          </ul>
         </section>
 
         {/* Section 8 */}
-        <section id="account-deletion" className="space-y-4 pt-2 border-t border-[var(--onyx-border)]">
-          <div className="flex items-center gap-2 text-xs font-mono font-bold uppercase text-rose-400 tracking-widest">
-            <span>SECTION 08 · COMPLIANCE & ERASURE</span>
-          </div>
-          <h2 className="text-2xl font-black text-[var(--onyx-text-primary)] tracking-tight flex items-center gap-3">
-            <span>8. Account Deletion & Termination of Service</span>
-            <Trash2 className="w-5 h-5 text-rose-500" />
+        <section id="account-deletion" className="onyx-legal-section space-y-3 pt-6 border-t border-[var(--onyx-border)]">
+          <span className="text-[11px] font-bold uppercase tracking-widest text-[var(--onyx-accent)]">
+            Section 08
+          </span>
+          <h2 className="text-xl sm:text-2xl font-black text-[var(--onyx-text-primary)] tracking-tight">
+            8. Account Deletion &amp; Termination
           </h2>
-          <p>
-            We respect your digital autonomy and comply fully with the <strong>Digital Personal Data Protection Act 2023 (DPDP Act, India)</strong>, <strong>GDPR Right to Erasure</strong>, and <strong>Discord Developer Data Deletion Policies</strong>.
+          <p className="text-xs sm:text-sm">
+            You may stop using ONYX or request deletion of your account at any time. We may also suspend or terminate accounts that violate these Terms or disrupt events.
           </p>
-
-          <div className="p-5 rounded-xl border border-[var(--onyx-border)] bg-[var(--onyx-glass-surface)] space-y-4">
-            <h3 className="text-sm font-bold text-[var(--onyx-text-primary)]">8.1 How to Delete Your Account</h3>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
-              <div className="p-3.5 rounded-lg bg-[var(--onyx-bg-surface)] border border-[var(--onyx-border)] space-y-1.5">
-                <span className="font-mono font-bold text-[#FF263F]">Method 1: In-App Settings</span>
-                <p className="text-[11px] text-[var(--onyx-text-muted)]">
-                  Navigate to <strong>Settings → Governance & Account → Request Account Deletion</strong> to initiate instant account deactivation.
-                </p>
-              </div>
-
-              <div className="p-3.5 rounded-lg bg-[var(--onyx-bg-surface)] border border-[var(--onyx-border)] space-y-1.5">
-                <span className="font-mono font-bold text-[#5865F2]">Method 2: Unlink Discord</span>
-                <p className="text-[11px] text-[var(--onyx-text-muted)]">
-                  Deauthorize ONYX in Discord client (<strong>Settings → Authorized Apps → ONYX → Deauthorize</strong>) to revoke tokens immediately.
-                </p>
-              </div>
-
-              <div className="p-3.5 rounded-lg bg-[var(--onyx-bg-surface)] border border-[var(--onyx-border)] space-y-1.5">
-                <span className="font-mono font-bold text-emerald-400">Method 3: Direct Email</span>
-                <p className="text-[11px] text-[var(--onyx-text-muted)]">
-                  Send an email from your registered address to <code className="px-1 py-0.5 rounded bg-[var(--onyx-bg-elevated)] border border-[var(--onyx-border-subtle)] text-[var(--onyx-text-primary)] font-mono">onyxplatforms.gg@gmail.com</code> with subject "Account Deletion".
-                </p>
-              </div>
-            </div>
-
-            <div className="space-y-2 text-xs pt-2">
-              <h4 className="font-bold text-[var(--onyx-text-primary)]">8.2 Deletion Timelines & Effects:</h4>
-              <ul className="list-disc pl-5 space-y-1 text-[var(--onyx-text-secondary)]">
-                <li>Your personal identifiers (full name, email, password hashes, gaming tags, bio, avatar) and OAuth2 tokens are permanently deleted from active databases within <strong>48 hours</strong>.</li>
-                <li>All active login sessions and authentication cookies are immediately invalidated.</li>
-                <li><strong>Historical Tournament Integrity:</strong> To preserve the integrity of historical brackets and match outcomes for remaining competitors, past match scores are pseudonymized (displaying <em>[Withdrawn Player]</em> or historical gamer tag without personal contact metadata).</li>
-              </ul>
-            </div>
+          <div className="onyx-legal-well p-4 sm:p-5 space-y-2.5 text-xs sm:text-[13px]">
+            <p className="font-semibold text-[var(--onyx-text-primary)]">How to request account deletion:</p>
+            <ul className="list-disc pl-5 space-y-1.5">
+              <li>
+                Send an email from your registered address to{" "}
+                <a href="mailto:onyxplatforms.gg@gmail.com" className="text-[var(--onyx-accent)] hover:underline font-medium">
+                  onyxplatforms.gg@gmail.com
+                </a>{" "}
+                with the subject <strong>&ldquo;Account Deletion&rdquo;</strong>.
+              </li>
+              <li>If you signed in with Google or Discord, you may also revoke ONYX&apos;s access from your provider&apos;s account settings.</li>
+            </ul>
+            <p className="text-[var(--onyx-text-secondary)] pt-1">
+              Once processed, your personal profile details and sign-in access are removed. To preserve fair historical results for other participants, past match records may remain in anonymized form without personal contact details.
+            </p>
           </div>
         </section>
 
         {/* Section 9 */}
-        <section id="intellectual-property" className="space-y-4 pt-2 border-t border-[var(--onyx-border)]">
-          <div className="flex items-center gap-2 text-xs font-mono font-bold uppercase text-[#FF263F] tracking-widest">
-            <span>SECTION 09</span>
-          </div>
-          <h2 className="text-2xl font-black text-[var(--onyx-text-primary)] tracking-tight">
-            9. Intellectual Property & Game Publisher Disclaimers
+        <section id="intellectual-property" className="onyx-legal-section space-y-3 pt-6 border-t border-[var(--onyx-border)]">
+          <span className="text-[11px] font-bold uppercase tracking-widest text-[var(--onyx-accent)]">
+            Section 09
+          </span>
+          <h2 className="text-xl sm:text-2xl font-black text-[var(--onyx-text-primary)] tracking-tight">
+            9. Intellectual Property &amp; Game Trademarks
           </h2>
-          <p className="text-xs">
-            ONYX DTU is an independent collegiate platform. All rights, title, and interest in the ONYX platform codebase, branding, spatial UI design system, live broadcast overlay templates, and tournament software are owned by the ONYX development team and Delhi Technological University.
+          <p className="text-xs sm:text-sm">
+            The ONYX name, branding, graphics, and platform content belong to their respective owners and may not be copied or reused for commercial purposes without permission.
           </p>
-          <div className="p-4 rounded-xl border border-[var(--onyx-border)] bg-[var(--onyx-glass-surface)] text-xs text-[var(--onyx-text-muted)] space-y-2">
-            <p className="font-bold text-[var(--onyx-text-primary)] font-mono uppercase text-[11px]">
-              Third-Party Game Trademarks & Non-Affiliation
-            </p>
+          <div className="onyx-legal-well p-4 text-xs text-[var(--onyx-text-secondary)] space-y-1.5">
+            <strong className="text-[var(--onyx-text-primary)] block">Third-Party Trademarks</strong>
             <p>
-              All game titles, trademarks, logos, character assets, and publisher IP referenced on ONYX—including but not limited to <em>Valorant</em> (© Riot Games, Inc.), <em>Counter-Strike 2</em> (© Valve Corporation), <em>Battlegrounds Mobile India / BGMI</em> (© KRAFTON, Inc.), <em>EA Sports FC / FIFA</em> (© Electronic Arts Inc.), <em>Rocket League</em> (© Psyonix LLC), and <em>Discord</em> (© Discord Inc.)—are the exclusive intellectual property of their respective copyright holders.
-            </p>
-            <p>
-              ONYX DTU is not endorsed by, directly affiliated with, maintained, or sponsored by any publisher. Tournaments operate under standard community tournament guidelines provided by each publisher.
+              All game titles, logos, and brand names referenced in events are the property of their respective copyright and trademark holders. ONYX DTU is not sponsored by, endorsed by, or affiliated with any game publisher unless expressly stated for a specific event.
             </p>
           </div>
         </section>
 
         {/* Section 10 */}
-        <section id="liability" className="space-y-4 pt-2 border-t border-[var(--onyx-border)]">
-          <div className="flex items-center gap-2 text-xs font-mono font-bold uppercase text-[#FF263F] tracking-widest">
-            <span>SECTION 10</span>
-          </div>
-          <h2 className="text-2xl font-black text-[var(--onyx-text-primary)] tracking-tight">
-            10. Disclaimers & Limitation of Liability
+        <section id="liability" className="onyx-legal-section space-y-3 pt-6 border-t border-[var(--onyx-border)]">
+          <span className="text-[11px] font-bold uppercase tracking-widest text-[var(--onyx-accent)]">
+            Section 10
+          </span>
+          <h2 className="text-xl sm:text-2xl font-black text-[var(--onyx-text-primary)] tracking-tight">
+            10. Disclaimers &amp; Limitation of Liability
           </h2>
-          <p className="text-xs">
-            THE ONYX PLATFORM, MATCH SERVICES, AND CAMPUS ARENA AMENITIES ARE PROVIDED ON AN <strong>"AS IS"</strong> AND <strong>"AS AVAILABLE"</strong> BASIS WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED.
+          <p className="text-xs sm:text-sm">
+            The platform and event services are provided on an <strong>&ldquo;as is&rdquo;</strong> and <strong>&ldquo;as available&rdquo;</strong> basis without warranties of any kind.
           </p>
-          <ul className="list-disc pl-5 space-y-1.5 text-xs text-[var(--onyx-text-secondary)]">
-            <li>We do not guarantee uninterrupted or error-free platform uptime during server migrations, campus LAN maintenance, or ISP outages.</li>
-            <li>In no event shall ONYX, the DTU Esports Directorate, student organizers, or Delhi Technological University be liable for indirect, incidental, punitive, or consequential damages resulting from lost match progress, game client crashes, server disconnects, or hardware faults.</li>
-            <li>Prize pools, certificates, and trophy distributions are contingent upon compliance with collegiate financial bylaws and event sponsor disbursements.</li>
+          <ul className="list-disc pl-5 space-y-1.5 text-xs sm:text-[13px]">
+            <li>We do not guarantee uninterrupted availability during maintenance, network disruptions, or unexpected outages.</li>
+            <li>To the fullest extent permitted by law, ONYX DTU and its organizers are not liable for indirect or consequential losses, game crashes, disconnects, or third-party service interruptions.</li>
+            <li>Any event awards, prizes, or certificates are subject to verification of eligibility and applicable event rules.</li>
           </ul>
         </section>
 
         {/* Section 11 */}
-        <section id="governing-law" className="space-y-4 pt-2 border-t border-[var(--onyx-border)]">
-          <div className="flex items-center gap-2 text-xs font-mono font-bold uppercase text-[#FF263F] tracking-widest">
-            <span>SECTION 11</span>
-          </div>
-          <h2 className="text-2xl font-black text-[var(--onyx-text-primary)] tracking-tight">
-            11. Governing Law, Modifications & Directorate Contacts
+        <section id="governing-law" className="onyx-legal-section space-y-3 pt-6 border-t border-[var(--onyx-border)]">
+          <span className="text-[11px] font-bold uppercase tracking-widest text-[var(--onyx-accent)]">
+            Section 11
+          </span>
+          <h2 className="text-xl sm:text-2xl font-black text-[var(--onyx-text-primary)] tracking-tight">
+            11. Governing Law, Updates &amp; Contact
           </h2>
-          <p className="text-xs">
-            These Terms of Service are governed by and construed in accordance with the <strong>Laws of India</strong>. Any dispute arising out of or relating to these terms shall be subject to the exclusive jurisdiction of the competent courts in <strong>New Delhi, India</strong>.
-          </p>
-          <p className="text-xs">
-            We reserve the right to revise these Terms periodically. Notice of significant amendments will be broadcast via our platform announcement banner and official Discord server. Continued use constitutes acceptance of revised terms.
+          <p className="text-xs sm:text-sm">
+            These Terms are governed by the <strong>laws of India</strong>, and any disputes are subject to the exclusive jurisdiction of the courts in <strong>New Delhi, India</strong>. We may update these Terms from time to time; continued use of the platform after updates constitutes acceptance.
           </p>
 
-          <div className="p-5 rounded-xl border border-[var(--onyx-border)] bg-[var(--onyx-glass-surface)] space-y-3">
-            <h3 className="text-xs font-bold text-[var(--onyx-text-primary)] uppercase font-mono tracking-wider">
-              Official Directorate Contact & Legal Inquiries
-            </h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-              <div className="space-y-1.5">
-                <span className="text-[var(--onyx-text-muted)] font-mono text-[10px] uppercase">
-                  DIRECTORATE LEAD
-                </span>
-                <p className="font-semibold text-[var(--onyx-text-primary)]">Gulshan Sagar</p>
-                <p className="text-[var(--onyx-text-secondary)]">President & Lead Tournament Organizer</p>
-                <p className="text-[var(--onyx-text-secondary)]">DTU Esports Directorate, Delhi Technological University</p>
-              </div>
-
-              <div className="space-y-1.5">
-                <span className="text-[var(--onyx-text-muted)] font-mono text-[10px] uppercase">
-                  COMMUNICATION CHANNELS
-                </span>
-                <p className="flex items-center gap-1.5">
-                  <Mail className="w-3.5 h-3.5 text-[#FF263F]" />
-                  <a href="mailto:onyxplatforms.gg@gmail.com" className="text-[var(--onyx-text-primary)] hover:text-[#FF263F] hover:underline">
-                    onyxplatforms.gg@gmail.com
-                  </a>
-                </p>
-                <p className="flex items-center gap-1.5">
-                  <Phone className="w-3.5 h-3.5 text-emerald-400" />
-                  <a
-                    href="https://wa.me/919319697392"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-[var(--onyx-text-primary)] hover:text-[#FF263F] hover:underline font-mono"
-                  >
-                    +91 93196 97392 (WhatsApp Only)
-                  </a>
-                </p>
-                <p className="text-[11px] text-[var(--onyx-text-muted)]">
-                  Shahbad Daulatpur, Bawana Road, Delhi - 110042, India
-                </p>
-              </div>
+          <div className="onyx-legal-well p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+            <div className="space-y-1">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--onyx-text-muted)]">
+                Address
+              </span>
+              <p className="font-semibold text-[var(--onyx-text-primary)]">ONYX DTU Esports Platform</p>
+              <p className="text-[var(--onyx-text-secondary)]">
+                Delhi Technological University, Shahbad Daulatpur, Bawana Road, Delhi – 110042, India
+              </p>
+            </div>
+            <div className="space-y-1.5">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--onyx-text-muted)]">
+                Contact
+              </span>
+              <p className="flex items-center gap-1.5">
+                <Mail className="w-3.5 h-3.5 text-[var(--onyx-accent)] shrink-0" />
+                <a href="mailto:onyxplatforms.gg@gmail.com" className="text-[var(--onyx-text-primary)] hover:text-[var(--onyx-accent)] hover:underline">
+                  onyxplatforms.gg@gmail.com
+                </a>
+              </p>
+              <p className="flex items-center gap-1.5">
+                <MessageCircle className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+                <a
+                  href="https://wa.me/919319697392"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-[var(--onyx-text-primary)] hover:text-[var(--onyx-accent)] hover:underline"
+                >
+                  +91 93196 97392 (WhatsApp Only)
+                </a>
+              </p>
             </div>
           </div>
         </section>
