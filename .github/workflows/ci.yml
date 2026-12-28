@@ -28,11 +28,11 @@ jobs:
       - name: Schema drift & migration safety check
         run: pnpm db:check
 
-      - name: Run tests
-        run: pnpm test
+      - name: Build
+        run: pnpm build
 
       - name: Typecheck
         run: pnpm typecheck
 
-      - name: Build
-        run: pnpm build
+      - name: Run tests
+        run: pnpm test
