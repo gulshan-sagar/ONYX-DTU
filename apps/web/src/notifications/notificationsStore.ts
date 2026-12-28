@@ -101,6 +101,8 @@ let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
 let currentStreamToken = 0;
 let currentFetchToken = 0;
 let activeVisibilityHandler: (() => void) | null = null;
+const pendingDeleteIds = new Set<string>();
+let isClearAllInFlight = false;
 
 function loadCacheForUser(userId?: string): OnyxNotification[] {
   const key = getNotificationCacheKey(userId);
@@ -167,6 +169,8 @@ export function setNotificationConfig(apiUrl: string, orgId?: string, userId?: s
   const normalizedUserId = userId?.trim() || undefined;
   if (normalizedUserId !== configuredUserId) {
     currentFetchToken += 1;
+    pendingDeleteIds.clear();
+    isClearAllInFlight = false;
     configuredUserId = normalizedUserId;
     inMemoryNotifications = loadCacheForUser(configuredUserId);
     if (typeof window !== "undefined") {
@@ -207,31 +211,33 @@ export async function fetchNotifications(
       credentials: "include",
     });
 
-    if (isStaleRequest() || !res.ok) {
+    if (isStaleRequest() || !res.ok || isClearAllInFlight) {
       return inMemoryNotifications;
     }
 
     const data = await res.json();
-    if (isStaleRequest()) {
+    if (isStaleRequest() || isClearAllInFlight) {
       return inMemoryNotifications;
     }
 
     if (Array.isArray(data.notifications)) {
-      const mapped: OnyxNotification[] = data.notifications.map((row: any) => ({
-        id: row.id,
-        organisationId: row.organisationId,
-        userId: row.userId,
-        targetRole: row.targetRole,
-        type: row.type,
-        title: row.title,
-        message: row.message,
-        read: Boolean(row.read),
-        actionPage: row.actionPage || undefined,
-        actionLabel: row.actionLabel || undefined,
-        actionPayload: row.actionPayload || {},
-        createdAt: new Date(row.createdAt).getTime(),
-        timestamp: formatRelativeTime(row.createdAt),
-      }));
+      const mapped: OnyxNotification[] = data.notifications
+        .filter((row: any) => !pendingDeleteIds.has(row.id))
+        .map((row: any) => ({
+          id: row.id,
+          organisationId: row.organisationId,
+          userId: row.userId,
+          targetRole: row.targetRole,
+          type: row.type,
+          title: row.title,
+          message: row.message,
+          read: Boolean(row.read),
+          actionPage: row.actionPage || undefined,
+          actionLabel: row.actionLabel || undefined,
+          actionPayload: row.actionPayload || {},
+          createdAt: new Date(row.createdAt).getTime(),
+          timestamp: formatRelativeTime(row.createdAt),
+        }));
 
       if (filter === "unread") {
         const merged = mergeUnreadNotifications(inMemoryNotifications, mapped);
@@ -289,8 +295,9 @@ export async function markAllNotificationsAsRead(): Promise<void> {
  * Delete a single notification (persisted permanently in DB).
  * Bumps currentFetchToken so any in-flight GET cannot resurrect the deleted item.
  */
-export async function deleteNotification(id: string): Promise<void> {
+export async function deleteNotification(id: string): Promise<boolean> {
   currentFetchToken++;
+  pendingDeleteIds.add(id);
   const previous = inMemoryNotifications;
   const updated = inMemoryNotifications.filter((n) => n.id !== id);
   persistCache(updated);
@@ -301,22 +308,29 @@ export async function deleteNotification(id: string): Promise<void> {
       credentials: "include",
     });
     if (!res.ok && res.status !== 404) {
+      pendingDeleteIds.delete(id);
       persistCache(previous);
       console.error("[ONYX Notifications] Delete rejected by server:", res.status);
+      return false;
     }
+    pendingDeleteIds.delete(id);
+    return true;
   } catch (e) {
+    pendingDeleteIds.delete(id);
     persistCache(previous);
     console.error("[ONYX Notifications] Failed to persist notification delete:", e);
+    return false;
   }
 }
 
 /**
  * Clear all notifications for the user (persisted permanently in DB).
- * Bumps currentFetchToken so any in-flight GET cannot resurrect cleared items.
+ * Bumps currentFetchToken and guards against concurrent refetches so cleared items never reappear.
  * Omits organisationId filter so null-org welcome notifications are cleared too.
  */
-export async function clearAllNotifications(): Promise<void> {
+export async function clearAllNotifications(): Promise<boolean> {
   currentFetchToken++;
+  isClearAllInFlight = true;
   const previous = inMemoryNotifications;
   persistCache([]);
 
@@ -326,12 +340,20 @@ export async function clearAllNotifications(): Promise<void> {
       credentials: "include",
     });
     if (!res.ok) {
+      isClearAllInFlight = false;
       persistCache(previous);
       console.error("[ONYX Notifications] Clear-all rejected by server:", res.status);
+      return false;
     }
+    currentFetchToken++;
+    isClearAllInFlight = false;
+    persistCache([]);
+    return true;
   } catch (e) {
+    isClearAllInFlight = false;
     persistCache(previous);
     console.error("[ONYX Notifications] Failed to persist clear all:", e);
+    return false;
   }
 }
 

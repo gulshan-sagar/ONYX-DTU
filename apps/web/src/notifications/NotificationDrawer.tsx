@@ -58,13 +58,39 @@ export function NotificationDrawer({
   const [filter, setFilter] = useState<"all" | "unread">("all");
   const { containerRef: filterTrackRef, pillStyle: filterPillStyle, animate: filterPillAnimate } =
     useSlidingPill(filter);
-  const [deletingIds, setDeletingIds] = useState<Set<string>>(new Set());
+  const [exitingItems, setExitingItems] = useState<
+    Record<string, { item: OnyxNotification; direction: "left" | "right" }>
+  >({});
+  const [clearingSnapshot, setClearingSnapshot] = useState<OnyxNotification[] | null>(null);
   const [isClearing, setIsClearing] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [dragState, setDragState] = useState<{ id: string; dx: number } | null>(null);
+  const swipeRef = useRef<{
+    id: string;
+    pointerId: number;
+    startX: number;
+    startY: number;
+    startTime: number;
+    width: number;
+    axis: "none" | "horizontal" | "vertical";
+    dx: number;
+  } | null>(null);
+  const suppressClickRef = useRef<string | null>(null);
+  const clearTimerRef = useRef<number | null>(null);
+  const deleteTimersRef = useRef<Map<string, number>>(new Map());
   const [respondingInvId, setRespondingInvId] = useState<string | null>(null);
   const [inviteStatusMap, setInviteStatusMap] = useState<
     Record<string, { text: string; tone: "success" | "muted" | "error" }>
   >({});
   const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    return () => {
+      if (clearTimerRef.current !== null) window.clearTimeout(clearTimerRef.current);
+      for (const t of deleteTimersRef.current.values()) window.clearTimeout(t);
+      deleteTimersRef.current.clear();
+    };
+  }, []);
 
   const handleRespondToTeamInvite = async (
     e: React.MouseEvent,
@@ -129,7 +155,18 @@ export function NotificationDrawer({
   }, [apiUrl, organisationId, filter]);
 
   const unreadCount = notifications.filter((n) => !n.read).length;
-  const displayed = filter === "unread" ? notifications.filter((n) => !n.read) : notifications;
+  const baseDisplayed = filter === "unread" ? notifications.filter((n) => !n.read) : notifications;
+  const displayed = (() => {
+    if (isClearing && clearingSnapshot) return clearingSnapshot;
+    const merged = [...baseDisplayed];
+    const presentIds = new Set(merged.map((n) => n.id));
+    for (const [id, entry] of Object.entries(exitingItems)) {
+      if (!presentIds.has(id)) {
+        merged.push(entry.item);
+      }
+    }
+    return merged.sort((a, b) => b.createdAt - a.createdAt);
+  })();
 
   const getIcon = (type: OnyxNotification["type"]) => {
     switch (type) {
@@ -159,6 +196,11 @@ export function NotificationDrawer({
   };
 
   const handleItemClick = async (notif: OnyxNotification) => {
+    if (suppressClickRef.current === notif.id) {
+      suppressClickRef.current = null;
+      return;
+    }
+    if (exitingItems[notif.id] || isClearing) return;
     soundFX.playClick();
     if (!notif.read) {
       await markNotificationAsRead(notif.id);
@@ -184,34 +226,157 @@ export function NotificationDrawer({
     onClose();
   };
 
-  const handleDeleteItem = async (e: React.MouseEvent, id: string) => {
-    e.stopPropagation();
-    soundFX.playClick();
-    setDeletingIds((prev) => new Set(prev).add(id));
+  const dismissNotification = (notif: OnyxNotification, direction: "left" | "right") => {
+    if (exitingItems[notif.id] || isClearing) return;
+    setActionError(null);
+    setDragState((prev) => (prev?.id === notif.id ? null : prev));
+    setExitingItems((prev) => ({
+      ...prev,
+      [notif.id]: { item: notif, direction },
+    }));
 
-    setTimeout(async () => {
-      await deleteNotification(id);
-      setDeletingIds((prev) => {
-        const next = new Set(prev);
-        next.delete(id);
+    // Persist deletion immediately so closing/refreshing never resurrects the notification.
+    void deleteNotification(notif.id).then((ok) => {
+      if (!ok) {
+        setActionError("Could not delete notification. Please check connection and retry.");
+        setExitingItems((prev) => {
+          const next = { ...prev };
+          delete next[notif.id];
+          return next;
+        });
+      }
+    });
+
+    const existingTimer = deleteTimersRef.current.get(notif.id);
+    if (existingTimer !== undefined) window.clearTimeout(existingTimer);
+    const timer = window.setTimeout(() => {
+      deleteTimersRef.current.delete(notif.id);
+      setExitingItems((prev) => {
+        if (!prev[notif.id]) return prev;
+        const next = { ...prev };
+        delete next[notif.id];
         return next;
       });
-    }, 220);
+    }, 240);
+    deleteTimersRef.current.set(notif.id, timer);
+  };
+
+  const handleDeleteItem = (e: React.MouseEvent, notif: OnyxNotification) => {
+    e.stopPropagation();
+    soundFX.playClick();
+    dismissNotification(notif, "right");
+  };
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>, notif: OnyxNotification) => {
+    if (isClearing || exitingItems[notif.id]) return;
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    const target = e.target as HTMLElement | null;
+    if (target?.closest("button")) return;
+
+    const rect = e.currentTarget.getBoundingClientRect();
+    swipeRef.current = {
+      id: notif.id,
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      startTime: performance.now(),
+      width: rect.width || 300,
+      axis: "none",
+      dx: 0,
+    };
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>, notif: OnyxNotification) => {
+    const s = swipeRef.current;
+    if (!s || s.id !== notif.id || s.pointerId !== e.pointerId) return;
+
+    const dx = e.clientX - s.startX;
+    const dy = e.clientY - s.startY;
+
+    if (s.axis === "none") {
+      if (Math.hypot(dx, dy) < 8) return;
+      if (Math.abs(dy) > Math.abs(dx)) {
+        // User is vertically scrolling the notification list — release gesture.
+        swipeRef.current = null;
+        return;
+      }
+      s.axis = "horizontal";
+      try {
+        e.currentTarget.setPointerCapture(e.pointerId);
+      } catch {}
+    }
+
+    if (s.axis === "horizontal") {
+      s.dx = dx;
+      setDragState({ id: notif.id, dx });
+    }
+  };
+
+  const finishSwipe = (e: React.PointerEvent<HTMLDivElement>, notif: OnyxNotification, cancelled = false) => {
+    const s = swipeRef.current;
+    if (!s || s.id !== notif.id || s.pointerId !== e.pointerId) return;
+    swipeRef.current = null;
+
+    if (s.axis === "horizontal") {
+      try {
+        if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+          e.currentTarget.releasePointerCapture(e.pointerId);
+        }
+      } catch {}
+      suppressClickRef.current = notif.id;
+      window.setTimeout(() => {
+        if (suppressClickRef.current === notif.id) {
+          suppressClickRef.current = null;
+        }
+      }, 250);
+
+      const elapsed = Math.max(1, performance.now() - s.startTime);
+      const velocity = Math.abs(s.dx) / elapsed;
+      const threshold = Math.min(96, s.width * 0.3);
+
+      if (!cancelled && (Math.abs(s.dx) >= threshold || (velocity >= 0.45 && Math.abs(s.dx) >= 44))) {
+        soundFX.playClick();
+        dismissNotification(notif, s.dx < 0 ? "left" : "right");
+        return;
+      }
+    }
+
+    setDragState((prev) => (prev?.id === notif.id ? null : prev));
   };
 
   const handleClearAll = async () => {
     if (isClearing || notifications.length === 0) return;
     soundFX.playClick();
+    setActionError(null);
+
+    const snapshot = baseDisplayed.length > 0 ? [...baseDisplayed] : [...notifications];
+    setClearingSnapshot(snapshot);
     setIsClearing(true);
 
-    // Staggered left-slide exit: one notification after another (capped for very long lists)
-    const count = Math.min(Math.max(displayed.length, 1), 10);
-    const totalDelayMs = 340 + (count - 1) * 75;
+    // Fire DELETE /api/notifications/clear-all immediately so closing/refreshing never restores items.
+    const clearPromise = clearAllNotifications();
 
-    window.setTimeout(async () => {
-      await clearAllNotifications();
+    // Staggered left-slide exit animation (capped for long lists)
+    const count = Math.min(Math.max(snapshot.length, 1), 10);
+    const totalDelayMs = 320 + (count - 1) * 70;
+
+    if (clearTimerRef.current !== null) window.clearTimeout(clearTimerRef.current);
+    clearTimerRef.current = window.setTimeout(() => {
+      clearTimerRef.current = null;
+      setClearingSnapshot(null);
       setIsClearing(false);
     }, totalDelayMs);
+
+    const ok = await clearPromise;
+    if (!ok) {
+      if (clearTimerRef.current !== null) {
+        window.clearTimeout(clearTimerRef.current);
+        clearTimerRef.current = null;
+      }
+      setClearingSnapshot(null);
+      setIsClearing(false);
+      setActionError("Could not clear notifications. Please check connection and try again.");
+    }
   };
 
   const handleMarkAllRead = async () => {
@@ -317,6 +482,20 @@ export function NotificationDrawer({
         </button>
       </div>
 
+      {actionError && (
+        <div className="mx-1 mt-2 px-3 py-2 rounded-xl border border-rose-500/35 bg-rose-500/15 text-[11px] text-rose-200 flex items-center justify-between gap-2">
+          <span>{actionError}</span>
+          <button
+            type="button"
+            onClick={() => setActionError(null)}
+            aria-label="Dismiss error"
+            className="text-rose-200/80 hover:text-white"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+
       {/* Notifications List */}
       <div className="onyx-tactile-scroll max-h-[360px] overflow-y-auto overflow-x-hidden space-y-1.5 py-2 pr-1">
         {displayed.length === 0 ? (
@@ -345,34 +524,63 @@ export function NotificationDrawer({
           </div>
         ) : (
           displayed.map((n, index) => {
-            const isDeleting = deletingIds.has(n.id);
+            const exiting = exitingItems[n.id];
             const isClearingItem = isClearing;
-            const staggerDelayMs = isClearingItem ? Math.min(index, 9) * 75 : 0;
+            const staggerDelayMs = isClearingItem ? Math.min(index, 9) * 70 : 0;
+            const isDraggingThis = dragState?.id === n.id;
+            const dragDx = isDraggingThis ? dragState.dx : 0;
+            const dragOpacity = isDraggingThis
+              ? Math.max(0.2, 1 - Math.abs(dragDx) / 260)
+              : undefined;
+            const deletingClass = exiting
+              ? exiting.direction === "left"
+                ? "notification-item-deleting-left"
+                : "notification-item-deleting-right"
+              : "";
 
             return (
-              <div
-                key={n.id}
-                onClick={() => handleItemClick(n)}
-                className={`group relative p-3 rounded-2xl border cursor-pointer flex items-start gap-2.5 notification-item ${
-                  n.read ? "hover:bg-white/[0.06]" : ""
-                } ${isDeleting ? "notification-item-deleting" : ""} ${
-                  isClearingItem ? "notification-item-clearing" : ""
-                }`}
-                style={
-                  {
-                    "--onyx-clear-delay": isClearingItem ? `${staggerDelayMs}ms` : "0ms",
-                    background: n.read
-                      ? "rgba(255, 255, 255, 0.035)"
-                      : "linear-gradient(180deg, rgba(0, 0, 0, 0.10) 0%, color-mix(in srgb, var(--onyx-accent) 14%, transparent) 100%)",
-                    borderColor: n.read
-                      ? "rgba(255, 255, 255, 0.08)"
-                      : "color-mix(in srgb, var(--onyx-accent) 34%, rgba(255, 255, 255, 0.18))",
-                    boxShadow: n.read
-                      ? "none"
-                      : "inset 0 1.5px 4px rgba(0, 0, 0, 0.20), inset 0 -2px 8px color-mix(in srgb, var(--onyx-accent) 18%, transparent)",
-                  } as React.CSSProperties
-                }
-              >
+              <div key={n.id} className="notification-swipe-wrap">
+                <div
+                  aria-hidden="true"
+                  className={`notification-swipe-bg ${
+                    isDraggingThis && Math.abs(dragDx) > 12 ? "visible" : ""
+                  }`}
+                >
+                  <Trash2 className="w-4 h-4 shrink-0" />
+                  <Trash2 className="w-4 h-4 shrink-0" />
+                </div>
+                <div
+                  onClick={() => handleItemClick(n)}
+                  onPointerDown={(e) => handlePointerDown(e, n)}
+                  onPointerMove={(e) => handlePointerMove(e, n)}
+                  onPointerUp={(e) => finishSwipe(e, n, false)}
+                  onPointerCancel={(e) => finishSwipe(e, n, true)}
+                  className={`group relative p-3 rounded-2xl border cursor-pointer flex items-start gap-2.5 notification-item ${
+                    n.read ? "hover:bg-white/[0.06]" : ""
+                  } ${isDraggingThis ? "notification-item-dragging" : ""} ${deletingClass} ${
+                    isClearingItem ? "notification-item-clearing" : ""
+                  }`}
+                  style={
+                    {
+                      "--onyx-clear-delay": isClearingItem ? `${staggerDelayMs}ms` : "0ms",
+                      ...(isDraggingThis
+                        ? {
+                            transform: `translate3d(${dragDx}px, 0, 0)`,
+                            opacity: dragOpacity,
+                          }
+                        : {}),
+                      background: n.read
+                        ? "rgba(255, 255, 255, 0.035)"
+                        : "linear-gradient(180deg, rgba(0, 0, 0, 0.10) 0%, color-mix(in srgb, var(--onyx-accent) 14%, transparent) 100%)",
+                      borderColor: n.read
+                        ? "rgba(255, 255, 255, 0.08)"
+                        : "color-mix(in srgb, var(--onyx-accent) 34%, rgba(255, 255, 255, 0.18))",
+                      boxShadow: n.read
+                        ? "none"
+                        : "inset 0 1.5px 4px rgba(0, 0, 0, 0.20), inset 0 -2px 8px color-mix(in srgb, var(--onyx-accent) 18%, transparent)",
+                    } as React.CSSProperties
+                  }
+                >
                 <div
                   className="mt-0.5 p-1.5 rounded-xl shrink-0 border"
                   style={{
@@ -395,12 +603,13 @@ export function NotificationDrawer({
                       <span className="text-[10px] font-mono" style={{ color: "var(--onyx-text-muted)" }}>
                         {n.timestamp}
                       </span>
-                      {/* Individual Delete Button on hover */}
+                      {/* Individual Delete Button (visible subtly on touch, hover-reveal on desktop) */}
                       <button
                         type="button"
-                        onClick={(e) => handleDeleteItem(e, n.id)}
+                        onClick={(e) => handleDeleteItem(e, n)}
                         title="Delete notification"
-                        className="opacity-0 group-hover:opacity-100 hover:text-rose-400 p-0.5 rounded transition-all"
+                        aria-label="Delete notification"
+                        className="opacity-70 md:opacity-0 md:group-hover:opacity-100 hover:text-rose-400 p-0.5 rounded transition-all"
                         style={{ color: "var(--onyx-text-muted)" }}
                       >
                         <Trash2 className="w-3 h-3" />
@@ -471,6 +680,7 @@ export function NotificationDrawer({
                     style={{ backgroundColor: "var(--onyx-accent)" }}
                   />
                 )}
+                </div>
               </div>
             );
           })

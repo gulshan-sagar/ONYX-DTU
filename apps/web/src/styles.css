@@ -1040,7 +1040,39 @@ footer span:first-child,
 .notification-empty p { font-size: 10px; color: var(--onyx-text-tertiary); }
 
 /* Notification Item Transitions */
+.notification-swipe-wrap {
+  position: relative;
+  overflow: hidden;
+  border-radius: 16px;
+}
+
+.notification-swipe-bg {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 18px;
+  border-radius: 16px;
+  background: linear-gradient(
+    90deg,
+    rgba(244, 63, 94, 0.28) 0%,
+    rgba(244, 63, 94, 0.12) 50%,
+    rgba(244, 63, 94, 0.28) 100%
+  );
+  border: 1px solid rgba(244, 63, 94, 0.32);
+  color: rgb(251, 113, 133);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 140ms ease;
+}
+
+.notification-swipe-bg.visible {
+  opacity: 1;
+}
+
 .notification-item {
+  touch-action: pan-y;
   transition: opacity 220ms cubic-bezier(0.16, 1, 0.3, 1),
               transform 220ms cubic-bezier(0.16, 1, 0.3, 1),
               max-height 240ms cubic-bezier(0.16, 1, 0.3, 1),
@@ -1048,12 +1080,31 @@ footer span:first-child,
               margin 200ms ease;
   max-height: 220px;
   opacity: 1;
-  transform: translateX(0);
+  transform: translate3d(0, 0, 0);
 }
 
-.notification-item-deleting {
+.notification-item.notification-item-dragging {
+  transition: none !important;
+  cursor: grabbing;
+}
+
+.notification-item-deleting,
+.notification-item-deleting-right {
   opacity: 0 !important;
-  transform: translateX(20px) scale(0.96) !important;
+  transform: translate3d(115%, 0, 0) scale(0.96) !important;
+  max-height: 0 !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+  border-width: 0 !important;
+  overflow: hidden !important;
+  pointer-events: none;
+}
+
+.notification-item-deleting-left {
+  opacity: 0 !important;
+  transform: translate3d(-115%, 0, 0) scale(0.96) !important;
   max-height: 0 !important;
   padding-top: 0 !important;
   padding-bottom: 0 !important;
@@ -1471,17 +1522,66 @@ footer span:first-child,
 
 @media (max-width: 768px) {
   .onyx-hero-visual-area img {
-    width: 75% !important;
-    opacity: 0.34;
-    -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.16) 0%, #000 42%, #000 100%) !important;
-    mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.16) 0%, #000 42%, #000 100%) !important;
+    width: 100% !important;
+    object-position: center center;
+    opacity: 0.36;
+    -webkit-mask-image: linear-gradient(
+      to right,
+      transparent 0%,
+      rgba(0, 0, 0, 0.08) 18%,
+      rgba(0, 0, 0, 0.35) 45%,
+      rgba(0, 0, 0, 0.72) 75%,
+      rgba(0, 0, 0, 0.92) 100%
+    ) !important;
+    mask-image: linear-gradient(
+      to right,
+      transparent 0%,
+      rgba(0, 0, 0, 0.08) 18%,
+      rgba(0, 0, 0, 0.35) 45%,
+      rgba(0, 0, 0, 0.72) 75%,
+      rgba(0, 0, 0, 0.92) 100%
+    ) !important;
+    -webkit-mask-composite: source-over !important;
+    mask-composite: add !important;
   }
 
   .onyx-hero-visual-area::after {
-    background: linear-gradient(to bottom, rgba(11, 18, 28, 0.66) 0%, rgba(11, 18, 28, 0.28) 42%, rgba(11, 18, 28, 0.78) 100%);
+    background:
+      linear-gradient(
+        to right,
+        rgba(11, 18, 28, 0.80) 0%,
+        rgba(11, 18, 28, 0.56) 35%,
+        rgba(11, 18, 28, 0.28) 70%,
+        rgba(11, 18, 28, 0.14) 100%
+      ),
+      linear-gradient(
+        to bottom,
+        rgba(11, 18, 28, 0.28) 0%,
+        transparent 30%,
+        transparent 70%,
+        rgba(11, 18, 28, 0.42) 100%
+      );
+  }
+
+  [data-appearance="light"] .onyx-hero-visual-area img {
+    opacity: 0.28;
   }
 
   [data-appearance="light"] .onyx-hero-visual-area::after {
-    background: linear-gradient(to bottom, rgba(245, 248, 252, 0.72) 0%, rgba(245, 248, 252, 0.34) 42%, rgba(245, 248, 252, 0.78) 100%);
+    background:
+      linear-gradient(
+        to right,
+        rgba(245, 248, 252, 0.90) 0%,
+        rgba(245, 248, 252, 0.68) 38%,
+        rgba(245, 248, 252, 0.36) 72%,
+        rgba(245, 248, 252, 0.18) 100%
+      ),
+      linear-gradient(
+        to bottom,
+        rgba(245, 248, 252, 0.24) 0%,
+        transparent 32%,
+        transparent 70%,
+        rgba(245, 248, 252, 0.36) 100%
+      );
   }
 }
